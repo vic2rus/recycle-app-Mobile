@@ -1,0 +1,41 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+// Add Google Services classpath for Firebase
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.google.gms:google-services:4.4.2'
+    }
+}
+
+// Keep builds clean: align Kotlin to JVM 17 and suppress obsolete -source/-target warnings from third-party plugins
+subprojects { project ->
+    // Kotlin: target JVM 17 (matches AGP 8 toolchain and app module)
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions { jvmTarget = '17' }
+    }
+    // Java: suppress compiler option warnings emitted by plugins that still use -source/-target 8
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs += ['-Xlint:-options']
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
