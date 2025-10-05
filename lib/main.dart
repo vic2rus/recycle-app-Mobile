@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'core/theme/app_colors.dart';
-import 'features/home/recycler/recycler_home_page.dart';
-import 'features/home/agent/agent_home_page.dart';
-import 'features/auth/presentation/ui/login_page.dart';
+import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/core/theme/app_colors.dart';
+import 'package:recycler_app_mobile/core/routes/app_routes.dart';
+import 'package:recycler_app_mobile/features/auth/presentation/ui/login_page.dart';
+import 'package:recycler_app_mobile/features/home/agent/agent_home_page.dart';
+import 'package:recycler_app_mobile/features/home/recycler/recycler_home_page.dart';
+import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:recycler_app_mobile/features/auth/domain/usecases/login_usecase.dart';
+import 'package:recycler_app_mobile/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:recycler_app_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:recycler_app_mobile/core/network/api_client.dart';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -36,11 +44,32 @@ void main() async {
     sound: true,
   );
 
-  runApp(const MyApp());
+  // Initialize dependencies
+  final sharedPreferences = await SharedPreferences.getInstance();
+  final apiClient = ApiClient();
+  final authLocalDataSource = AuthLocalDataSourceImpl(sharedPreferences);
+  final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient);
+  final authRepository = AuthRepositoryImpl(
+    remoteDataSource: authRemoteDataSource,
+    localDataSource: authLocalDataSource,
+  );
+  final loginUseCase = LoginUseCase(authRepository);
+
+  runApp(MyApp(
+    authRepository: authRepository,
+    loginUseCase: loginUseCase,
+  ));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  final AuthRepositoryImpl authRepository;
+  final LoginUseCase loginUseCase;
+
+  const MyApp({
+    super.key,
+    required this.authRepository,
+    required this.loginUseCase,
+  });
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -49,15 +78,14 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   // Hold initial message if the app was opened from a terminated state via a notification.
   bool _showSplash = false;
-  // Whether user is authenticated (based on locally saved token).
-  bool _isAuthenticated = false;
+  // Authentication state is now managed by AuthProvider
 
   @override
   void initState() {
     super.initState();
 
     _decideSplash();
-    _checkAuth();
+    // Remove _checkAuth() since AuthProvider will handle authentication state
   }
 
   Future<void> _decideSplash() async {
@@ -72,40 +100,38 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
-  /// Checks whether an auth token exists in local storage and updates UI.
-  ///
-  /// Intent:
-  /// - Determine if the user is authenticated by reading a saved token.
-  ///
-  /// Inputs: None.
-  /// Outputs: None.
-  /// Side effects: Reads from SharedPreferences and updates local state.
-  Future<void> _checkAuth() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
-    if (!mounted) return;
-    setState(() {
-      _isAuthenticated = (token != null && token.isNotEmpty);
-    });
-  }
+
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      title: 'Recycler Rewards',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.brandGreen),
-        useMaterial3: true,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(
+            loginUseCase: widget.loginUseCase,
+            authRepository: widget.authRepository,
+          ),
+        ),
+      ],
+      child: Consumer<AuthProvider>(
+        builder: (context, authProvider, _) {
+          return MaterialApp(
+            navigatorKey: navigatorKey,
+            title: 'Recycler Rewards',
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(seedColor: AppColors.brandGreen),
+              useMaterial3: true,
+            ),
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            routes: AppRoutes.routes, // Kept for fallback compatibility
+            home: _showSplash
+                ? const SplashScreen()
+                : (authProvider.isAuthenticated
+                    ? MyHomePage(title: 'Recycler Rewards')
+                    : const LoginPage()),
+          );
+        },
       ),
-      routes: {
-        '/login': (context) => const LoginPage(),
-      },
-      home: _showSplash
-          ? const SplashScreen()
-          : (_isAuthenticated
-              ? MyHomePage(title: 'Recycler Rewards')
-              : const LoginPage()),
     );
   }
 }

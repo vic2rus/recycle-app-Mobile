@@ -17,6 +17,8 @@ dependencies:
   package_info_plus: ^8.0.2
   shared_preferences: ^2.2.3
   flutter_svg: ^2.0.9
+  dio: ^5.4.0
+  provider: ^6.1.1
 
 dev_dependencies:
   flutter_test:

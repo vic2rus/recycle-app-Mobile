@@ -24,6 +24,8 @@ class AppColors {
   // Fills & borders
   static const Color fillLightGray = Color(0xFFF7F7F7);
   static const Color borderLightGray = Color(0xFFF1F1F1);
+  static const Color accent = Color(0xFFFDBE44);
+
 
   // Material grey shades mapped for consistency
   static Color get grey600 => Colors.grey.shade600;

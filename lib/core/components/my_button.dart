@@ -48,13 +48,13 @@ class _MyButtonState extends State<MyButton> {
   Widget build(BuildContext context) {
     final Color fg = widget.foregroundColor ?? AppColors.black;
     final Color bg = widget.isDisabled
-        ? AppColors.black
-        : (widget.backgroundColor ?? AppColors.brandGreen);
+        ? AppColors.buttonGray
+        : (widget.backgroundColor ?? AppColors.accent);
 
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
+      child: TextButton(
+        style: TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
           backgroundColor: bg,
           foregroundColor: fg,
