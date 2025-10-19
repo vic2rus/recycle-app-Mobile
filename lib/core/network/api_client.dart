@@ -3,23 +3,12 @@ import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
 import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
 import 'dart:developer' as developer;
 
-/// ApiClient
-///
-/// Intent:
-/// - Provides a centralized HTTP client for making API requests with proper error handling.
-/// - Configures base URL, timeouts, and interceptors for consistent API communication.
-///
-/// Inputs:
-/// - None for initialization, various parameters for HTTP methods.
-///
-/// Outputs:
-/// - HTTP responses wrapped in proper error handling.
-///
-/// Side effects:
-/// - Makes network requests to external APIs.
-/// - Logs request/response information in debug mode.
+/// Provides a centralized HTTP client for making API requests with proper error handling.
+/// Side effects: Makes network requests to external APIs. Logs request/response information in debug mode.
 class ApiClient {
   late final Dio _dio;
+  Function()? _onUnauthorized;
+  String Function()? _authTokenProvider;
   
   ApiClient() {
     _dio = Dio(BaseOptions(
@@ -36,14 +25,17 @@ class ApiClient {
     _setupInterceptors();
   }
 
-  /// _setupInterceptors
-  ///
-  /// Intent:
-  /// - Configure request/response interceptors for logging and error handling.
-  ///
-  /// Inputs: None.
-  /// Outputs: None.
-  /// Side effects: Modifies the Dio instance with interceptors.
+  /// Set callback function to handle unauthorized responses (401 errors)
+  void setUnauthorizedCallback(Function() callback) {
+    _onUnauthorized = callback;
+  }
+
+  /// Set a provider function to supply the current auth token for all requests
+  void setAuthTokenProvider(String Function() provider) {
+    _authTokenProvider = provider;
+  }
+
+  /// Configure request/response interceptors for logging and error handling
   void _setupInterceptors() {
     _dio.interceptors.add(
       LogInterceptor(
@@ -58,24 +50,42 @@ class ApiClient {
         },
       ),
     );
+
+    // Attach Authorization header automatically if available and not explicitly provided
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          try {
+            final token = _authTokenProvider?.call();
+            final hasExplicitAuthHeader = options.headers.containsKey('Authorization');
+            if (token != null && token.isNotEmpty && !hasExplicitAuthHeader) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
+          } catch (_) {
+            // Ignore token provider errors and proceed without auth header
+          }
+          handler.next(options);
+        },
+      ),
+    );
+
+    // Add response interceptor to handle unauthorized responses
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (DioException error, ErrorInterceptorHandler handler) {
+          // Check if this is a 401 unauthorized error
+          if (error.response?.statusCode == 401 && _onUnauthorized != null) {
+            // Trigger logout/refresh callback
+            _onUnauthorized!();
+          }
+          // Continue with normal error handling
+          handler.next(error);
+        },
+      ),
+    );
   }
 
-  /// post
-  ///
-  /// Intent:
-  /// - Make a POST request to the specified endpoint with proper error handling.
-  ///
-  /// Inputs:
-  /// - endpoint: The API endpoint path.
-  /// - data: The request body data.
-  /// - headers: Optional additional headers.
-  ///
-  /// Outputs:
-  /// - Returns the response data on success.
-  /// - Throws NetworkException on failure.
-  ///
-  /// Side effects:
-  /// - Makes HTTP POST request to external API.
+  /// Make a POST request to the specified endpoint with proper error handling
   Future<Map<String, dynamic>> post(
     String endpoint, {
     Map<String, dynamic>? data,
@@ -92,28 +102,14 @@ class ApiClient {
       throw NetworkException.fromDioException(e);
     } catch (e) {
       throw NetworkException(
-        message: 'Unexpected error occurred',
+        message: 'Network request failed: $e',
         type: NetworkExceptionType.unknown,
+        statusCode: 0,
       );
     }
   }
 
-  /// get
-  ///
-  /// Intent:
-  /// - Make a GET request to the specified endpoint with proper error handling.
-  ///
-  /// Inputs:
-  /// - endpoint: The API endpoint path.
-  /// - queryParameters: Optional query parameters.
-  /// - headers: Optional additional headers.
-  ///
-  /// Outputs:
-  /// - Returns the response data on success.
-  /// - Throws NetworkException on failure.
-  ///
-  /// Side effects:
-  /// - Makes HTTP GET request to external API.
+  /// Make a GET request to the specified endpoint with proper error handling
   Future<Map<String, dynamic>> get(
     String endpoint, {
     Map<String, dynamic>? queryParameters,
@@ -136,19 +132,7 @@ class ApiClient {
     }
   }
 
-  /// _handleResponse
-  ///
-  /// Intent:
-  /// - Process the HTTP response and extract data or throw appropriate exceptions.
-  ///
-  /// Inputs:
-  /// - response: The Dio Response object.
-  ///
-  /// Outputs:
-  /// - Returns the response data as Map String dynamic.
-  /// - Throws NetworkException for error responses.
-  ///
-  /// Side effects: None.
+  /// Process HTTP response and extract data or throw appropriate exceptions
   Map<String, dynamic> _handleResponse(Response response) {
     if (response.statusCode != null && 
         response.statusCode! >= 200 && 

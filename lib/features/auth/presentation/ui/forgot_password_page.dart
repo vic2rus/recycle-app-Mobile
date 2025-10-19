@@ -6,6 +6,7 @@ import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/components/my_text_field.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
+import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
 import '../providers/auth_provider.dart';
 import '../../../../core/routes/app_routes.dart';
 
@@ -32,7 +33,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   /// _validateEmail
   ///
   /// Intent:
-  /// - Validate email format using standard regex pattern.
+  /// - Validate email format using shared validation utility.
   ///
   /// Inputs:
   /// - email: String to validate.
@@ -43,16 +44,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   /// Side effects:
   /// - None. Pure validation function.
   String? _validateEmail(String email) {
-    if (email.isEmpty) {
-      return 'Email is required';
-    }
-
-    final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
-    if (!emailRegex.hasMatch(email)) {
-      return 'Please enter a valid email address';
-    }
-
-    return null;
+    return ValidationUtils.validateEmail(email);
   }
 
   /// _isFormValid

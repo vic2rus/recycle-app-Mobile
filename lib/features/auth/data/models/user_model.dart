@@ -1,15 +1,6 @@
-import '../../domain/entities/user.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
 
-/// UserModel
-///
-/// Intent:
-/// - Data model for user API responses with JSON deserialization.
-/// - Converts between API response format and domain entities.
-/// - Handles different response structures for customer and agent login.
-///
-/// Inputs: JSON data from API responses.
-/// Outputs: UserModel with conversion to domain User entity.
-/// Side effects: None.
+/// Data model for user API responses with JSON deserialization.
 class UserModel {
   final String id;
   final String email;
@@ -31,50 +22,72 @@ class UserModel {
     this.phone,
   });
 
-  /// fromJson
-  ///
-  /// Intent:
-  /// - Create UserModel from API JSON response.
-  /// - Handles different response structures for customer and agent endpoints.
-  /// - Maps API field names to model properties.
-  ///
-  /// Inputs:
-  /// - json: Map String dynamic from API response.
-  /// - userType: UserType to set for the created user.
-  ///
-  /// Outputs: UserModel instance with populated data.
-  /// Side effects: None.
-  factory UserModel.fromJson(Map<String, dynamic> json, UserType userType) {
-    // Handle nested user data structure
-    final userData = json['user'] as Map<String, dynamic>? ?? json;
-    
+  /// Create UserModel from API JSON response with different response structures.
+  factory UserModel.fromJson(Map<String, dynamic> json, UserType fallbackType) {
+    // Handle nested response structure with 'data' object
+    final responseData = json['data'] as Map<String, dynamic>? ?? json;
+
+    // Handle nested user data structure within the data object
+    final userData = responseData['user'] as Map<String, dynamic>? ?? responseData;
+
+    // Infer user type from payload: abilities or explicit user_type
+    UserType? inferredType;
+
+    final abilities = responseData['abilities'];
+    if (abilities is List) {
+      final abilitiesLower = abilities.map((e) => e.toString().toLowerCase()).toList();
+      if (abilitiesLower.contains('agent')) {
+        inferredType = UserType.agent;
+      } else if (abilitiesLower.contains('customer')) {
+        inferredType = UserType.customer;
+      }
+    }
+
+    final typeValue = (userData['user_type'] ??
+        userData['userType'] ??
+        responseData['user_type'] ??
+        responseData['userType'] ??
+        userData['type'] ??
+        responseData['type'])?.toString();
+
+    if (typeValue != null) {
+      switch (typeValue.toLowerCase()) {
+        case 'agent':
+          inferredType = UserType.agent;
+          break;
+        case 'customer':
+          inferredType = UserType.customer;
+          break;
+      }
+    }
+
+    final resolvedType = inferredType ?? fallbackType;
+
     return UserModel(
       id: userData['id']?.toString() ?? userData['_id']?.toString() ?? '',
       email: userData['email'] as String? ?? '',
-      accessToken: json['access_token'] as String? ?? 
-                   json['accessToken'] as String? ?? 
-                   json['token'] as String? ?? '',
-      refreshToken: json['refresh_token'] as String? ?? 
-                    json['refreshToken'] as String? ?? '',
-      userType: userType,
-      firstName: userData['first_name'] as String? ?? 
-                 userData['firstName'] as String? ?? 
-                 userData['name'] as String?,
-      lastName: userData['last_name'] as String? ?? 
-                userData['lastName'] as String?,
-      phone: userData['phone'] as String? ?? 
-             userData['phone_number'] as String?,
+      accessToken: responseData['access_token'] as String? ??
+          responseData['accessToken'] as String? ??
+          responseData['token'] as String? ??
+          json['access_token'] as String? ??
+          json['accessToken'] as String? ??
+          json['token'] as String? ?? '',
+      refreshToken: responseData['refresh_token'] as String? ??
+          responseData['refreshToken'] as String? ??
+          json['refresh_token'] as String? ??
+          json['refreshToken'] as String? ?? '',
+      userType: resolvedType,
+      firstName: userData['first_name'] as String? ??
+          userData['firstName'] as String? ??
+          userData['name'] as String?,
+      lastName: userData['last_name'] as String? ??
+          userData['lastName'] as String?,
+      phone: userData['phone'] as String? ??
+          userData['phone_number'] as String?,
     );
   }
 
-  /// toJson
-  ///
-  /// Intent:
-  /// - Convert UserModel to JSON format for storage or API requests.
-  ///
-  /// Inputs: None (uses instance properties).
-  /// Outputs: Map String dynamic representing JSON data.
-  /// Side effects: None.
+  /// Convert UserModel to JSON format for storage or API requests.
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -88,15 +101,7 @@ class UserModel {
     };
   }
 
-  /// toDomain
-  ///
-  /// Intent:
-  /// - Convert UserModel to domain User entity.
-  /// - Bridges data layer and domain layer.
-  ///
-  /// Inputs: None (uses instance properties).
-  /// Outputs: User domain entity.
-  /// Side effects: None.
+  /// Convert UserModel to domain User entity.
   User toDomain() {
     return User(
       id: id,
@@ -110,17 +115,7 @@ class UserModel {
     );
   }
 
-  /// fromDomain
-  ///
-  /// Intent:
-  /// - Create UserModel from domain User entity.
-  /// - Enables conversion from domain to data layer.
-  ///
-  /// Inputs:
-  /// - user: Domain User entity.
-  ///
-  /// Outputs: UserModel instance.
-  /// Side effects: None.
+  /// Create UserModel from domain User entity.
   factory UserModel.fromDomain(User user) {
     return UserModel(
       id: user.id,

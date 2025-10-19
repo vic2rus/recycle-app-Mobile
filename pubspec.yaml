@@ -19,6 +19,8 @@ dependencies:
   flutter_svg: ^2.0.9
   dio: ^5.4.0
   provider: ^6.1.1
+  url_launcher: ^6.2.4
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
@@ -31,9 +33,14 @@ flutter:
   assets:
     - assets/images/general/
     - assets/images/auth/
+    - assets/images/bottom_nav/
+    - assets/images/bottom_nav/outline/
+    - assets/images/bottom_nav/filled/
+    - assets/images/home/
+    - assets/images/submissions/
 
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: assets/images/general/green_logo.png
+  image_path: assets/images/general/app_launcher_logo.png
   remove_alpha_ios: true

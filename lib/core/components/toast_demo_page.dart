@@ -3,21 +3,7 @@ import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
 /// A demo page to test and showcase the toast notification system.
-///
-/// Intent:
-/// - Provide a comprehensive testing interface for all toast types and behaviors.
-/// - Demonstrate proper usage patterns for the toast notification system.
-/// - Allow developers to verify toast functionality during development.
-///
-/// Inputs:
-/// - User interactions through buttons and form inputs.
-///
-/// Outputs:
-/// - Various toast notifications demonstrating different types and behaviors.
-///
-/// Side effects:
-/// - Displays toast notifications using the ToastService.
-/// - Logs interactions for debugging purposes.
+/// Side effects: Displays toast notifications using the ToastService. Logs interactions for debugging purposes.
 class ToastDemoPage extends StatefulWidget {
   const ToastDemoPage({super.key});
 

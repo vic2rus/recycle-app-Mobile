@@ -1,0 +1,68 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:recycler_app_mobile/core/theme/app_colors.dart';
+import '../../widgets/customer_bottom_navigation.dart';
+import 'home_content.dart';
+import '../../rewards/pages/redeem_page.dart';
+import '../../recycle/pages/recycle_page.dart';
+import '../../history/pages/history_page.dart';
+import '../../profile/pages/profile_page.dart';
+
+/// Main home page for customer users after login with bottom navigation managing tab navigation between Home, Redeem, History, and Profile.
+class CustomerHomePage extends StatefulWidget {
+  const CustomerHomePage({super.key});
+
+  @override
+  State<CustomerHomePage> createState() => _CustomerHomePageState();
+}
+
+class _CustomerHomePageState extends State<CustomerHomePage> {
+  int _currentIndex = 0; // Default to Home tab
+  final GlobalKey<CustomerHomeContentState> _homeContentKey = GlobalKey<CustomerHomeContentState>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (kDebugMode) {
+      print('CustomerHomePage: Initialized - user successfully navigated to home screen');
+    }
+  }
+
+  List<Widget> _getPages() => [
+    CustomerHomeContent(key: _homeContentKey), // Home tab
+    const RedeemPage(),    // Redeem tab
+    const RecyclePage(),   // Recycle tab (center button)
+    const HistoryPage(),   // History tab
+    const ProfilePage(),   // Profile tab
+  ];
+
+  /// Handle bottom navigation tab selection and update current tab index.
+  void _onTabTapped(int index) {
+    final previousIndex = _currentIndex;
+    setState(() {
+      _currentIndex = index;
+    });
+    
+    // Notify home content when it becomes visible
+    if (index == 0 && previousIndex != 0) {
+      _homeContentKey.currentState?.onVisibilityChanged(true);
+    } else if (previousIndex == 0 && index != 0) {
+      _homeContentKey.currentState?.onVisibilityChanged(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.screenBody,
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _getPages(),
+      ),
+      bottomNavigationBar: CustomerBottomNavigation(
+        currentIndex: _currentIndex,
+        onTap: _onTabTapped,
+      ),
+    );
+  }
+}

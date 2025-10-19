@@ -1,17 +1,9 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/network/network_exceptions.dart';
-import '../../domain/entities/user.dart';
-import '../../domain/usecases/login_usecase.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 
-/// AuthState
-///
-/// Intent:
-/// - Enumerate different authentication states for UI management.
-///
-/// Inputs: None (enum definition).
-/// Outputs: Enum values for authentication states.
-/// Side effects: None.
+/// Enum representing different authentication states for UI management
 enum AuthState {
   initial,
   loading,
@@ -20,28 +12,16 @@ enum AuthState {
   error,
 }
 
-/// AuthProvider
-///
-/// Intent:
-/// - Manage authentication state throughout the application using ChangeNotifier.
-/// - Provides methods for login, logout, and authentication status checking.
-/// - Handles loading states and error management for UI components.
-///
-/// Inputs:
-/// - loginUseCase: Use case for login operations.
-/// - authRepository: Repository for authentication operations.
-///
-/// Outputs: Provider instance for authentication state management.
-/// Side effects: Notifies listeners when state changes.
+/// Provider for managing authentication state and operations throughout the application
 class AuthProvider extends ChangeNotifier {
-  final LoginUseCase _loginUseCase;
   final AuthRepository _authRepository;
 
   AuthProvider({
-    required LoginUseCase loginUseCase,
     required AuthRepository authRepository,
-  })  : _loginUseCase = loginUseCase,
-        _authRepository = authRepository;
+  }) : _authRepository = authRepository {
+    // Automatically check authentication status when provider is created
+    _initializeAuthState();
+  }
 
   // Private state variables
   AuthState _state = AuthState.initial;
@@ -55,67 +35,58 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _state == AuthState.authenticated && _currentUser != null;
   bool get isLoading => _state == AuthState.loading;
 
-  /// login
-  ///
-  /// Intent:
-  /// - Authenticate user with provided credentials and user type.
-  /// - Updates authentication state and notifies listeners.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - password: User's password.
-  /// - userType: Type of user (customer or agent).
-  ///
-  /// Outputs: Future bool indicating success or failure.
-  /// Side effects: Updates state and notifies listeners.
+  // Authenticate user with provided credentials and user type
   Future<bool> login({
     required String email,
     required String password,
     required UserType userType,
   }) async {
-    _setState(AuthState.loading);
-    _clearError();
+    // Validate inputs
+    if (email.isEmpty || password.isEmpty) {
+      _state = AuthState.error;
+      _errorMessage = 'Email and password are required';
+      notifyListeners();
+      return false;
+    }
+
+    _state = AuthState.loading;
+    _errorMessage = null;
+    notifyListeners();
 
     try {
-      final loginParams = LoginParams(
+      final user = await _authRepository.login(
         email: email,
         password: password,
         userType: userType,
       );
-
-      final user = await _loginUseCase(loginParams);
       
       _currentUser = user;
-      _setState(AuthState.authenticated);
+      _state = AuthState.authenticated;
+      _errorMessage = null;
+      if (kDebugMode) {
+        print('AuthProvider: Login successful for ${user.userType.name} user: ${user.email}');
+      }
+      notifyListeners();
       return true;
     } on NetworkException catch (e) {
-      debugPrint('🔴 SignUp NetworkException: ${e.message}');
-      debugPrint('📊 Exception Type: ${e.type}');
-      debugPrint('🔢 Status Code: ${e.statusCode}');
-      _setError(e.message);
-      _setState(AuthState.error);
+      _state = AuthState.error;
+      _errorMessage = e.message;
+      notifyListeners();
       return false;
     } on ArgumentError catch (e) {
-      debugPrint('🔴 SignUp ArgumentError: ${e.message}');
-      _setError(e.message);
-      _setState(AuthState.error);
+      _state = AuthState.error;
+      _errorMessage = e.message ?? 'Invalid credentials';
+      notifyListeners();
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred. Please try again.');
-      _setState(AuthState.error);
+      _state = AuthState.error;
+      _errorMessage = 'An unexpected error occurred. Please try again.';
+      notifyListeners();
       return false;
     }
   }
 
-  /// logout
-  ///
-  /// Intent:
-  /// - Sign out the current user and clear authentication state.
-  /// - Removes stored user data and resets state.
-  ///
-  /// Inputs: None.
-  /// Outputs: Future void indicating completion.
-  /// Side effects: Clears user data and notifies listeners.
+  // Sign out the current user and clear authentication state
   Future<void> logout() async {
     try {
       await _authRepository.logout();
@@ -130,46 +101,51 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// checkAuthenticationStatus
-  ///
-  /// Intent:
-  /// - Check if user is currently authenticated by examining stored data.
-  /// - Called during app initialization to restore authentication state.
-  ///
-  /// Inputs: None.
-  /// Outputs: Future void indicating completion.
-  /// Side effects: Updates authentication state based on stored data.
+  // Check if user is currently authenticated by examining stored data
   Future<void> checkAuthenticationStatus() async {
+    if (kDebugMode) {
+      print('AuthProvider: Starting authentication check...');
+    }
     _setState(AuthState.loading);
 
     try {
       final isAuth = await _authRepository.isAuthenticated();
+      if (kDebugMode) {
+        print('AuthProvider: isAuthenticated = $isAuth');
+      }
       
       if (isAuth) {
         final user = await _authRepository.getCurrentUser();
+        if (kDebugMode) {
+          print('AuthProvider: getCurrentUser = ${user != null ? 'found' : 'null'}');
+        }
         if (user != null) {
           _currentUser = user;
           _setState(AuthState.authenticated);
+          if (kDebugMode) {
+            print('AuthProvider: Set state to authenticated');
+          }
         } else {
           _setState(AuthState.unauthenticated);
+          if (kDebugMode) {
+            print('AuthProvider: Set state to unauthenticated (user null)');
+          }
         }
       } else {
         _setState(AuthState.unauthenticated);
+        if (kDebugMode) {
+          print('AuthProvider: Set state to unauthenticated (not auth)');
+        }
       }
     } catch (e) {
+      if (kDebugMode) {
+        print('AuthProvider: Error during auth check: $e');
+      }
       _setState(AuthState.unauthenticated);
     }
   }
 
-  /// refreshToken
-  ///
-  /// Intent:
-  /// - Refresh the current user's access token using refresh token.
-  /// - Updates stored user data with new tokens.
-  ///
-  /// Inputs: None (uses current user's refresh token).
-  /// Outputs: Future bool indicating success or failure.
-  /// Side effects: Updates user data and notifies listeners.
+  // Refresh the current user's access token using refresh token
   Future<bool> refreshToken() async {
     if (_currentUser == null) return false;
 
@@ -189,37 +165,13 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// clearError
-  ///
-  /// Intent:
-  /// - Clear any existing error message from the state.
-  /// - Used when user starts a new operation or dismisses error.
-  ///
-  /// Inputs: None.
-  /// Outputs: None.
-  /// Side effects: Clears error message and notifies listeners.
+  // Clear any existing error message from the state
   void clearError() {
     _clearError();
     notifyListeners();
   }
 
-  /// signUp
-  ///
-  /// Intent:
-  /// - Register a new customer account with provided details.
-  /// - Initiates the sign-up process and sends OTP for verification.
-  ///
-  /// Inputs:
-  /// - firstName: User's first name.
-  /// - lastName: User's last name.
-  /// - email: User's email address.
-  /// - phone: User's phone number.
-  /// - password: User's password.
-  /// - passwordConfirmation: Password confirmation for validation.
-  /// - referralCode: Optional referral code.
-  ///
-  /// Outputs: Future bool indicating success or failure.
-  /// Side effects: Updates state and notifies listeners.
+  // Register a new customer account with provided details
   Future<bool> signUp({
     required String firstName,
     required String lastName,
@@ -247,14 +199,10 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.authenticated);
       return true;
     } on NetworkException catch (e) {
-      debugPrint('🔴 VerifyOtp NetworkException: ${e.message}');
-      debugPrint('📊 Exception Type: ${e.type}');
-      debugPrint('🔢 Status Code: ${e.statusCode}');
       _setError(e.message);
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      debugPrint('🔴 VerifyOtp ArgumentError: ${e.message}');
       _setError(e.message);
       _setState(AuthState.error);
       return false;
@@ -265,18 +213,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// verifyOtp
-  ///
-  /// Intent:
-  /// - Verify OTP code for account activation.
-  /// - Completes the registration process.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - otpCode: The OTP code entered by the user.
-  ///
-  /// Outputs: Future bool indicating success or failure.
-  /// Side effects: Updates user data and notifies listeners.
+  // Verify OTP code for account activation
   Future<bool> verifyOtp({
     required String email,
     required String otpCode,
@@ -294,14 +231,10 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.authenticated);
       return true;
     } on NetworkException catch (e) {
-      debugPrint('🔴 ResendOtp NetworkException: ${e.message}');
-      debugPrint('📊 Exception Type: ${e.type}');
-      debugPrint('🔢 Status Code: ${e.statusCode}');
       _setError(e.message);
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      debugPrint('🔴 ResendOtp ArgumentError: ${e.message}');
       _setError(e.message);
       _setState(AuthState.error);
       return false;
@@ -312,17 +245,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// resendOtp
-  ///
-  /// Intent:
-  /// - Resend OTP code to user's email address.
-  /// - Allows users to request a new OTP if the previous one expired or was not received.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  ///
-  /// Outputs: Future void indicating OTP was sent successfully.
-  /// Side effects: Updates loading state and triggers new OTP email to user.
+  // Resend OTP code to user's email address
   Future<void> resendOtp(String email) async {
     _setState(AuthState.loading);
     _clearError();
@@ -330,9 +253,10 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.resendOtp(email);
       _setState(AuthState.initial);
     } on NetworkException catch (e) {
-      debugPrint('🔴 ResendOtp NetworkException: ${e.message}');
-      debugPrint('📊 Exception Type: ${e.type}');
-      debugPrint('🔢 Status Code: ${e.statusCode}');
+      _setError(e.message);
+      _setState(AuthState.error);
+      rethrow;
+    } on ArgumentError catch (e) {
       _setError(e.message);
       _setState(AuthState.error);
       rethrow;
@@ -343,18 +267,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// forgotPassword
-  ///
-  /// Intent:
-  /// - Initiate forgot password flow by sending OTP to user's email.
-  /// - Allows users to reset their password via email verification.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - userType: Type of user (customer, agent, admin).
-  ///
-  /// Outputs: Future void indicating OTP was sent successfully.
-  /// Side effects: Updates loading state and triggers OTP email for password reset.
+  // Initiate forgot password flow by sending OTP to user's email
   Future<void> forgotPassword(String email, String userType) async {
     _setState(AuthState.loading);
     _clearError();
@@ -362,9 +275,10 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.forgotPassword(email, userType);
       _setState(AuthState.initial);
     } on NetworkException catch (e) {
-      debugPrint('🔴 ForgotPassword NetworkException: ${e.message}');
-      debugPrint('📊 Exception Type: ${e.type}');
-      debugPrint('🔢 Status Code: ${e.statusCode}');
+      _setError(e.message);
+      _setState(AuthState.error);
+      rethrow;
+    } on ArgumentError catch (e) {
       _setError(e.message);
       _setState(AuthState.error);
       rethrow;
@@ -375,20 +289,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// resetPassword
-  ///
-  /// Intent:
-  /// - Reset user's password using OTP verification.
-  /// - Completes the forgot password flow with new password.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - otp: OTP code for verification.
-  /// - password: New password.
-  /// - passwordConfirmation: Password confirmation.
-  ///
-  /// Outputs: Future void indicating password was reset successfully.
-  /// Side effects: Updates loading state and updates user's password in the system.
+  // Reset user's password using OTP verification
   Future<void> resetPassword(String email, String otp, String password, String passwordConfirmation) async {
     _setState(AuthState.loading);
     _clearError();
@@ -396,9 +297,10 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.resetPassword(email, otp, password, passwordConfirmation);
       _setState(AuthState.initial);
     } on NetworkException catch (e) {
-      debugPrint('🔴 ResetPassword NetworkException: ${e.message}');
-      debugPrint('📊 Exception Type: ${e.type}');
-      debugPrint('🔢 Status Code: ${e.statusCode}');
+      _setError(e.message);
+      _setState(AuthState.error);
+      rethrow;
+    } on ArgumentError catch (e) {
       _setError(e.message);
       _setState(AuthState.error);
       rethrow;
@@ -421,5 +323,12 @@ class AuthProvider extends ChangeNotifier {
 
   void _clearError() {
     _errorMessage = null;
+  }
+
+
+
+  // Initialize authentication state on provider creation
+  void _initializeAuthState() {
+    checkAuthenticationStatus();
   }
 }

@@ -1,18 +1,5 @@
-/// SignUpRequestModel
-///
-/// Intent:
-/// - Data model for sign up API request payload.
-/// - Handles serialization to JSON for API communication.
-///
-/// Inputs:
-/// - firstName: User's first name.
-/// - lastName: User's last name.
-/// - email: User's email address.
-/// - phone: User's phone number.
-/// - password: User's password.
-/// - passwordConfirmation: Password confirmation for validation.
-/// - referralCode: Optional referral code.
-///
+/// Data model for sign up API request payload.
+/// Inputs: firstName: User's first name. lastName: User's last name. email: User's email address. phone: User's phone number. password: User's password. passwordConfirmation: Password confirmation for validation. referralCode: Optional referral code.
 /// Outputs: Model with JSON serialization capabilities.
 /// Side effects: None.
 class SignUpRequestModel {

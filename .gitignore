@@ -46,4 +46,3 @@ app.*.map.json
 
 # iOS build artifacts
 /ios/build/
-/documents

@@ -1,11 +1,4 @@
-/// ApiEndpoints
-///
-/// Intent:
-/// - Centralized configuration for all API endpoints and base URL.
-/// - Provides constants for consistent API endpoint management.
-///
-/// Inputs: None (static configuration).
-/// Outputs: Static endpoint strings.
+/// Centralized configuration for all API endpoints and base URL.
 /// Side effects: None.
 class ApiEndpoints {
   static const String baseUrl = 'http://recycler-app-backend.test/api';
@@ -22,4 +15,10 @@ class ApiEndpoints {
   static const String agentRefresh = '/v1/agent/auth/refresh';
   static const String adminLogin = '/v1/admin/auth/login';
   static const String adminRefresh = '/v1/admin/auth/refresh';
+
+  // Customer dashboard endpoints
+  static const String customerDashboard = '/v1/customer/dashboard';
+  
+  // Customer submissions endpoints
+  static const String customerSubmissions = '/v1/customer/submissions';
 }

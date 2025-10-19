@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,15 +7,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
-import 'package:recycler_app_mobile/features/auth/presentation/ui/login_page.dart';
-import 'package:recycler_app_mobile/features/home/agent/agent_home_page.dart';
-import 'package:recycler_app_mobile/features/home/recycler/recycler_home_page.dart';
+import 'package:recycler_app_mobile/core/auth/auth_wrapper.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_home_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:recycler_app_mobile/features/auth/domain/usecases/login_usecase.dart';
 import 'package:recycler_app_mobile/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:recycler_app_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:recycler_app_mobile/core/network/api_client.dart';
+import 'package:recycler_app_mobile/features/customer/home/presentation/providers/dashboard_provider.dart';
+import 'package:recycler_app_mobile/features/customer/home/data/repositories/dashboard_repository_impl.dart';
+import 'package:recycler_app_mobile/features/customer/home/data/datasources/dashboard_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/home/data/repositories/submissions_repository_impl.dart';
+import 'package:recycler_app_mobile/features/customer/home/data/datasources/submissions_remote_datasource.dart';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -29,6 +33,15 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+
+  // Configure status bar to match app theme
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: AppColors.brandGreen,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
 
   // Request notification permissions (Android 13+ requires runtime permission).
   final messaging = FirebaseMessaging.instance;
@@ -53,22 +66,34 @@ void main() async {
     remoteDataSource: authRemoteDataSource,
     localDataSource: authLocalDataSource,
   );
-  final loginUseCase = LoginUseCase(authRepository);
+
+  // Initialize dashboard dependencies
+  final dashboardRemoteDataSource = DashboardRemoteDataSourceImpl(apiClient);
+  
+  // Initialize submissions dependencies
+  final submissionsRemoteDataSource = SubmissionsRemoteDataSourceImpl(apiClient);
+  final submissionsRepository = SubmissionsRepositoryImpl(submissionsRemoteDataSource);
 
   runApp(MyApp(
     authRepository: authRepository,
-    loginUseCase: loginUseCase,
+    dashboardRemoteDataSource: dashboardRemoteDataSource,
+    apiClient: apiClient,
+    submissionsRepository: submissionsRepository,
   ));
 }
 
 class MyApp extends StatefulWidget {
+  final ApiClient apiClient;
   final AuthRepositoryImpl authRepository;
-  final LoginUseCase loginUseCase;
+  final DashboardRemoteDataSourceImpl dashboardRemoteDataSource;
+  final SubmissionsRepositoryImpl submissionsRepository;
 
   const MyApp({
     super.key,
+    required this.apiClient,
     required this.authRepository,
-    required this.loginUseCase,
+    required this.dashboardRemoteDataSource,
+    required this.submissionsRepository,
   });
 
   @override
@@ -76,16 +101,12 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  // Hold initial message if the app was opened from a terminated state via a notification.
   bool _showSplash = false;
-  // Authentication state is now managed by AuthProvider
 
   @override
   void initState() {
     super.initState();
-
     _decideSplash();
-    // Remove _checkAuth() since AuthProvider will handle authentication state
   }
 
   Future<void> _decideSplash() async {
@@ -100,37 +121,74 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider(
-            loginUseCase: widget.loginUseCase,
-            authRepository: widget.authRepository,
+        ChangeNotifierProvider<AuthProvider>(
+          create: (context) {
+            final authProvider = AuthProvider(authRepository: widget.authRepository);
+            
+            // Configure 401 handling: attempt token refresh on unauthorized
+            widget.apiClient.setUnauthorizedCallback(() async {
+              try {
+                final refreshed = await authProvider.refreshToken();
+                if (!refreshed) {
+                  await authProvider.logout();
+                }
+              } catch (_) {
+                await authProvider.logout();
+              }
+            });
+
+            // Automatically attach Authorization header from current user
+            widget.apiClient.setAuthTokenProvider(() => authProvider.currentUser?.accessToken ?? '');
+
+            // Kick off initial auth check
+            authProvider.checkAuthenticationStatus();
+            return authProvider;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
+          create: (context) => DashboardProvider(
+            dashboardRepository: DashboardRepositoryImpl(
+              widget.dashboardRemoteDataSource,
+              context.read<AuthProvider>(),
+            ),
+            submissionsRepository: widget.submissionsRepository,
           ),
+          update: (context, authProvider, dashboardProvider) {
+            // Always create a new provider with updated auth dependency
+            // This ensures the dashboard provider has access to the latest auth token
+            return DashboardProvider(
+              dashboardRepository: DashboardRepositoryImpl(
+                widget.dashboardRemoteDataSource,
+                authProvider,
+              ),
+              submissionsRepository: widget.submissionsRepository,
+            );
+          },
         ),
       ],
-      child: Consumer<AuthProvider>(
-        builder: (context, authProvider, _) {
-          return MaterialApp(
-            navigatorKey: navigatorKey,
-            title: 'Recycler Rewards',
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(seedColor: AppColors.brandGreen),
-              useMaterial3: true,
+      child: MaterialApp(
+        navigatorKey: navigatorKey,
+        title: 'Recycler Rewards',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: AppColors.brandGreen),
+          useMaterial3: true,
+          appBarTheme: const AppBarTheme(
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarColor: AppColors.brandGreen,
+              statusBarIconBrightness: Brightness.light,
+              statusBarBrightness: Brightness.dark,
             ),
-            onGenerateRoute: AppRoutes.onGenerateRoute,
-            routes: AppRoutes.routes, // Kept for fallback compatibility
-            home: _showSplash
-                ? const SplashScreen()
-                : (authProvider.isAuthenticated
-                    ? MyHomePage(title: 'Recycler Rewards')
-                    : const LoginPage()),
-          );
-        },
+          ),
+        ),
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        routes: AppRoutes.routes, // Kept for fallback compatibility
+        home: _showSplash
+            ? const SplashScreen()
+            : const AuthWrapper(),
       ),
     );
   }
@@ -192,14 +250,7 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
-  /// Persists the provided user role and updates UI.
-  ///
-  /// Intent:
-  /// - Save 'user_role' to SharedPreferences and refresh the role-specific section.
-  ///
-  /// Inputs: [role] - 'recycler' or 'agent'.
-  /// Outputs: None.
-  /// Side effects: Writes to SharedPreferences and updates local state via setState.
+  /// Saves user role to SharedPreferences and updates UI state
   Future<void> _setRole(String role) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_role', role);
@@ -239,7 +290,7 @@ class _MyHomePageState extends State<MyHomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_role == 'recycler') const RecyclerHomePage() else const AgentHomePage(),
+              const AgentHomePage(),
               const SizedBox(height: 24),
               const Divider(),
             ],

@@ -3,34 +3,6 @@ import 'package:recycler_app_mobile/core/components/toast_models.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
 /// A toast notification widget that displays temporary messages to users.
-///
-/// Intent:
-/// - Provide non-intrusive feedback for user actions and system events.
-/// - Follow the app's design system with consistent styling and animations.
-/// - Support different notification types with appropriate visual indicators.
-///
-/// Inputs:
-/// - [notification]: The toast notification data containing message, type, and behavior
-/// - [onDismiss]: Callback triggered when the toast is dismissed
-/// - [animation]: Animation controller for entrance/exit animations
-///
-/// Outputs:
-/// - A styled toast widget positioned as an overlay
-///
-/// Side effects:
-/// - Triggers onDismiss callback when user interacts with dismiss controls
-/// - Executes action callbacks when action buttons are pressed
-///
-/// Usage:
-/// ```dart
-/// RecyclerToast(
-///   notification: ToastNotification.success(
-///     message: "Changes saved successfully!",
-///   ),
-///   onDismiss: () => _removeToast(),
-///   animation: _animationController,
-/// )
-/// ```
 class RecyclerToast extends StatelessWidget {
   final ToastNotification notification;
   final VoidCallback onDismiss;
@@ -139,39 +111,13 @@ class RecyclerToast extends StatelessWidget {
     }
   }
 
-  /// _getIconColor
-  ///
-  /// Intent:
-  /// - Provide appropriate icon color for contrast and readability.
-  /// - Maintain consistent visual hierarchy across toast types.
-  ///
-  /// Inputs:
-  /// - Uses notification.type from the widget's notification property.
-  ///
-  /// Outputs:
-  /// - Color value for the toast icon.
-  ///
-  /// Side effects:
-  /// - None.
+  /// Provides appropriate icon color for toast types.
   Color _getIconColor() {
     // All toast types use white icons for consistency and contrast
     return AppColors.white;
   }
 
-  /// _buildIcon
-  ///
-  /// Intent:
-  /// - Display an appropriate icon based on the toast notification type.
-  /// - Provide visual context and improve accessibility.
-  ///
-  /// Inputs:
-  /// - Uses notification.type from the widget's notification property.
-  ///
-  /// Outputs:
-  /// - Widget containing the appropriate icon for the toast type.
-  ///
-  /// Side effects:
-  /// - None.
+  /// Displays an appropriate icon based on the toast notification type.
   Widget _buildIcon() {
     IconData iconData;
     switch (notification.type) {
@@ -269,28 +215,6 @@ class RecyclerToast extends StatelessWidget {
 }
 
 /// A positioned wrapper for RecyclerToast that handles safe area and positioning.
-///
-/// Intent:
-/// - Ensure toasts appear in the correct position relative to safe areas.
-/// - Handle different screen sizes and orientations gracefully.
-///
-/// Inputs:
-/// - [child]: The RecyclerToast widget to position
-/// - [position]: Optional custom positioning (defaults to top)
-///
-/// Outputs:
-/// - Positioned toast widget with proper safe area handling
-///
-/// Usage:
-/// ```dart
-/// RecyclerToastContainer(
-///   child: RecyclerToast(
-///     notification: notification,
-///     onDismiss: onDismiss,
-///     animation: animation,
-///   ),
-/// )
-/// ```
 class RecyclerToastContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsets? customPadding;

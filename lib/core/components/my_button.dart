@@ -3,24 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
 /// A full-width, rounded action button used across the app.
-///
-/// Intent:
-/// - Provide a consistent primary/disabled button with the app's design tokens.
-/// - Centralize padding, corner radius, and loading behavior.
-///
-/// Inputs:
-/// - buttonText: label displayed on the button.
-/// - backgroundColor: optional override for the enabled background color.
-/// - foregroundColor: optional override for the text/icon color.
-/// - onTap: callback when the button is tapped (disabled when [isDisabled] is true).
-/// - isLoading: shows a spinner instead of text.
-/// - isDisabled: renders a non-interactive, gray button.
-///
-/// Outputs:
-/// - Triggers [onTap] when enabled and pressed.
-///
-/// Side effects:
-/// - None.
+/// Side effects: None.
 class MyButton extends StatefulWidget {
   final String buttonText;
   final Color? backgroundColor;
