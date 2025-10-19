@@ -1,14 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
-/// NetworkExceptionType
-///
-/// Intent:
-/// - Enumerate different types of network exceptions for better error categorization.
-///
-/// Inputs: None (enum definition).
-/// Outputs: Enum values for exception types.
-/// Side effects: None.
+/// Enumerate different types of network exceptions for better error categorization.
+/// Inputs: None (enum definition). Outputs: Enum values for exception types. Side effects: None.
 enum NetworkExceptionType {
   timeout,
   noInternet,
@@ -20,21 +14,7 @@ enum NetworkExceptionType {
   unknown,
 }
 
-/// NetworkException
-///
-/// Intent:
-/// - Custom exception class for handling network-related errors with detailed information.
-/// - Provides user-friendly error messages and categorizes different error types.
-///
-/// Inputs:
-/// - message: Human-readable error message.
-/// - type: The type of network exception.
-/// - statusCode: Optional HTTP status code.
-///
-/// Outputs:
-/// - Exception object with detailed error information.
-///
-/// Side effects: None.
+/// Custom exception class for handling network-related errors with detailed information.
 class NetworkException implements Exception {
   final String message;
   final NetworkExceptionType type;

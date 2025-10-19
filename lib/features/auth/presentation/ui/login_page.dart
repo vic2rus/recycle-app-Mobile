@@ -7,7 +7,8 @@ import 'package:recycler_app_mobile/core/components/my_text_field.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
-import '../../domain/entities/user.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
+import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
 import '../providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -31,16 +32,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  /// _handleLogin
-  ///
-  /// Intent:
-  /// - Handle login form submission with validation and authentication.
-  /// - Shows loading state and error handling.
-  /// - User type is determined from API response and used for navigation.
-  ///
-  /// Inputs: None (uses form controllers).
-  /// Outputs: None.
-  /// Side effects: Triggers authentication and navigation on success.
+ 
   void _handleLogin() async {
     if (!_isFormValid()) {
       ToastService.showError(context, 'Please fill in all required fields.');
@@ -49,82 +41,98 @@ class _LoginPageState extends State<LoginPage> {
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     
-    // Try customer login first, then agent if that fails
+    // Try customer login first
     bool loginSuccess = await authProvider.login(
       email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
+      password: _passwordController.text,
       userType: UserType.customer,
     );
 
-    // If customer login fails, try agent login
-    if (!loginSuccess && mounted) {
+    // Handle customer login result
+    if (loginSuccess && authProvider.isAuthenticated && mounted) {
+      _handleSuccessfulLogin();
+      return;
+    } else if (!loginSuccess && mounted && authProvider.errorMessage != null) {
+      // Store the customer login error message
+      final customerError = authProvider.errorMessage!;
+      debugPrint('Customer login error: $customerError');
+      
+      // Check if this is an unverified email error - show dialog and return
+      if (customerError.toLowerCase().contains('verify your email') || 
+          customerError.toLowerCase().contains('email not verified')) {
+        _showEmailNotVerifiedDialog();
+        return;
+      }
+      
+      // For other customer login errors, try agent login
       loginSuccess = await authProvider.login(
         email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
+        password: _passwordController.text,
         userType: UserType.agent,
       );
-    }
-
-    if (authProvider.isAuthenticated && mounted) {
-      // Show success toast
-      ToastService.showSuccess(context, 'Login successful! Welcome back.');
       
-      // Navigate based on user type from API response
-      final userType = authProvider.currentUser?.userType;
-      switch (userType) {
-        case UserType.customer:
-          Navigator.pushReplacementNamed(context, '/customer-home');
-          break;
-        case UserType.agent:
-          Navigator.pushReplacementNamed(context, '/agent-home');
-          break;
-        case UserType.admin:
-          Navigator.pushReplacementNamed(context, '/admin-home');
-          break;
-        case null:
-          // Handle case where user type is not available
-          break;
-      }
-    } else if (!loginSuccess && mounted && authProvider.errorMessage != null) {
-      // Check if this is an unverified email error
-      final authProviderInstance = Provider.of<AuthProvider>(context, listen: false);
-      if (authProviderInstance.state == AuthState.error) {
-        // Check if the error message indicates unverified email
-        final errorMessage = authProvider.errorMessage!;
-        if (errorMessage.toLowerCase().contains('verify your email') || 
-            errorMessage.toLowerCase().contains('email not verified')) {
-          _showEmailNotVerifiedDialog();
-        } else {
-          // Show regular error toast for other login failures
-          ToastService.showError(context, errorMessage);
-        }
-      } else {
-        // Show regular error toast for other login failures
-        ToastService.showError(context, authProvider.errorMessage!);
-      }
+      // Handle agent login result
+      if (loginSuccess && authProvider.isAuthenticated && mounted) {
+        _handleSuccessfulLogin();
+        return;
+      } else if (!loginSuccess && mounted) {
+         // Both login attempts failed - show the customer error (first attempt)
+         // since that's usually more relevant to the user
+         final errorToShow = customerError;
+         
+         await Future.delayed(const Duration(milliseconds: 100));
+         if (mounted) {
+           ToastService.showError(context, errorToShow);
+         }
+       }
     }
   }
 
-  /// _isFormValid
-  ///
-  /// Intent:
-  /// - Check if form has valid input to enable/disable login button.
-  ///
-  /// Inputs: None (uses form controllers).
-  /// Outputs: bool indicating form validity.
-  /// Side effects: None.
+  /// Handle successful login navigation and toast
+  void _handleSuccessfulLogin() {
+    // Show success toast
+    ToastService.showSuccess(context, 'Login successful! Welcome back.');
+    
+    // Navigate based on user type from API response
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final userType = authProvider.currentUser?.userType;
+    switch (userType) {
+      case UserType.customer:
+        Navigator.pushReplacementNamed(context, '/customer-home');
+        break;
+      case UserType.agent:
+        Navigator.pushReplacementNamed(context, '/agent-home');
+        break;
+      case null:
+        // Handle case where user type is not available
+        break;
+    }
+  }
+
+
   bool _isFormValid() {
-    return _emailController.text.trim().isNotEmpty &&
+    return ValidationUtils.isValidEmail(_emailController.text.trim()) &&
            _passwordController.text.isNotEmpty;
   }
+  
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: AppColors.brandGreen,
-      body: Consumer<AuthProvider>(
-        builder: (context, authProvider, child) {
+      body: Selector<AuthProvider, ({bool isLoading, AuthState state})>(
+        selector: (context, authProvider) => (
+          isLoading: authProvider.isLoading,
+          state: authProvider.state,
+        ),
+        shouldRebuild: (previous, next) {
+          // Only rebuild if loading state actually changes or if we transition to/from authenticated
+          return previous.isLoading != next.isLoading || 
+                 (previous.state != next.state && 
+                  (next.state == AuthState.authenticated || previous.state == AuthState.authenticated));
+        },
+        builder: (context, data, child) {
           return SingleChildScrollView(
             child: SizedBox(
               // Use full viewport height so the positioned card can anchor flush to the screen bottom
@@ -140,7 +148,7 @@ class _LoginPageState extends State<LoginPage> {
                     bottom: 0, // Extend card to the bottom of the viewport
                     left: 0,
                     right: 0,
-                    child: _buildLoginCard(context, cs, authProvider),
+                    child: _buildLoginCard(context, cs, data.isLoading),
                   ),
                 ],
               ),
@@ -151,22 +159,8 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  /// _buildLoginCard
-  ///
-  /// Intent:
-  /// - Build the main login sheet that overlaps the header and extends to the bottom edge of the screen.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for theming and layout.
-  /// - cs: ColorScheme to keep colors consistent with the app theme.
-  /// - authProvider: AuthProvider for state management.
-  ///
-  /// Outputs:
-  /// - Returns a Container widget styled as a card/sheet.
-  ///
-  /// Side effects:
-  /// - None. Pure UI composition.
-  Widget _buildLoginCard(BuildContext context, ColorScheme cs, AuthProvider authProvider) {
+
+  Widget _buildLoginCard(BuildContext context, ColorScheme cs, bool isLoading) {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.only(
@@ -233,13 +227,13 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 8),
 
-                // Continue button
+                // Login button
                 SizedBox(
                   width: double.infinity,
                   child: MyButton(
-                    buttonText: authProvider.isLoading ? 'Signing in...' : 'Continue',
+                    buttonText: isLoading ? 'Signing in...' : 'Continue',
                     onTap: () => _handleLogin(),
-                    isDisabled: !_isFormValid() || authProvider.isLoading,
+                    isDisabled: !_isFormValid() || isLoading,
                   ),
                 ),
 
@@ -307,15 +301,6 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  /// _showEmailNotVerifiedDialog
-  ///
-  /// Intent:
-  /// - Shows a dialog when user tries to login with an unverified email.
-  /// - Provides options to resend OTP or cancel.
-  ///
-  /// Inputs: None.
-  /// Outputs: None.
-  /// Side effects: Shows dialog and potentially navigates to OTP verification.
   void _showEmailNotVerifiedDialog() {
     showDialog(
       context: context,

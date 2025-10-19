@@ -1,24 +1,12 @@
-import '../../domain/entities/user.dart';
-import '../../domain/repositories/auth_repository.dart';
+import 'package:recycler_app_mobile/features/auth/data/models/otp_verification_request_model.dart';
+import 'package:recycler_app_mobile/features/auth/data/models/sign_up_request_model.dart';
 import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
-import '../models/sign_up_request_model.dart';
-import '../models/otp_verification_request_model.dart';
 import '../models/forgot_password_request_model.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
+import '../../domain/repositories/auth_repository.dart';
 
-/// AuthRepositoryImpl
-///
-/// Intent:
-/// - Concrete implementation of AuthRepository interface.
-/// - Coordinates between remote API calls and local data storage.
-/// - Implements authentication business logic and data flow.
-///
-/// Inputs:
-/// - remoteDataSource: For API communication.
-/// - localDataSource: For local data persistence.
-///
-/// Outputs: Repository implementation for authentication operations.
-/// Side effects: None (constructor only).
+/// Concrete implementation of AuthRepository interface coordinating remote API and local storage.
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final AuthLocalDataSource _localDataSource;
@@ -35,31 +23,39 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
     required UserType userType,
   }) async {
-    // Authenticate with remote API
-    final userModel = await _remoteDataSource.login(
-      email: email,
-      password: password,
-      userType: userType,
-    );
+    try {
+      // Authenticate with remote API
+      final userModel = await _remoteDataSource.login(
+        email: email,
+        password: password,
+        userType: userType,
+      );
 
-    // Store user data locally
-    await _localDataSource.saveUser(userModel);
+      // Store user data locally
+      await _localDataSource.saveUser(userModel);
 
-    // Return domain entity
-    return userModel.toDomain();
+      // Return domain entity
+      final domainUser = userModel.toDomain();
+      return domainUser;
+    } catch (e) {
+      rethrow;
+    }
   }
 
   @override
   Future<void> logout() async {
-    // Clear local user data
+    // Clear user data from local storage
     await _localDataSource.clearUser();
   }
 
   @override
   Future<User?> getCurrentUser() async {
-    // Retrieve user from local storage
+    // Get user from local storage
     final userModel = await _localDataSource.getUser();
-    return userModel?.toDomain();
+    if (userModel != null) {
+      return userModel.toDomain();
+    }
+    return null;
   }
 
   @override
@@ -76,7 +72,6 @@ class AuthRepositoryImpl implements AuthRepository {
     // Update stored user data
     await _localDataSource.saveUser(userModel);
 
-    // Return updated domain entity
     return userModel.toDomain();
   }
 
@@ -84,7 +79,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<bool> isAuthenticated() async {
     // Check if user exists in local storage
     final user = await _localDataSource.getUser();
-    return user != null && user.accessToken.isNotEmpty;
+    final authenticated = user != null && user.accessToken.isNotEmpty;
+    return authenticated;
   }
 
   @override
@@ -137,35 +133,14 @@ class AuthRepositoryImpl implements AuthRepository {
     return userModel.toDomain();
   }
 
-  /// resendOtp
-  ///
-  /// Intent:
-  /// - Resend OTP code to user's email address.
-  /// - Allows users to request a new OTP if the previous one expired or was not received.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  ///
-  /// Outputs: Future void indicating OTP was sent successfully.
-  /// Side effects: Triggers new OTP email to user.
+  /// Resend OTP code to user's email address.
   @override
   Future<void> resendOtp(String email) async {
     final resendRequest = ResendOtpRequestModel(email: email);
     await _remoteDataSource.resendOtp(resendRequest);
   }
 
-  /// forgotPassword
-  ///
-  /// Intent:
-  /// - Initiate forgot password flow by sending OTP to user's email.
-  /// - Allows users to reset their password via email verification.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - userType: Type of user (customer, agent, admin).
-  ///
-  /// Outputs: Future void indicating OTP was sent successfully.
-  /// Side effects: Triggers OTP email for password reset.
+  /// Initiate forgot password flow by sending OTP to user's email.
   @override
   Future<void> forgotPassword(String email, String userType) async {
     final forgotPasswordRequest = ForgotPasswordRequestModel(
@@ -175,20 +150,7 @@ class AuthRepositoryImpl implements AuthRepository {
     await _remoteDataSource.forgotPassword(forgotPasswordRequest);
   }
 
-  /// resetPassword
-  ///
-  /// Intent:
-  /// - Reset user's password using OTP verification.
-  /// - Completes the forgot password flow with new password.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - otp: OTP code for verification.
-  /// - password: New password.
-  /// - passwordConfirmation: Password confirmation.
-  ///
-  /// Outputs: Future void indicating password was reset successfully.
-  /// Side effects: Updates user's password in the system.
+  /// Reset user's password using OTP verification.
   @override
   Future<void> resetPassword(String email, String otp, String password, String passwordConfirmation) async {
     final resetPasswordRequest = ResetPasswordRequestModel(

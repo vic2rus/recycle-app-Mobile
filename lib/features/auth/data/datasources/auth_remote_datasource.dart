@@ -1,134 +1,44 @@
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_client.dart';
-import '../../domain/entities/user.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../models/login_request_model.dart';
 import '../models/sign_up_request_model.dart';
 import '../models/otp_verification_request_model.dart';
 import '../models/forgot_password_request_model.dart';
 import '../models/user_model.dart';
 
-/// AuthRemoteDataSource
-///
-/// Intent:
-/// - Handle all authentication-related API calls.
-/// - Provides methods for login, logout, and token refresh operations.
-/// - Abstracts API communication details from repository layer.
-///
-/// Inputs: API client for network operations.
-/// Outputs: Data source instance for authentication operations.
-/// Side effects: None (constructor only).
+/// Handle all authentication-related API calls and abstract API communication details from repository layer.
 abstract class AuthRemoteDataSource {
-  /// login
-  ///
-  /// Intent:
-  /// - Authenticate user with email and password via appropriate API endpoint.
-  /// - Returns user data with authentication tokens.
-  ///
-  /// Inputs:
-  /// - email: User's email address.
-  /// - password: User's password.
-  /// - userType: Type of user (customer or agent) for endpoint selection.
-  ///
-  /// Outputs: Future UserModel with authentication data.
-  /// Side effects: Makes HTTP POST request to authentication API.
+  /// Authenticate user with email and password via appropriate API endpoint.
   Future<UserModel> login({
     required String email,
     required String password,
     required UserType userType,
   });
 
-  /// refreshToken
-  ///
-  /// Intent:
-  /// - Refresh user's access token using refresh token.
-  /// - Returns updated user data with new tokens.
-  ///
-  /// Inputs:
-  /// - refreshToken: Current refresh token.
-  /// - userType: Type of user for appropriate endpoint selection.
-  ///
-  /// Outputs: Future UserModel with updated authentication data.
-  /// Side effects: Makes HTTP POST request to token refresh API.
+  /// Refresh user's access token using refresh token.
   Future<UserModel> refreshToken({
     required String refreshToken,
     required UserType userType,
   });
 
-  /// signUp
-  ///
-  /// Intent:
-  /// - Register a new customer account with provided details.
-  /// - Sends OTP to user's email for verification.
-  ///
-  /// Inputs:
-  /// - signUpRequest: SignUpRequestModel with user registration data.
-  ///
-  /// Outputs: Future UserModel with initial registration data.
-  /// Side effects: Makes HTTP POST request to registration API and triggers OTP email.
+  /// Register a new customer account with provided details and send OTP to user's email for verification.
   Future<UserModel> signUp(SignUpRequestModel signUpRequest);
 
-  /// verifyOtp
-  ///
-  /// Intent:
-  /// - Verify OTP code for account activation or password reset.
-  /// - Completes the registration process or password reset flow.
-  ///
-  /// Inputs:
-  /// - otpRequest: OtpVerificationRequestModel with email and OTP code.
-  ///
-  /// Outputs: Future UserModel with complete authentication data.
-  /// Side effects: Makes HTTP POST request to OTP verification API.
+  /// Verify OTP code for account activation or password reset.
   Future<UserModel> verifyOtp(OtpVerificationRequestModel otpRequest);
 
-  /// resendOtp
-  ///
-  /// Intent:
-  /// - Resend OTP code to user's email address.
-  /// - Allows users to request a new OTP if the previous one expired or was not received.
-  ///
-  /// Inputs:
-  /// - resendRequest: ResendOtpRequestModel with user's email.
-  ///
-  /// Outputs: Future void indicating OTP was sent successfully.
-  /// Side effects: Makes HTTP POST request to resend OTP API and triggers new OTP email.
+  /// Resend OTP code to user's email address.
   Future<void> resendOtp(ResendOtpRequestModel resendRequest);
 
-  /// forgotPassword
-  ///
-  /// Intent:
-  /// - Initiate forgot password flow by sending OTP to user's email.
-  /// - Allows users to reset their password via email verification.
-  ///
-  /// Inputs:
-  /// - forgotPasswordRequest: ForgotPasswordRequestModel with email and user type.
-  ///
-  /// Outputs: Future void indicating OTP was sent successfully.
-  /// Side effects: Makes HTTP POST request to forgot password API and triggers OTP email.
+  /// Initiate forgot password flow by sending OTP to user's email.
   Future<void> forgotPassword(ForgotPasswordRequestModel forgotPasswordRequest);
 
-  /// resetPassword
-  ///
-  /// Intent:
-  /// - Reset user's password using OTP verification.
-  /// - Completes the forgot password flow with new password.
-  ///
-  /// Inputs:
-  /// - resetPasswordRequest: ResetPasswordRequestModel with email, OTP, and new password.
-  ///
-  /// Outputs: Future void indicating password was reset successfully.
-  /// Side effects: Makes HTTP POST request to reset password API and updates user's password.
+  /// Reset user's password using OTP verification.
   Future<void> resetPassword(ResetPasswordRequestModel resetPasswordRequest);
 }
 
-/// AuthRemoteDataSourceImpl
-///
-/// Intent:
-/// - Concrete implementation of AuthRemoteDataSource.
-/// - Uses ApiClient for HTTP operations and handles API responses.
-///
-/// Inputs: ApiClient instance for network operations.
-/// Outputs: Implementation of authentication data source.
-/// Side effects: None (constructor only).
+/// Concrete implementation of AuthRemoteDataSource using ApiClient for HTTP operations.
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final ApiClient _apiClient;
 
@@ -150,12 +60,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ? ApiEndpoints.customerLogin
         : ApiEndpoints.agentLogin;
 
-    final response = await _apiClient.post(
-      endpoint,
-      data: request.toJson(),
-    );
+    try {
+      final response = await _apiClient.post(
+        endpoint,
+        data: request.toJson(),
+      );
 
-    return UserModel.fromJson(response, userType);
+      final userModel = UserModel.fromJson(response, userType);
+      
+      return userModel;
+    } catch (e) {
+      rethrow;
+    }
   }
 
   @override

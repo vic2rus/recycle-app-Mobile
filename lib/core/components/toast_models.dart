@@ -1,16 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Defines the different types of toast notifications available in the app.
-///
-/// Intent:
-/// - Provide semantic meaning to different notification states.
-/// - Enable consistent styling and behavior based on notification type.
-///
-/// Usage:
-/// - Use ToastType.success for positive feedback (e.g., "Item saved successfully")
-/// - Use ToastType.error for error states (e.g., "Network connection failed")
-/// - Use ToastType.warning for cautionary messages (e.g., "Battery low")
-/// - Use ToastType.info for general information (e.g., "New feature available")
+/// Usage: Use ToastType.success for positive feedback (e.g., "Item saved successfully"). Use ToastType.error for error states (e.g., "Network connection failed"). Use ToastType.warning for cautionary messages (e.g., "Battery low"). Use ToastType.info for general information (e.g., "New feature available").
 enum ToastType {
   success,
   error,
@@ -19,15 +10,7 @@ enum ToastType {
 }
 
 /// Defines how a toast notification should be dismissed.
-///
-/// Intent:
-/// - Control user interaction requirements for different notification priorities.
-/// - Provide flexibility in notification persistence based on importance.
-///
-/// Usage:
-/// - Use ToastDismissalType.auto for non-critical notifications that disappear automatically
-/// - Use ToastDismissalType.manual for important messages requiring user acknowledgment
-/// - Use ToastDismissalType.persistent for critical alerts that need explicit action
+/// Usage: Use ToastDismissalType.auto for non-critical notifications that disappear automatically. Use ToastDismissalType.manual for important messages requiring user acknowledgment. Use ToastDismissalType.persistent for critical alerts that need explicit action.
 enum ToastDismissalType {
   /// Toast automatically disappears after a set duration
   auto,
@@ -40,37 +23,6 @@ enum ToastDismissalType {
 }
 
 /// Represents a toast notification with all its properties and behavior.
-///
-/// Intent:
-/// - Encapsulate all data needed to display and manage a toast notification.
-/// - Provide a clean interface for creating different types of notifications.
-///
-/// Inputs:
-/// - [message]: The text content to display in the toast
-/// - [type]: The semantic type determining styling and icon
-/// - [dismissalType]: How the toast should be dismissed
-/// - [duration]: How long auto-dismiss toasts should remain visible
-/// - [showIcon]: Whether to display an icon based on the toast type
-/// - [actionText]: Optional action button text (e.g., "Undo", "Retry")
-/// - [onActionPressed]: Callback for when action button is tapped
-/// - [onDismissed]: Callback for when toast is dismissed
-///
-/// Usage:
-/// ```dart
-/// final successToast = ToastNotification(
-///   message: "Profile updated successfully!",
-///   type: ToastType.success,
-///   dismissalType: ToastDismissalType.auto,
-/// );
-/// 
-/// final errorToast = ToastNotification(
-///   message: "Failed to save changes",
-///   type: ToastType.error,
-///   dismissalType: ToastDismissalType.manual,
-///   actionText: "Retry",
-///   onActionPressed: () => _retryOperation(),
-/// );
-/// ```
 class ToastNotification {
   final String message;
   final ToastType type;

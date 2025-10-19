@@ -4,33 +4,6 @@ import 'package:recycler_app_mobile/core/components/toast_models.dart';
 import 'package:recycler_app_mobile/core/components/recycler_toast.dart';
 
 /// Manages the display and lifecycle of toast notifications using Flutter's Overlay system.
-///
-/// Intent:
-/// - Provide a centralized system for showing and managing toast notifications.
-/// - Handle multiple simultaneous toasts with proper positioning and animations.
-/// - Manage auto-dismiss timers and user interactions.
-///
-/// Inputs:
-/// - Toast notifications to display via show() method.
-/// - Overlay context for rendering toasts above other UI elements.
-///
-/// Outputs:
-/// - Visual toast notifications positioned appropriately on screen.
-/// - Callbacks when toasts are dismissed or actions are triggered.
-///
-/// Side effects:
-/// - Inserts and removes overlay entries for toast display.
-/// - Manages timers for auto-dismissing toasts.
-/// - Triggers notification callbacks when appropriate.
-///
-/// Usage:
-/// ```dart
-/// final manager = ToastOverlayManager();
-/// manager.show(
-///   context,
-///   ToastNotification.success(message: "Operation completed!"),
-/// );
-/// ```
 class ToastOverlayManager {
   static final ToastOverlayManager _instance = ToastOverlayManager._internal();
   factory ToastOverlayManager() => _instance;

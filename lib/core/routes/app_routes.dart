@@ -1,26 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:recycler_app_mobile/core/routes/page_transitions.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/login_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/sign_up_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/forgot_password_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/otp_verification_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/reset_password_page.dart';
-import 'package:recycler_app_mobile/features/home/presentation/ui/customer_home_page.dart';
-import 'package:recycler_app_mobile/features/home/presentation/ui/agent_home_page.dart';
-import 'package:recycler_app_mobile/features/home/presentation/ui/admin_home_page.dart';
-import 'package:recycler_app_mobile/core/routes/page_transitions.dart';
-import 'package:recycler_app_mobile/features/auth/domain/entities/user.dart';
+import 'package:recycler_app_mobile/features/customer/home/pages/customer_home_page.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_home_page.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
 
-/// AppRoutes
-///
-/// Intent:
-/// - Centralized route management for the entire application.
-/// - Provides clean separation of navigation logic from main.dart.
-/// - Supports custom page transitions while maintaining existing API.
-///
-/// Usage:
-/// - Use AppRoutes.onGenerateRoute in MaterialApp.onGenerateRoute
-/// - Use route names from AppRoutes class for navigation
-/// - Navigation methods automatically use enhanced slide transitions
+/// Centralized route management for the entire application.
 class AppRoutes {
   // Route names
   static const String login = '/login';
@@ -30,7 +19,6 @@ class AppRoutes {
   static const String resetPassword = '/reset-password';
   static const String customerHome = '/customer-home';
   static const String agentHome = '/agent-home';
-  static const String adminHome = '/admin-home';
   
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -39,25 +27,11 @@ class AppRoutes {
     forgotPassword: (context) => const ForgotPasswordPage(),
     customerHome: (context) => const CustomerHomePage(),
     agentHome: (context) => const AgentHomePage(),
-    adminHome: (context) => const AdminHomePage(),
   };
 
-  /// onGenerateRoute
-  ///
-  /// Intent:
-  /// - Generate routes with custom page transitions.
-  /// - Maintains existing route names and navigation patterns.
-  /// - Applies appropriate transition types based on navigation context.
-  ///
-  /// Inputs:
-  /// - settings: RouteSettings containing route name and arguments.
-  ///
-  /// Outputs:
-  /// - PageRoute with custom transition, or null if route not found.
-  ///
-  /// Side effects:
-  /// - Creates routes with enhanced slide transitions.
+  /// Generate routes with custom page transitions and apply appropriate transition types based on navigation context.
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    // Normal route handling
     switch (settings.name) {
       case login:
         return PageTransitions.slideFromRight<dynamic>(
@@ -105,12 +79,6 @@ class AppRoutes {
           settings: settings,
         );
       
-      case adminHome:
-        return PageTransitions.slideFromRight<dynamic>(
-          const AdminHomePage(),
-          settings: settings,
-        );
-      
       case resetPassword:
         final args = settings.arguments as Map<String, dynamic>?;
         return PageTransitions.slideFromRight<dynamic>(
@@ -125,73 +93,22 @@ class AppRoutes {
     }
   }
   
-  /// navigateToLogin
-  ///
-  /// Intent:
-  /// - Navigate to login page, replacing current route.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for navigation.
-  ///
-  /// Outputs:
-  /// - Future that represents navigation completion.
-  ///
-  /// Side effects:
-  /// - Replaces current route with login page.
+  /// Navigate to login page, replacing current route.
   static Future<void> navigateToLogin(BuildContext context) {
     return Navigator.pushReplacementNamed(context, login);
   }
   
-  /// navigateToSignUp
-  ///
-  /// Intent:
-  /// - Navigate to sign-up page, replacing current route.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for navigation.
-  ///
-  /// Outputs:
-  /// - Future that represents navigation completion.
-  ///
-  /// Side effects:
-  /// - Replaces current route with sign-up page.
+  /// Navigate to sign-up page, replacing current route.
   static Future<void> navigateToSignUp(BuildContext context) {
     return Navigator.pushReplacementNamed(context, signUp);
   }
   
-  /// navigateToForgotPassword
-  ///
-  /// Intent:
-  /// - Navigate to forgot password page.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for navigation.
-  ///
-  /// Outputs:
-  /// - Future that represents navigation completion.
-  ///
-  /// Side effects:
-  /// - Pushes forgot password page onto navigation stack.
+  /// Navigate to forgot password page.
   static Future<void> navigateToForgotPassword(BuildContext context) {
     return Navigator.pushNamed(context, forgotPassword);
   }
   
-  /// navigateToOtpVerification
-  ///
-  /// Intent:
-  /// - Navigate to OTP verification page with required parameters.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for navigation.
-  /// - email: Email address for OTP verification.
-  /// - userType: Type of user (customer, agent, admin).
-  /// - isFromForgotPassword: Whether navigation is from forgot password flow.
-  ///
-  /// Outputs:
-  /// - Future that represents navigation completion.
-  ///
-  /// Side effects:
-  /// - Pushes OTP verification page onto navigation stack with arguments.
+  /// Navigate to OTP verification page with required parameters.
   static Future<void> navigateToOtpVerification(
     BuildContext context, {
     required String email,
@@ -209,20 +126,7 @@ class AppRoutes {
     );
   }
 
-  /// navigateToResetPassword
-  ///
-  /// Intent:
-  /// - Navigate to reset password page with required parameters.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for navigation.
-  /// - email: Email address for password reset.
-  ///
-  /// Outputs:
-  /// - Future that represents navigation completion.
-  ///
-  /// Side effects:
-  /// - Pushes reset password page onto navigation stack with arguments.
+  /// Navigate to reset password page with required parameters.
   static Future<void> navigateToResetPassword(
     BuildContext context, {
     required String email,

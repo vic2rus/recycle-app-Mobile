@@ -1,13 +1,5 @@
-/// ForgotPasswordRequestModel
-///
-/// Intent:
-/// - Data model for forgot password API request payload.
-/// - Handles serialization to JSON for API communication.
-///
-/// Inputs:
-/// - email: User's email address for password reset.
-/// - type: User type (customer, agent, admin).
-///
+/// Data model for forgot password API request payload.
+/// Inputs: email: User's email address for password reset. type: User type (customer, agent, admin).
 /// Outputs: Model with JSON serialization capabilities.
 /// Side effects: None.
 class ForgotPasswordRequestModel {
@@ -20,11 +12,7 @@ class ForgotPasswordRequestModel {
   });
 
   /// toJson
-  ///
-  /// Intent:
-  /// - Convert the model to JSON format for API requests.
-  /// - Ensures consistent data structure for forgot password requests.
-  ///
+  /// Intent: Convert the model to JSON format for API requests. Ensures consistent data structure for forgot password requests.
   /// Inputs: None (uses instance properties).
   /// Outputs: Map String dynamic representing JSON payload.
   /// Side effects: None.

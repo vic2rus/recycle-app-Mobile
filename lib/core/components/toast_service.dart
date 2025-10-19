@@ -3,43 +3,6 @@ import 'package:recycler_app_mobile/core/components/toast_models.dart';
 import 'package:recycler_app_mobile/core/components/toast_overlay_manager.dart';
 
 /// A singleton service that provides easy access to toast notifications throughout the app.
-///
-/// Intent:
-/// - Provide a simple, consistent API for showing toast notifications from anywhere in the app.
-/// - Abstract the complexity of overlay management and animation handling.
-/// - Ensure proper resource management and prevent memory leaks.
-///
-/// Inputs:
-/// - BuildContext for overlay access (passed to individual methods).
-/// - Toast notification data and configuration.
-///
-/// Outputs:
-/// - Visual toast notifications displayed to users.
-/// - Toast IDs for programmatic control when needed.
-///
-/// Side effects:
-/// - Manages overlay entries and animation controllers.
-/// - Executes callbacks when toasts are dismissed or actions are triggered.
-///
-/// Usage:
-/// ```dart
-/// // Show a success toast
-/// ToastService.showSuccess(context, "Profile updated successfully!");
-/// 
-/// // Show an error toast with retry action
-/// ToastService.showError(
-///   context,
-///   "Failed to save changes",
-///   actionText: "Retry",
-///   onActionPressed: () => _retryOperation(),
-/// );
-/// 
-/// // Show a custom toast
-/// ToastService.show(context, ToastNotification.warning(
-///   message: "Low battery detected",
-///   duration: Duration(seconds: 5),
-/// ));
-/// ```
 class ToastService {
   static final ToastService _instance = ToastService._internal();
   factory ToastService() => _instance;

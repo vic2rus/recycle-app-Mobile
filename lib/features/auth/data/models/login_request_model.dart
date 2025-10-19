@@ -1,15 +1,4 @@
-/// LoginRequestModel
-///
-/// Intent:
-/// - Data model for login API request payload.
-/// - Handles serialization to JSON for API communication.
-///
-/// Inputs:
-/// - email: User's email address.
-/// - password: User's password.
-///
-/// Outputs: Model with JSON serialization capabilities.
-/// Side effects: None.
+/// Data model for login API request payload.
 class LoginRequestModel {
   final String email;
   final String password;
@@ -19,15 +8,8 @@ class LoginRequestModel {
     required this.password,
   });
 
-  /// toJson
-  ///
   /// Intent:
   /// - Convert the model to JSON format for API requests.
-  /// - Ensures consistent data structure for both customer and agent login.
-  ///
-  /// Inputs: None (uses instance properties).
-  /// Outputs: Map String dynamic representing JSON payload.
-  /// Side effects: None.
   Map<String, dynamic> toJson() {
     return {
       'email': email,

@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Centralized app color palette for consistent usage across the app.
-///
-/// Intent:
-/// - Provide a single source of truth for brand and neutral colors.
-/// - Reduce duplication and hardcoded literals within widgets.
-///
-/// Notes:
-/// - Use const where possible; Material grey shades use getters to match existing visuals.
+/// Notes: Use const where possible; Material grey shades use getters to match existing visuals.
 class AppColors {
   // Brand
   static const Color brandGreen = Color(0xFF3E8F68);
@@ -20,11 +14,15 @@ class AppColors {
 
   // Shadows
   static const Color shadowBlack08 = Color(0x14000000);
+  static const Color shadowBlack04 = Color(0x0A000000); // Black with 4% opacity
 
   // Fills & borders
   static const Color fillLightGray = Color(0xFFF7F7F7);
   static const Color borderLightGray = Color(0xFFF1F1F1);
   static const Color accent = Color(0xFFFDBE44);
+  static const Color screenBody = Color(0xFFFAFAFA);
+  static const Color achievementBgColor = Color(0xFFFFF7E9);
+  static const Color dealsBgColor = Color(0xFF3E8F68);
 
 
   // Material grey shades mapped for consistency
@@ -33,6 +31,7 @@ class AppColors {
 
   // Gray text
   static const Color greyText = Color(0xFF8B8B8B);
+  static const Color greyTextTwo = Color(0xFF666666);
   static const Color inputHintText = Color(0xFFB0B0B0);
 
   // Buttons

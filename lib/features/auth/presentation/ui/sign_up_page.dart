@@ -7,7 +7,8 @@ import 'package:recycler_app_mobile/core/components/my_text_field.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
-import 'package:recycler_app_mobile/features/auth/domain/entities/user.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
+import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 
 class SignUpPage extends StatefulWidget {
@@ -44,45 +45,12 @@ class _SignUpPageState extends State<SignUpPage> {
     super.dispose();
   }
 
-  /// _validateEmail
-  ///
-  /// Intent:
-  /// - Validate email format using standard regex pattern.
-  ///
-  /// Inputs:
-  /// - email: String to validate.
-  ///
-  /// Outputs:
-  /// - Returns null if valid, error message string if invalid.
-  ///
-  /// Side effects:
-  /// - None. Pure validation function.
+  /// Validate email format using shared validation utility.
   String? _validateEmail(String email) {
-    if (email.isEmpty) {
-      return 'Email is required';
-    }
-
-    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
-    if (!emailRegex.hasMatch(email)) {
-      return 'Please enter a valid email address';
-    }
-
-    return null;
+    return ValidationUtils.validateEmail(email);
   }
 
-  /// _validatePassword
-  ///
-  /// Intent:
-  /// - Validate password strength requirements.
-  ///
-  /// Inputs:
-  /// - password: String to validate.
-  ///
-  /// Outputs:
-  /// - Returns null if valid, error message string if invalid.
-  ///
-  /// Side effects:
-  /// - None. Pure validation function.
+  /// Validate password strength requirements.
   String? _validatePassword(String password) {
     if (password.isEmpty) {
       return 'Password is required';
@@ -99,19 +67,7 @@ class _SignUpPageState extends State<SignUpPage> {
     return null;
   }
 
-  /// _validateFirstName
-  ///
-  /// Intent:
-  /// - Validate first name input requirements.
-  ///
-  /// Inputs:
-  /// - firstName: String to validate.
-  ///
-  /// Outputs:
-  /// - Returns null if valid, error message string if invalid.
-  ///
-  /// Side effects:
-  /// - None. Pure validation function.
+  /// Validate first name input requirements.
   String? _validateFirstName(String firstName) {
     if (firstName.isEmpty) {
       return 'First name is required';
@@ -124,19 +80,7 @@ class _SignUpPageState extends State<SignUpPage> {
     return null;
   }
 
-  /// _validateLastName
-  ///
-  /// Intent:
-  /// - Validate last name input requirements.
-  ///
-  /// Inputs:
-  /// - lastName: String to validate.
-  ///
-  /// Outputs:
-  /// - Returns null if valid, error message string if invalid.
-  ///
-  /// Side effects:
-  /// - None. Pure validation function.
+  /// Validate last name input requirements.
   String? _validateLastName(String lastName) {
     if (lastName.isEmpty) {
       return 'Last name is required';
@@ -149,19 +93,7 @@ class _SignUpPageState extends State<SignUpPage> {
     return null;
   }
 
-  /// _validatePhone
-  ///
-  /// Intent:
-  /// - Validate phone number format.
-  ///
-  /// Inputs:
-  /// - phone: String to validate.
-  ///
-  /// Outputs:
-  /// - Returns null if valid, error message string if invalid.
-  ///
-  /// Side effects:
-  /// - None. Pure validation function.
+  /// Validate phone number format.
   String? _validatePhone(String phone) {
     if (phone.isEmpty) {
       return 'Phone number is required';
@@ -177,19 +109,7 @@ class _SignUpPageState extends State<SignUpPage> {
     return null;
   }
 
-  /// _isFormValid
-  ///
-  /// Intent:
-  /// - Check if all form fields are valid for submission.
-  ///
-  /// Inputs:
-  /// - None. Uses current form state.
-  ///
-  /// Outputs:
-  /// - Returns true if form is valid, false otherwise.
-  ///
-  /// Side effects:
-  /// - Updates error states for all fields.
+  /// Check if all form fields are valid for submission.
   bool _isFormValid() {
     final firstNameError = _validateFirstName(_firstNameController.text);
     final lastNameError = _validateLastName(_lastNameController.text);
@@ -212,20 +132,7 @@ class _SignUpPageState extends State<SignUpPage> {
            passwordError == null;
   }
 
-  /// _onFieldChanged
-  ///
-  /// Intent:
-  /// - Handle real-time validation when field values change.
-  ///
-  /// Inputs:
-  /// - field: String identifier for the field being validated.
-  /// - value: String current value of the field.
-  ///
-  /// Outputs:
-  /// - None. Updates error state.
-  ///
-  /// Side effects:
-  /// - Updates corresponding error state for the field.
+  /// Handle real-time validation when field values change.
   void _onFieldChanged(String field, String value) {
     setState(() {
       switch (field) {
@@ -248,20 +155,7 @@ class _SignUpPageState extends State<SignUpPage> {
     });
   }
 
-  /// _onContinuePressed
-  ///
-  /// Intent:
-  /// - Handle continue button press with form validation and API sign-up.
-  /// - Integrates with AuthProvider to perform actual registration.
-  ///
-  /// Inputs:
-  /// - None. Uses form state.
-  ///
-  /// Outputs:
-  /// - None. Triggers API call and navigation or shows errors.
-  ///
-  /// Side effects:
-  /// - Shows loading state, validates form, calls sign-up API, navigates to OTP verification on success.
+  /// Handle continue button press with form validation and API sign-up.
   void _onContinuePressed() async {
     if (!_isFormValid()) {
       ToastService.showError(context, 'Please fill in all required fields correctly.');
@@ -293,8 +187,6 @@ class _SignUpPageState extends State<SignUpPage> {
           ToastService.showSuccess(context, 'Registration successful! Please verify your email.');
           
           final emailToPass = _emailController.text.trim();
-          debugPrint('🔍 SignUp successful, navigating to OTP with email: "$emailToPass"');
-          
           // Navigate to OTP verification page with user email
           AppRoutes.navigateToOtpVerification(
             context,
@@ -318,19 +210,7 @@ class _SignUpPageState extends State<SignUpPage> {
     }
   }
 
-  /// _onSocialAuthPressed
-  ///
-  /// Intent:
-  /// - Handle social authentication button presses with loading states.
-  ///
-  /// Inputs:
-  /// - provider: String identifier for the social provider (google, facebook, apple).
-  ///
-  /// Outputs:
-  /// - None. Shows loading state and handles auth flow.
-  ///
-  /// Side effects:
-  /// - Shows loading state, simulates auth flow.
+  /// Handle social authentication button presses with loading states.
   void _onSocialAuthPressed(String provider) {
     setState(() {
       _isSocialLoading = true;
@@ -350,36 +230,12 @@ class _SignUpPageState extends State<SignUpPage> {
     });
   }
 
-  /// _onLoginPressed
-  ///
-  /// Intent:
-  /// - Navigate to login screen when user taps "Login" link.
-  ///
-  /// Inputs:
-  /// - None.
-  ///
-  /// Outputs:
-  /// - None. Triggers navigation.
-  ///
-  /// Side effects:
-  /// - Navigates to login page.
+  /// Navigate to login screen when user taps "Login" link.
   void _onLoginPressed() {
     AppRoutes.navigateToLogin(context);
   }
 
-  /// _onTermsPressed
-  ///
-  /// Intent:
-  /// - Handle Terms & Conditions link press.
-  ///
-  /// Inputs:
-  /// - None.
-  ///
-  /// Outputs:
-  /// - None. Shows terms page or dialog.
-  ///
-  /// Side effects:
-  /// - Shows terms and conditions content.
+  /// Handle Terms & Conditions link press.
   void _onTermsPressed() {
     // Navigate to Terms & Conditions page
     ScaffoldMessenger.of(context).showSnackBar(
@@ -414,20 +270,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  /// _buildSignUpCard
-  ///
-  /// Intent:
-  /// - Build the main sign up sheet that overlaps the header and extends to the bottom edge of the screen.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for theming and layout.
-  /// - cs: ColorScheme to keep colors consistent with the app theme.
-  ///
-  /// Outputs:
-  /// - Returns a Container widget styled as a card/sheet.
-  ///
-  /// Side effects:
-  /// - None. Pure UI composition.
+  /// Build the main sign up sheet that overlaps the header and extends to the bottom edge of the screen.
   Widget _buildSignUpCard(BuildContext context, ColorScheme cs) {
     return Container(
       decoration: BoxDecoration(

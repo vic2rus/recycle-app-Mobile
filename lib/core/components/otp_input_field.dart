@@ -2,20 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
-/// OtpInputField
-///
-/// Intent:
-/// - Provides a 6-digit OTP input component with auto-focus progression.
-/// - Supports paste functionality and proper validation states.
-/// - Follows existing design system patterns from MyTextField.
-///
-/// Usage:
-/// ```dart
-/// OtpInputField(
-///   onCompleted: (otp) => print('OTP: $otp'),
-///   onChanged: (otp) => print('Current: $otp'),
-/// )
-/// ```
+/// Provides a 6-digit OTP input component with auto-focus progression.
+/// Usage: OtpInputField(onCompleted: (otp) => print('OTP: $otp'), onChanged: (otp) => print('Current: $otp')).
 class OtpInputField extends StatefulWidget {
   final Function(String)? onCompleted;
   final Function(String)? onChanged;

@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// PageTransitionType
-///
-/// Intent:
-/// - Define available page transition animation types.
-/// - Provides consistent transition options across the app.
-///
-/// Usage:
-/// - Use with CustomPageRoute to specify transition type.
+/// Define available page transition animation types.
+/// Usage: Use with CustomPageRoute to specify transition type.
 enum PageTransitionType {
   slideFromRight,
   slideFromLeft,
@@ -19,26 +13,7 @@ enum PageTransitionType {
   slideLeftWithFade,
 }
 
-/// CustomPageRoute
-///
-/// Intent:
-/// - Provides custom page transitions with enhanced animations.
-/// - Supports multiple transition types with smooth curves.
-/// - Maintains consistent timing and easing across the app.
-///
-/// Inputs:
-/// - child: Widget to transition to.
-/// - transitionType: Type of transition animation.
-/// - duration: Animation duration (defaults to 300ms).
-/// - reverseDuration: Reverse animation duration (defaults to 250ms).
-/// - curve: Animation curve (defaults to Curves.easeOutCubic).
-/// - reverseCurve: Reverse animation curve (defaults to Curves.easeInCubic).
-///
-/// Outputs:
-/// - PageRoute with custom transition animation.
-///
-/// Side effects:
-/// - Creates animated page transition when navigating.
+/// Provides custom page transitions with enhanced animations.
 class CustomPageRoute<T> extends PageRouteBuilder<T> {
   final Widget child;
   final PageTransitionType transitionType;
@@ -185,15 +160,8 @@ class CustomPageRoute<T> extends PageRouteBuilder<T> {
   }
 }
 
-/// PageTransitions
-///
-/// Intent:
-/// - Utility class providing pre-configured page transitions.
-/// - Simplifies creating common transition types.
-/// - Maintains consistency across the app.
-///
-/// Usage:
-/// - Use static methods to create specific transition types.
+/// Utility class providing pre-configured page transitions.
+/// Usage: Use static methods to create specific transition types.
 class PageTransitions {
   /// slideFromRight
   ///

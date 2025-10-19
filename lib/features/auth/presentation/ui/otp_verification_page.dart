@@ -7,7 +7,7 @@ import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/components/otp_input_field.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
-import 'package:recycler_app_mobile/features/auth/domain/entities/user.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../providers/auth_provider.dart';
 import '../../../../core/routes/app_routes.dart';
 
@@ -38,20 +38,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   @override
   void initState() {
     super.initState();
-    debugPrint('🔍 OtpVerificationPage initialized with email: "${widget.email}"');
-    debugPrint('🔍 UserType: ${widget.userType}');
-    debugPrint('🔍 IsFromForgotPassword: ${widget.isFromForgotPassword}');
     _startResendTimer();
     
-    // Only automatically send OTP when coming from login error (unverified email)
-    // Skip auto-resend for fresh sign-ups since signUp() API already sent the first OTP
-    // This prevents duplicate emails during registration flow
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // We need a way to distinguish between fresh sign-up and login retry
-      // For now, we'll skip auto-resend entirely and let users manually request if needed
-      // This is the safest approach to prevent duplicate emails
-      debugPrint('🔍 Skipping auto-resend to prevent duplicate emails');
-    });
+    // Auto-resend OTP only if not from forgot password flow
+    if (!widget.isFromForgotPassword) {
+      // Skip auto-resend to prevent duplicate emails
+    }
   }
 
   @override
@@ -60,15 +52,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     super.dispose();
   }
 
-  /// _startResendTimer
-  ///
-  /// Intent:
-  /// - Start countdown timer for resend OTP functionality.
-  /// - Enables resend button after countdown completes.
-  ///
-  /// Inputs: None.
-  /// Outputs: None.
-  /// Side effects: Updates UI state and manages timer.
+  /// Start countdown timer for resend OTP functionality.
   void _startResendTimer() {
     setState(() {
       _isResendEnabled = false;
@@ -89,15 +73,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     });
   }
 
-  /// _handleResendOtp
-  ///
-  /// Intent:
-  /// - Handle resend OTP button press and API call.
-  /// - Provides user feedback on success or failure.
-  ///
-  /// Inputs: None (uses widget.email).
-  /// Outputs: Future void indicating completion.
-  /// Side effects: Shows toast messages and updates UI state.
+  /// Handle resend OTP button press and API call.
   Future<void> _handleResendOtp() async {
     try {
       await Provider.of<AuthProvider>(context, listen: false).resendOtp(widget.email);
@@ -113,15 +89,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     }
   }
 
-  /// _handleVerifyOtp
-  ///
-  /// Intent:
-  /// - Handle OTP verification using AuthProvider with appropriate navigation based on context.
-  /// - Shows loading state and error handling.
-  ///
-  /// Inputs: None (uses _otpCode state).
-  /// Outputs: None.
-  /// Side effects: Triggers OTP verification API call and navigation on success.
+  /// Handle OTP verification using AuthProvider with appropriate navigation based on context.
   void _handleVerifyOtp() async {
     if (_otpCode.length != 6) {
       ToastService.showError(context, 'Please enter the complete 6-digit code.');
@@ -155,9 +123,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             case UserType.agent:
               Navigator.pushReplacementNamed(context, '/agent-home');
               break;
-            case UserType.admin:
-              Navigator.pushReplacementNamed(context, '/admin-home');
-              break;
           }
         }
       } else {
@@ -170,26 +135,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     }
   }
 
-  /// _isOtpComplete
-  ///
-  /// Intent:
-  /// - Check if OTP is complete to enable/disable verify button.
-  ///
-  /// Inputs: None (uses _otpCode state).
-  /// Outputs: bool indicating OTP completeness.
-  /// Side effects: None.
+  /// Check if OTP is complete to enable/disable verify button.
   bool _isOtpComplete() {
     return _otpCode.length == 6;
   }
 
-  /// _getMaskedEmail
-  ///
-  /// Intent:
-  /// - Create masked version of email for display (e.g., j***@gmail.com).
-  ///
-  /// Inputs: email string.
-  /// Outputs: masked email string.
-  /// Side effects: None.
+  /// Create masked version of email for display (e.g., j***@gmail.com).
   String _getMaskedEmail(String email) {
     if (email.isEmpty) return email;
     
@@ -238,21 +189,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     );
   }
 
-  /// _buildOtpCard
-  ///
-  /// Intent:
-  /// - Build the main OTP verification sheet that overlaps the header.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for theming and layout.
-  /// - cs: ColorScheme to keep colors consistent with the app theme.
-  /// - authProvider: AuthProvider for state management.
-  ///
-  /// Outputs:
-  /// - Returns a Container widget styled as a card/sheet.
-  ///
-  /// Side effects:
-  /// - None. Pure UI composition.
+  /// Build the main OTP verification sheet that overlaps the header.
   Widget _buildOtpCard(BuildContext context, ColorScheme cs, AuthProvider authProvider) {
     return Container(
       decoration: BoxDecoration(
