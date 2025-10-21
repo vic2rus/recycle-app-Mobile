@@ -18,15 +18,12 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider({
     required AuthRepository authRepository,
-  }) : _authRepository = authRepository {
-    // Automatically check authentication status when provider is created
-    _initializeAuthState();
-  }
-
+  }) : _authRepository = authRepository;
   // Private state variables
   AuthState _state = AuthState.initial;
   User? _currentUser;
   String? _errorMessage;
+  bool _isCheckingAuth = false;
 
   // Public getters
   AuthState get state => _state;
@@ -34,6 +31,7 @@ class AuthProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _state == AuthState.authenticated && _currentUser != null;
   bool get isLoading => _state == AuthState.loading;
+  bool get isCheckingAuth => _isCheckingAuth;
 
   // Authenticate user with provided credentials and user type
   Future<bool> login({
@@ -106,6 +104,8 @@ class AuthProvider extends ChangeNotifier {
     if (kDebugMode) {
       print('AuthProvider: Starting authentication check...');
     }
+    _isCheckingAuth = true;
+    notifyListeners();
     _setState(AuthState.loading);
 
     try {
@@ -142,6 +142,9 @@ class AuthProvider extends ChangeNotifier {
         print('AuthProvider: Error during auth check: $e');
       }
       _setState(AuthState.unauthenticated);
+    } finally {
+      _isCheckingAuth = false;
+      notifyListeners();
     }
   }
 
@@ -327,8 +330,4 @@ class AuthProvider extends ChangeNotifier {
 
 
 
-  // Initialize authentication state on provider creation
-  void _initializeAuthState() {
-    checkAuthenticationStatus();
   }
-}

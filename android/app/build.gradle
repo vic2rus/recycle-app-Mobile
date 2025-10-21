@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.recycler.app"
+    namespace = "com.recyclerewards.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.recycler.app"
+        applicationId = "com.recyclerewards.mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

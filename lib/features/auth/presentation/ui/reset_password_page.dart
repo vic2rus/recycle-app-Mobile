@@ -105,6 +105,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   /// - Shows loading state and error messages.
   /// - Navigates to login on success.
   Future<void> _handleResetPassword() async {
+    FocusScope.of(context).unfocus();
     // Manual validation since MyTextField doesn't have validator
     final otp = _otpController.text.trim();
     final password = _passwordController.text.trim();
@@ -345,12 +346,13 @@ class _Header extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.primary,
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.hardEdge,
       child: Stack(
         children: [
           // Pattern overlay
           SvgPicture.asset(
             'assets/images/general/wireframe.svg',
+            allowDrawingOutsideViewBox: false,
             fit: BoxFit.cover,
           ),
           // Position logo exactly 40px from the top, centered horizontally
@@ -363,6 +365,7 @@ class _Header extends StatelessWidget {
               children: [
                 SvgPicture.asset(
                   'assets/images/general/white_logo.svg',
+                  allowDrawingOutsideViewBox: false,
                   height: math.max(50.0, MediaQuery.of(context).size.height * 0.08), // Responsive logo height: minimum 50px, or 8% of screen height
                 ),
               ],

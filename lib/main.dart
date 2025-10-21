@@ -19,6 +19,14 @@ import 'package:recycler_app_mobile/features/customer/home/data/repositories/das
 import 'package:recycler_app_mobile/features/customer/home/data/datasources/dashboard_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/repositories/submissions_repository_impl.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/datasources/submissions_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/materials_provider.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/data/datasources/materials_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/data/repositories/materials_repository_impl.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/locations_provider.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/domain/repositories/locations_repository.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/data/datasources/locations_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/submission_cart_provider.dart';
+import 'package:recycler_app_mobile/features/customer/home/domain/repositories/submissions_repository.dart';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -43,23 +51,29 @@ void main() async {
     ),
   );
 
-  // Request notification permissions (Android 13+ requires runtime permission).
-  final messaging = FirebaseMessaging.instance;
-  await messaging.requestPermission();
-
-  // Ensure background handler is registered.
+  // Ensure background handler is registered early.
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-  // For iOS behavior (no-op on Android): present notifications while app is in foreground.
-  await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
-    alert: true,
-    badge: true,
-    sound: true,
-  );
+  // Defer runtime notification permission and iOS foreground presentation options
+  // to after first paint to avoid competing with initial frame timing.
 
   // Initialize dependencies
   final sharedPreferences = await SharedPreferences.getInstance();
   final apiClient = ApiClient();
+  // Wire global unauthorized handling to force logout on 401
+  apiClient.setUnauthorizedCallback(() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null) {
+      ctx.read<AuthProvider>().logout();
+    }
+  });
+  // Provide auth token for automatic header injection
+  apiClient.setAuthTokenProvider(() {
+    try {
+      return navigatorKey.currentContext?.read<AuthProvider>().currentUser?.accessToken ?? '';
+    } catch (_) {
+      return '';
+    }
+  });
   final authLocalDataSource = AuthLocalDataSourceImpl(sharedPreferences);
   final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient);
   final authRepository = AuthRepositoryImpl(
@@ -79,6 +93,7 @@ void main() async {
     dashboardRemoteDataSource: dashboardRemoteDataSource,
     apiClient: apiClient,
     submissionsRepository: submissionsRepository,
+    sharedPreferences: sharedPreferences,
   ));
 }
 
@@ -87,6 +102,7 @@ class MyApp extends StatefulWidget {
   final AuthRepositoryImpl authRepository;
   final DashboardRemoteDataSourceImpl dashboardRemoteDataSource;
   final SubmissionsRepositoryImpl submissionsRepository;
+  final SharedPreferences sharedPreferences;
 
   const MyApp({
     super.key,
@@ -94,6 +110,7 @@ class MyApp extends StatefulWidget {
     required this.authRepository,
     required this.dashboardRemoteDataSource,
     required this.submissionsRepository,
+    required this.sharedPreferences,
   });
 
   @override
@@ -102,15 +119,38 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   bool _showSplash = false;
+  bool _assetsPrecached = false;
 
   @override
   void initState() {
     super.initState();
     _decideSplash();
+    // FCM permission moved to home screens for better UX timing
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_assetsPrecached) {
+      _assetsPrecached = true;
+      _precacheCommonAssets();
+    }
+  }
+
+  Future<void> _precacheCommonAssets() async {
+    try {
+      await Future.wait([
+        rootBundle.load('assets/images/general/wireframe.svg'),
+        rootBundle.load('assets/images/general/green_logo.svg'),
+        rootBundle.load('assets/images/general/white_logo.svg'),
+      ]);
+    } catch (_) {
+      // Ignore precache errors
+    }
   }
 
   Future<void> _decideSplash() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = widget.sharedPreferences;
     final hasSeen = prefs.getBool('has_seen_splash') ?? false;
     if (!hasSeen) {
       setState(() => _showSplash = true);
@@ -126,28 +166,9 @@ class _MyAppState extends State<MyApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>(
-          create: (context) {
-            final authProvider = AuthProvider(authRepository: widget.authRepository);
-            
-            // Configure 401 handling: attempt token refresh on unauthorized
-            widget.apiClient.setUnauthorizedCallback(() async {
-              try {
-                final refreshed = await authProvider.refreshToken();
-                if (!refreshed) {
-                  await authProvider.logout();
-                }
-              } catch (_) {
-                await authProvider.logout();
-              }
-            });
-
-            // Automatically attach Authorization header from current user
-            widget.apiClient.setAuthTokenProvider(() => authProvider.currentUser?.accessToken ?? '');
-
-            // Kick off initial auth check
-            authProvider.checkAuthenticationStatus();
-            return authProvider;
-          },
+          create: (context) => AuthProvider(
+            authRepository: widget.authRepository,
+          ),
         ),
         ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
           create: (context) => DashboardProvider(
@@ -157,7 +178,7 @@ class _MyAppState extends State<MyApp> {
             ),
             submissionsRepository: widget.submissionsRepository,
           ),
-          update: (context, authProvider, dashboardProvider) {
+          update: (context, authProvider, previous) {
             // Always create a new provider with updated auth dependency
             // This ensures the dashboard provider has access to the latest auth token
             return DashboardProvider(
@@ -168,6 +189,26 @@ class _MyAppState extends State<MyApp> {
               submissionsRepository: widget.submissionsRepository,
             );
           },
+        ),
+        // Provide submissions repository for pages outside dashboard
+        Provider<SubmissionsRepository>.value(value: widget.submissionsRepository),
+        ChangeNotifierProvider<MaterialsProvider>(
+          create: (context) => MaterialsProvider(
+            repository: MaterialsRepositoryImpl(
+              MaterialsRemoteDataSourceImpl(widget.apiClient),
+            ),
+          ),
+        ),
+        // Locations and cart providers for recycle flow
+        ChangeNotifierProvider<LocationsProvider>(
+          create: (context) => LocationsProvider(
+            repository: LocationsRepositoryImpl(
+              LocationsRemoteDataSourceImpl(widget.apiClient),
+            ),
+          ),
+        ),
+        ChangeNotifierProvider<SubmissionCartProvider>(
+          create: (_) => SubmissionCartProvider(),
         ),
       ],
       child: MaterialApp(
@@ -207,12 +248,14 @@ class SplashScreen extends StatelessWidget {
           // Background wireframe
           SvgPicture.asset(
             'assets/images/general/wireframe.svg',
+            allowDrawingOutsideViewBox: false,
             fit: BoxFit.cover,
           ),
           // Center logo
           Center(
             child: SvgPicture.asset(
               'assets/images/general/green_logo.svg',
+              allowDrawingOutsideViewBox: false,
               width: 120,
             ),
           ),
