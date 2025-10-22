@@ -1,7 +1,7 @@
 /// Centralized configuration for all API endpoints and base URL.
 /// Side effects: None.
 class ApiEndpoints {
-  static const String baseUrl = 'http://recycler-app-backend.test/api';
+  static const String baseUrl = 'https://italiano-focusing-netscape-superintendent.trycloudflare.com/api';
 
   // Authentication endpoints
   static const String customerLogin = '/v1/customer/auth/login';
@@ -21,4 +21,11 @@ class ApiEndpoints {
   
   // Customer submissions endpoints
   static const String customerSubmissions = '/v1/customer/submissions';
+  static const String customerSubmissionsPreview = '/v1/customer/submissions/preview';
+
+  // Locations endpoints
+  static const String locations = '/v1/locations';
+
+  // Materials endpoints
+  static const String materials = '/v1/materials';
 }

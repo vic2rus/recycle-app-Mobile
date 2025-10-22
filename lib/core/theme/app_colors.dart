@@ -34,6 +34,9 @@ class AppColors {
   static const Color greyTextTwo = Color(0xFF666666);
   static const Color inputHintText = Color(0xFFB0B0B0);
 
+  // Dark text
+  static const Color darkText = Color(0xFF1D1D1D);
+
   // Buttons
   static const Color buttonGray = Color(0xFFD3D3D3);
 }

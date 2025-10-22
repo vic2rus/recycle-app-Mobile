@@ -8,6 +8,10 @@ import 'package:recycler_app_mobile/features/auth/presentation/ui/reset_password
 import 'package:recycler_app_mobile/features/customer/home/pages/customer_home_page.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_home_page.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/pages/submission_entry_page.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/pages/submission_success_page.dart';
+import 'package:recycler_app_mobile/features/customer/recycle/data/models/material_item.dart';
+import 'package:recycler_app_mobile/features/customer/home/data/models/recent_submission_model.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -19,6 +23,8 @@ class AppRoutes {
   static const String resetPassword = '/reset-password';
   static const String customerHome = '/customer-home';
   static const String agentHome = '/agent-home';
+  static const String recycleEntry = '/recycle-entry';
+  static const String recycleSuccess = '/recycle-success';
   
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -87,6 +93,35 @@ class AppRoutes {
           ),
           settings: settings,
         );
+      
+      case recycleEntry:
+        final materialArg = settings.arguments;
+        late final MaterialItem material;
+        if (materialArg is MaterialItem) {
+          material = materialArg;
+        } else if (materialArg is Map<String, dynamic> && materialArg['material'] is MaterialItem) {
+          material = materialArg['material'] as MaterialItem;
+        } else {
+          // Fallback: show an error page or return null
+          debugPrint('❗️Invalid arguments for $recycleEntry: $materialArg');
+          return null;
+        }
+        return PageTransitions.slideFromRight<dynamic>(
+          SubmissionEntryPage(material: material),
+          settings: settings,
+        );
+      
+      case recycleSuccess:
+        final submissionArg = settings.arguments;
+        if (submissionArg is RecentSubmissionModel) {
+          return PageTransitions.slideFromRight<dynamic>(
+            SubmissionSuccessPage(submission: submissionArg),
+            settings: settings,
+          );
+        } else {
+          debugPrint('❗️Invalid arguments for $recycleSuccess: $submissionArg');
+          return null;
+        }
       
       default:
         return null;

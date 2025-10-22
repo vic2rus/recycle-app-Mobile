@@ -157,6 +157,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
   /// Handle continue button press with form validation and API sign-up.
   void _onContinuePressed() async {
+    FocusScope.of(context).unfocus();
     if (!_isFormValid()) {
       ToastService.showError(context, 'Please fill in all required fields correctly.');
       return;
@@ -475,12 +476,13 @@ class _Header extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.primary,
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.hardEdge,
       child: Stack(
         children: [
           // Pattern overlay
           SvgPicture.asset(
             'assets/images/general/wireframe.svg',
+            allowDrawingOutsideViewBox: false,
             fit: BoxFit.cover,
           ),
           // Position logo exactly 40px from the top, centered horizontally
@@ -493,6 +495,7 @@ class _Header extends StatelessWidget {
               children: [
                 SvgPicture.asset(
                   'assets/images/general/white_logo.svg',
+                  allowDrawingOutsideViewBox: false,
                   height: math.max(50.0, MediaQuery.of(context).size.height * 0.08), // Responsive logo height: minimum 50px, or 8% of screen height
                 ),
               ],

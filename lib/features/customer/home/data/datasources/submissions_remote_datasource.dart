@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
+
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_endpoints.dart';
 import '../models/recent_submission_model.dart';
+import '../../../recycle/data/models/submission_preview.dart';
 
 /// Abstract interface for submissions remote data operations.
 abstract class SubmissionsRemoteDataSource {
@@ -9,6 +12,17 @@ abstract class SubmissionsRemoteDataSource {
     int perPage = 5,
     int page = 1,
     bool includeItems = true,
+  });
+
+  /// Preview points for a proposed submission.
+  Future<SubmissionPreview> previewSubmission({
+    required List<Map<String, int>> items,
+  });
+
+  /// Create a submission request.
+  Future<RecentSubmissionModel> createSubmission({
+    required int locationId,
+    required List<Map<String, dynamic>> items,
   });
 }
 
@@ -51,5 +65,38 @@ class SubmissionsRemoteDataSourceImpl implements SubmissionsRemoteDataSource {
     } catch (e) {
       rethrow;
     }
+  }
+
+  @override
+  Future<SubmissionPreview> previewSubmission({
+    required List<Map<String, int>> items,
+  }) async {
+    final response = await _apiClient.post(
+      ApiEndpoints.customerSubmissionsPreview,
+      data: {
+        'items': items,
+      },
+    );
+    return SubmissionPreview.fromJson(response);
+  }
+
+  @override
+  Future<RecentSubmissionModel> createSubmission({
+    required int locationId,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    debugPrint('Create Submission Request: $items');
+    final response = await _apiClient.post(
+      ApiEndpoints.customerSubmissions,
+      data: {
+        'location_id': locationId,
+        'items': items,
+      },
+    );
+
+    debugPrint('Create Submission Response: $response');
+
+    final data = response['data'] as Map<String, dynamic>? ?? response;
+    return RecentSubmissionModel.fromJson(data);
   }
 }

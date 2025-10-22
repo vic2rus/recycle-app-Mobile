@@ -16,60 +16,20 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  // Track whether the initial authentication status check has completed
-  bool _initialCheckComplete = false;
-
   @override
   void initState() {
     super.initState();
-    // Check authentication status when widget initializes
+    // Defer heavy auth status check until after first frame to avoid jank
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAuthStatus();
+      context.read<AuthProvider>().checkAuthenticationStatus();
     });
   }
-
-  /// Trigger authentication status check via AuthProvider with timeout to prevent infinite loading states.
-  Future<void> _checkAuthStatus() async {
-    // Check if widget is still mounted before accessing context
-    if (!mounted) return;
-    
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-
-    // Guard: if already authenticated (e.g., user just logged in), skip check
-    if (authProvider.isAuthenticated && authProvider.currentUser != null) {
-      if (mounted) {
-        setState(() {
-          _initialCheckComplete = true;
-        });
-      }
-      return;
-    }
-    
-    try {
-      // Add timeout to prevent infinite loading
-      await Future.any([
-        authProvider.checkAuthenticationStatus(),
-        Future.delayed(const Duration(seconds: 10)), // 10 second timeout
-      ]);
-    } catch (e) {
-      // If auth check fails, default to unauthenticated state
-      // Removed debug print
-    }
-
-    // Mark initial check as complete to avoid showing global loading screen during login flows
-    if (mounted) {
-      setState(() {
-        _initialCheckComplete = true;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        // Show loading screen only during the initial auth status check
-        if (!_initialCheckComplete) {
+        // Show loading while provider initializes or checks status
+        if (authProvider.state == AuthState.initial || authProvider.isCheckingAuth) {
           return const _LoadingScreen();
         }
 
@@ -89,15 +49,15 @@ class _AuthWrapperState extends State<AuthWrapper> {
       },
     );
   }
+}
 
-  /// Return appropriate home screen widget based on user type.
-  Widget _getHomeScreen(UserType userType) {
-    switch (userType) {
-      case UserType.customer:
-        return const CustomerHomePage();
-      case UserType.agent:
-        return const AgentHomePage();
-    }
+/// Return appropriate home screen widget based on user type.
+Widget _getHomeScreen(UserType userType) {
+  switch (userType) {
+    case UserType.customer:
+      return const CustomerHomePage();
+    case UserType.agent:
+      return const AgentHomePage();
   }
 }
 

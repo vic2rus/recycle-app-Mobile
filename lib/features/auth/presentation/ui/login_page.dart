@@ -32,15 +32,15 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
- 
   void _handleLogin() async {
+    FocusScope.of(context).unfocus();
     if (!_isFormValid()) {
       ToastService.showError(context, 'Please fill in all required fields.');
       return;
     }
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
     // Try customer login first
     bool loginSuccess = await authProvider.login(
       email: _emailController.text.trim(),
@@ -56,35 +56,35 @@ class _LoginPageState extends State<LoginPage> {
       // Store the customer login error message
       final customerError = authProvider.errorMessage!;
       debugPrint('Customer login error: $customerError');
-      
+
       // Check if this is an unverified email error - show dialog and return
-      if (customerError.toLowerCase().contains('verify your email') || 
+      if (customerError.toLowerCase().contains('verify your email') ||
           customerError.toLowerCase().contains('email not verified')) {
         _showEmailNotVerifiedDialog();
         return;
       }
-      
+
       // For other customer login errors, try agent login
       loginSuccess = await authProvider.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
         userType: UserType.agent,
       );
-      
+
       // Handle agent login result
       if (loginSuccess && authProvider.isAuthenticated && mounted) {
         _handleSuccessfulLogin();
         return;
       } else if (!loginSuccess && mounted) {
-         // Both login attempts failed - show the customer error (first attempt)
-         // since that's usually more relevant to the user
-         final errorToShow = customerError;
-         
-         await Future.delayed(const Duration(milliseconds: 100));
-         if (mounted) {
-           ToastService.showError(context, errorToShow);
-         }
-       }
+        // Both login attempts failed - show the customer error (first attempt)
+        // since that's usually more relevant to the user
+        final errorToShow = customerError;
+
+        await Future.delayed(const Duration(milliseconds: 100));
+        if (mounted) {
+          ToastService.showError(context, errorToShow);
+        }
+      }
     }
   }
 
@@ -92,7 +92,7 @@ class _LoginPageState extends State<LoginPage> {
   void _handleSuccessfulLogin() {
     // Show success toast
     ToastService.showSuccess(context, 'Login successful! Welcome back.');
-    
+
     // Navigate based on user type from API response
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final userType = authProvider.currentUser?.userType;
@@ -109,12 +109,11 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-
   bool _isFormValid() {
     return ValidationUtils.isValidEmail(_emailController.text.trim()) &&
-           _passwordController.text.isNotEmpty;
+        _passwordController.text.isNotEmpty;
   }
-  
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -128,9 +127,10 @@ class _LoginPageState extends State<LoginPage> {
         ),
         shouldRebuild: (previous, next) {
           // Only rebuild if loading state actually changes or if we transition to/from authenticated
-          return previous.isLoading != next.isLoading || 
-                 (previous.state != next.state && 
-                  (next.state == AuthState.authenticated || previous.state == AuthState.authenticated));
+          return previous.isLoading != next.isLoading ||
+              (previous.state != next.state &&
+                  (next.state == AuthState.authenticated ||
+                      previous.state == AuthState.authenticated));
         },
         builder: (context, data, child) {
           return SingleChildScrollView(
@@ -144,7 +144,10 @@ class _LoginPageState extends State<LoginPage> {
                   _Header(cs: cs),
                   // Main card-like sheet (positioned to overlap header)
                   Positioned(
-                    top: math.max(150.0, MediaQuery.of(context).size.height * 0.25), // Responsive positioning: minimum 150px, or 25% of screen height
+                    top: math.max(
+                        150.0,
+                        MediaQuery.of(context).size.height *
+                            0.25), // Responsive positioning: minimum 150px, or 25% of screen height
                     bottom: 0, // Extend card to the bottom of the viewport
                     left: 0,
                     right: 0,
@@ -158,7 +161,6 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
-
 
   Widget _buildLoginCard(BuildContext context, ColorScheme cs, bool isLoading) {
     return Container(
@@ -198,7 +200,8 @@ class _LoginPageState extends State<LoginPage> {
                   hintText: 'Enter email',
                   prefixImage: 'assets/images/auth/email_icon.svg',
                   keyboardType: TextInputType.emailAddress,
-                  onChanged: (value) => setState(() {}), // Trigger rebuild for button state
+                  onChanged: (value) =>
+                      setState(() {}), // Trigger rebuild for button state
                 ),
                 const SizedBox(height: 12),
 
@@ -208,19 +211,22 @@ class _LoginPageState extends State<LoginPage> {
                   hintText: 'Enter password',
                   prefixImage: 'assets/images/auth/lock_icon.svg',
                   obscureText: true,
-                  onChanged: (value) => setState(() {}), // Trigger rebuild for button state
+                  onChanged: (value) =>
+                      setState(() {}), // Trigger rebuild for button state
                 ),
                 const SizedBox(height: 12),
 
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
-                    onPressed: () => AppRoutes.navigateToForgotPassword(context),
+                    onPressed: () =>
+                        AppRoutes.navigateToForgotPassword(context),
                     style: TextButton.styleFrom(
                       foregroundColor: cs.primary,
-                      textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                      textStyle:
+                          Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                     ),
                     child: const Text('Forgot Password?'),
                   ),
@@ -262,9 +268,11 @@ class _LoginPageState extends State<LoginPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: const [
-                    _SocialIconButton(asset: 'assets/images/auth/google_icon.svg'),
+                    _SocialIconButton(
+                        asset: 'assets/images/auth/google_icon.svg'),
                     _SocialIconButton(asset: 'assets/images/auth/fb_icon.svg'),
-                    _SocialIconButton(asset: 'assets/images/auth/apple_icon.svg'),
+                    _SocialIconButton(
+                        asset: 'assets/images/auth/apple_icon.svg'),
                   ],
                 ),
 
@@ -283,9 +291,10 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: () => AppRoutes.navigateToSignUp(context),
                         style: TextButton.styleFrom(
                           foregroundColor: cs.primary,
-                          textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                          textStyle:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                         ),
                         child: const Text('Get Started'),
                       ),
@@ -319,12 +328,12 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () {
                 Navigator.of(context).pop();
                 // Navigate to OTP verification with the email from login form
-                 AppRoutes.navigateToOtpVerification(
-                   context,
-                   email: _emailController.text.trim(),
-                   userType: UserType.customer, // Default user type
-                   isFromForgotPassword: false,
-                 );
+                AppRoutes.navigateToOtpVerification(
+                  context,
+                  email: _emailController.text.trim(),
+                  userType: UserType.customer, // Default user type
+                  isFromForgotPassword: false,
+                );
               },
               child: const Text('Resend OTP'),
             ),
@@ -347,25 +356,37 @@ class _Header extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.primary,
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.hardEdge,
       child: Stack(
         children: [
           // Pattern overlay
-          SvgPicture.asset(
-            'assets/images/general/wireframe.svg',
-            fit: BoxFit.cover,
+          RepaintBoundary(
+            child: SvgPicture.asset(
+              'assets/images/general/wireframe.svg',
+              allowDrawingOutsideViewBox: false,
+              fit: BoxFit.cover,
+            ),
           ),
           // Position logo exactly 40px from the top, centered horizontally
           Positioned(
-            top: math.max(60.0, MediaQuery.of(context).size.height * 0.12), // Responsive logo positioning: minimum 60px, or 12% of screen height
+            top: math.max(
+                60.0,
+                MediaQuery.of(context).size.height *
+                    0.12), // Responsive logo positioning: minimum 60px, or 12% of screen height
             left: 0,
             right: 0,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset(
-                  'assets/images/general/white_logo.svg',
-                  height: math.max(50.0, MediaQuery.of(context).size.height * 0.08), // Responsive logo height: minimum 50px, or 8% of screen height
+                RepaintBoundary(
+                  child: SvgPicture.asset(
+                    'assets/images/general/white_logo.svg',
+                    allowDrawingOutsideViewBox: false,
+                    height: math.max(
+                        50.0,
+                        MediaQuery.of(context).size.height *
+                            0.08), // Responsive logo height: minimum 50px, or 8% of screen height
+                  ),
                 ),
               ],
             ),
@@ -390,7 +411,8 @@ class _SocialIconButton extends StatelessWidget {
         onPressed: () {}, // UI only
         style: OutlinedButton.styleFrom(
           side: const BorderSide(color: AppColors.borderLightGray),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           backgroundColor: AppColors.white,
         ),
         child: SvgPicture.asset(asset, width: 24, height: 24),

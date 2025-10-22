@@ -1,6 +1,7 @@
 import '../../domain/repositories/submissions_repository.dart';
 import '../datasources/submissions_remote_datasource.dart';
 import '../models/recent_submission_model.dart';
+import '../../../recycle/data/models/submission_preview.dart';
 
 /// Concrete implementation of SubmissionsRepository that coordinates data sources.
 class SubmissionsRepositoryImpl implements SubmissionsRepository {
@@ -50,5 +51,23 @@ class SubmissionsRepositoryImpl implements SubmissionsRepository {
     // Order by most recent (submission createdAt) and take top 5
     flattened.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return flattened.take(5).toList();
+  }
+
+  @override
+  Future<SubmissionPreview> previewSubmission({
+    required List<Map<String, int>> items,
+  }) async {
+    return await _remoteDataSource.previewSubmission(items: items);
+  }
+
+  @override
+  Future<RecentSubmissionModel> createSubmission({
+    required int locationId,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    return await _remoteDataSource.createSubmission(
+      locationId: locationId,
+      items: items,
+    );
   }
 }

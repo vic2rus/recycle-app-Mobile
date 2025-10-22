@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import '../../recycle/presentation/providers/materials_provider.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
@@ -55,11 +56,15 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final dashboardProvider =
           Provider.of<DashboardProvider>(context, listen: false);
+      final materialsProvider =
+          Provider.of<MaterialsProvider>(context, listen: false);
       
       // Only fetch data if user is authenticated
       if (authProvider.isAuthenticated && authProvider.currentUser != null) {
         // Fetch real dashboard data from API
         dashboardProvider.fetchDashboardData();
+        // Prefetch recyclable materials in the background
+        materialsProvider.prefetchMaterials();
       }
     }
   }
