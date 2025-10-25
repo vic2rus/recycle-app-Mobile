@@ -27,6 +27,10 @@ import 'package:recycler_app_mobile/features/customer/recycle/domain/repositorie
 import 'package:recycler_app_mobile/features/customer/recycle/data/datasources/locations_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/submission_cart_provider.dart';
 import 'package:recycler_app_mobile/features/customer/home/domain/repositories/submissions_repository.dart';
+import 'package:flutter/foundation.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/redeem_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/presentation/providers/billers_provider.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/data/datasources/billers_remote_datasource.dart';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -40,7 +44,9 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  if (!kIsWeb) {
+    await Firebase.initializeApp();
+  }
 
   // Configure status bar to match app theme
   SystemChrome.setSystemUIOverlayStyle(
@@ -52,7 +58,9 @@ void main() async {
   );
 
   // Ensure background handler is registered early.
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  }
   // Defer runtime notification permission and iOS foreground presentation options
   // to after first paint to avoid competing with initial frame timing.
 
@@ -64,6 +72,7 @@ void main() async {
     final ctx = navigatorKey.currentContext;
     if (ctx != null) {
       ctx.read<AuthProvider>().logout();
+      AppRoutes.navigateToLogin(ctx);
     }
   });
   // Provide auth token for automatic header injection
@@ -152,8 +161,8 @@ class _MyAppState extends State<MyApp> {
   Future<void> _decideSplash() async {
     final prefs = widget.sharedPreferences;
     final hasSeen = prefs.getBool('has_seen_splash') ?? false;
-    if (!hasSeen) {
-      setState(() => _showSplash = true);
+    _showSplash = !hasSeen; // Set synchronously before first build to avoid double mounting
+    if (_showSplash) {
       await Future.delayed(const Duration(seconds: 3));
       await prefs.setBool('has_seen_splash', true);
       if (!mounted) return;
@@ -207,6 +216,11 @@ class _MyAppState extends State<MyApp> {
             ),
           ),
         ),
+        ChangeNotifierProvider<BillersProvider>(
+          create: (context) => BillersProvider(
+            remote: BillersRemoteDataSourceImpl(widget.apiClient),
+          ),
+        ),
         ChangeNotifierProvider<SubmissionCartProvider>(
           create: (_) => SubmissionCartProvider(),
         ),
@@ -229,7 +243,7 @@ class _MyAppState extends State<MyApp> {
         routes: AppRoutes.routes, // Kept for fallback compatibility
         home: _showSplash
             ? const SplashScreen()
-            : const AuthWrapper(),
+            : (kIsWeb ? const RedeemPage() : const AuthWrapper()),
       ),
     );
   }

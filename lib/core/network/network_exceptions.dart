@@ -139,16 +139,61 @@ class NetworkException implements Exception {
               statusCode: statusCode,
             );
           case 500:
+            // Extract error code and message from response data
+            final errorData = dioException.response?.data;
+            String message = 'Server error. Please try again later.';
+            String? errorCode;
+            
+            if (errorData is Map<String, dynamic>) {
+              if (errorData['message'] != null) {
+                message = errorData['message'] as String;
+              }
+              errorCode = errorData['code'] as String?;
+            }
+            
             return NetworkException(
-              message: 'Server error. Please try again later.',
+              message: message,
               type: NetworkExceptionType.server,
               statusCode: statusCode,
+              errorCode: errorCode,
+            );
+          case 503:
+            // Extract error code and message from response data for service unavailable
+            final errorData = dioException.response?.data;
+            String message = 'Service temporarily unavailable. Please try again later.';
+            String? errorCode;
+            
+            if (errorData is Map<String, dynamic>) {
+              if (errorData['message'] != null) {
+                message = errorData['message'] as String;
+              }
+              errorCode = errorData['code'] as String?;
+            }
+            
+            return NetworkException(
+              message: message,
+              type: NetworkExceptionType.server,
+              statusCode: statusCode,
+              errorCode: errorCode,
             );
           default:
+            // Extract error code and message from response data for other status codes
+            final errorData = dioException.response?.data;
+            String message = 'Server error ($statusCode). Please try again later.';
+            String? errorCode;
+            
+            if (errorData is Map<String, dynamic>) {
+              if (errorData['message'] != null) {
+                message = errorData['message'] as String;
+              }
+              errorCode = errorData['code'] as String?;
+            }
+            
             return NetworkException(
-              message: 'Server error ($statusCode). Please try again later.',
+              message: message,
               type: NetworkExceptionType.server,
               statusCode: statusCode,
+              errorCode: errorCode,
             );
         }
       

@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:recycler_app_mobile/core/components/toast_models.dart';
 import 'package:recycler_app_mobile/core/components/recycler_toast.dart';
 
-/// Manages the display and lifecycle of toast notifications using Flutter's Overlay system.
+/// Manages toast overlays with stacking, animations, and lifecycle.
 class ToastOverlayManager {
   static final ToastOverlayManager _instance = ToastOverlayManager._internal();
   factory ToastOverlayManager() => _instance;
   ToastOverlayManager._internal();
 
   final List<_ToastEntry> _activeToasts = [];
-  static const int _maxToasts = 3;
   static const double _toastSpacing = 8.0;
+  static const int _maxToasts = 3;
 
   /// show
   ///
@@ -40,10 +40,14 @@ class ToastOverlayManager {
       _removeOldestToast();
     }
 
+    // Acquire a stable overlay from the root navigator
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final overlayState = navigator.overlay!;
+
     // Create animation controller
     final animationController = AnimationController(
       duration: const Duration(milliseconds: 300),
-      vsync: Overlay.of(context),
+      vsync: overlayState,
     );
 
     // Create overlay entry
@@ -67,7 +71,7 @@ class ToastOverlayManager {
 
     // Add to active toasts and overlay
     _activeToasts.add(toastEntry);
-    Overlay.of(context).insert(overlayEntry);
+    overlayState.insert(overlayEntry);
 
     // Start entrance animation
     animationController.forward();

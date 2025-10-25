@@ -10,6 +10,7 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
   final ValueChanged<T?>? onChanged;
   final Widget? hint;
   final bool isLoading;
+  final bool showAvatar; // NEW: allow hiding the built-in avatar
   final bool isExpanded;
   final EdgeInsetsGeometry? padding;
   final double borderRadius;
@@ -24,6 +25,7 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
     required this.onChanged,
     this.hint,
     this.isLoading = false,
+    this.showAvatar = true, // NEW: default true to preserve existing behavior
     this.isExpanded = true,
     this.padding,
     this.borderRadius = 12,
@@ -50,7 +52,7 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget displayChild = _selectedChildOrHint();
     return Container(
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: padding ?? const EdgeInsets.only(left: 24, right: 24, top: 24),
       decoration: BoxDecoration(
         color: AppColors.screenBody,
         borderRadius: BorderRadius.circular(borderRadius),
@@ -59,32 +61,51 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
           width: 2,
         ),
       ),
-      child: InkWell(
-        onTap: isLoading ? null : () => _openDropdownSheet(context),
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: Row(
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            if (isExpanded) Expanded(child: displayChild) else Flexible(child: displayChild),
-            const SizedBox(width: 8),
-            SvgPicture.asset(
-              'assets/images/home/arrow_down.svg',
-              width: 20,
-              height: 20,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: isLoading ? null : () => _openDropdownSheet(context),
+            borderRadius: BorderRadius.circular(borderRadius),
+            child: Row(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                if (isExpanded)
+                  Expanded(child: displayChild)
+                else
+                  Flexible(child: displayChild),
+                const SizedBox(width: 8),
+                SvgPicture.asset(
+                  'assets/images/home/arrow_down.svg',
+                  width: 20,
+                  height: 20,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          SizedBox(height: 24),
+          if (isLoading)
+            LinearProgressIndicator(
+              minHeight: 2,
+              color: AppColors.brandGreen,
+              backgroundColor: AppColors.borderLightGray,
+            ),
+        ],
       ),
     );
   }
 
   Widget _selectedChildOrHint() {
     try {
-      final DropdownMenuItem<T> selected = items.firstWhere((it) => it.value == value);
+      final DropdownMenuItem<T> selected =
+          items.firstWhere((it) => it.value == value);
+      if (!showAvatar) {
+        return selected.child;
+      }
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildAvatar(_firstLetter(_labelFromItem(selected)), _colorForItem(selected)),
+          _buildAvatar(
+              _firstLetter(_labelFromItem(selected)), _colorForItem(selected)),
           const SizedBox(width: 8),
           selected.child,
         ],
@@ -108,9 +129,11 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
         final bool hasSingleGrouping = !hasHierGrouping && groupBy != null;
 
         // Build hierarchical groups: State -> LGA -> Items
-        final Map<String, Map<String, List<DropdownMenuItem<T>>>> grouped2 = <String, Map<String, List<DropdownMenuItem<T>>>>{};
+        final Map<String, Map<String, List<DropdownMenuItem<T>>>> grouped2 =
+            <String, Map<String, List<DropdownMenuItem<T>>>>{};
         final List<String> stateOrder = <String>[];
-        final Map<String, List<String>> lgaOrderByState = <String, List<String>>{};
+        final Map<String, List<String>> lgaOrderByState =
+            <String, List<String>>{};
 
         if (hasHierGrouping) {
           for (final item in items) {
@@ -131,17 +154,22 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
               lgaKey = 'Other';
             }
 
-            grouped2.putIfAbsent(stateKey, () => <String, List<DropdownMenuItem<T>>>{});
+            grouped2.putIfAbsent(
+                stateKey, () => <String, List<DropdownMenuItem<T>>>{});
             if (!stateOrder.contains(stateKey)) stateOrder.add(stateKey);
-            grouped2[stateKey]!.putIfAbsent(lgaKey, () => <DropdownMenuItem<T>>[]);
+            grouped2[stateKey]!
+                .putIfAbsent(lgaKey, () => <DropdownMenuItem<T>>[]);
             lgaOrderByState.putIfAbsent(stateKey, () => <String>[]);
-            if (!lgaOrderByState[stateKey]!.contains(lgaKey)) lgaOrderByState[stateKey]!.add(lgaKey);
+            if (!lgaOrderByState[stateKey]!.contains(lgaKey)) {
+              lgaOrderByState[stateKey]!.add(lgaKey);
+            }
             grouped2[stateKey]![lgaKey]!.add(item);
           }
         }
 
         // Build single-level grouping if needed
-        final Map<String, List<DropdownMenuItem<T>>> singleGrouped = <String, List<DropdownMenuItem<T>>>{};
+        final Map<String, List<DropdownMenuItem<T>>> singleGrouped =
+            <String, List<DropdownMenuItem<T>>>{};
         final List<String> singleOrder = <String>[];
         if (hasSingleGrouping) {
           for (final item in items) {
@@ -165,14 +193,23 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
             height: MediaQuery.of(ctx).size.height * 0.7,
             child: Column(
               children: [
-                // No search field in this variant
+                Text(
+                  "Select Option",
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: AppColors.darkText,
+                  ),
+                ),
+                SizedBox(height: 24),
                 Expanded(
                   child: hasHierGrouping
                       ? ListView(
                           children: [
                             for (final state in stateOrder) ...[
                               Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 6, horizontal: 4),
                                 child: Text(
                                   state,
                                   style: const TextStyle(
@@ -184,7 +221,8 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
                               ),
                               for (final lga in lgaOrderByState[state]!) ...[
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 4, horizontal: 8),
                                   child: Text(
                                     lga,
                                     style: const TextStyle(
@@ -194,7 +232,8 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                for (final item in grouped2[state]![lga]!) _groupedTile(ctx, item),
+                                for (final item in grouped2[state]![lga]!)
+                                  _groupedTile(ctx, item),
                               ],
                               const SizedBox(height: 8),
                             ],
@@ -205,7 +244,8 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
                               children: [
                                 for (final key in singleOrder) ...[
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 6, horizontal: 4),
                                     child: Text(
                                       key,
                                       style: const TextStyle(
@@ -215,15 +255,18 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  for (final item in singleGrouped[key]!) _groupedTile(ctx, item),
+                                  for (final item in singleGrouped[key]!)
+                                    _groupedTile(ctx, item),
                                   const SizedBox(height: 8),
                                 ],
                               ],
                             )
                           : ListView.separated(
                               itemCount: items.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 8),
-                              itemBuilder: (context, i) => _groupedTile(ctx, items[i]),
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, i) =>
+                                  _groupedTile(ctx, items[i]),
                             ),
                 ),
               ],
@@ -234,7 +277,8 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
     );
   }
 
-  Color _colorForIndex(int index) => _avatarColors[index % _avatarColors.length];
+  Color _colorForIndex(int index) =>
+      _avatarColors[index % _avatarColors.length];
 
   Color _colorForHash(int hash) {
     final int positive = hash & 0x7fffffff;
@@ -306,8 +350,8 @@ class AppDropdownNoSearch<T> extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _buildAvatar(letter, bg),
-            const SizedBox(width: 8),
+            if (showAvatar) _buildAvatar(letter, bg),
+            if (showAvatar) const SizedBox(width: 8),
             Expanded(child: item.child),
           ],
         ),

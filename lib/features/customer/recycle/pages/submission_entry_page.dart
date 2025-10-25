@@ -8,6 +8,7 @@ import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
+import 'package:recycler_app_mobile/core/utils/image_utils.dart';
 
 import '../data/models/material_item.dart';
 import '../presentation/providers/locations_provider.dart';
@@ -259,7 +260,10 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
                                         child: entry.value.imageBase64 != null
                                             ? Image.memory(
                                                 base64Decode(
-                                                    entry.value.imageBase64!),
+                                                    ImageUtils.removeDataUriPrefix(
+                                                        entry.value.imageBase64!
+                                                    )
+                                                ),
                                                 fit: BoxFit.cover)
                                             : const Icon(Icons.image,
                                                 color: AppColors.black87),

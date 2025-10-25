@@ -187,7 +187,6 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
               fit: BoxFit.cover,
             ),
           ),
-          // Greeting text positioned on the left side
           Positioned(
             top: 15 + topInset,
             left: 24,
