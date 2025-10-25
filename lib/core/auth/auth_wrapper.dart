@@ -16,6 +16,7 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
+  bool? _lastIsAuthenticated;
   @override
   void initState() {
     super.initState();
@@ -26,25 +27,36 @@ class _AuthWrapperState extends State<AuthWrapper> {
   }
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthProvider>(
-      builder: (context, authProvider, child) {
+    return Selector<AuthProvider, ({bool isAuthed, bool isCheckingAuth})>(
+      selector: (context, p) => (
+        isAuthed: p.isAuthenticated && p.currentUser != null,
+        isCheckingAuth: p.isCheckingAuth,
+      ),
+      shouldRebuild: (prev, next) => prev.isAuthed != next.isAuthed || prev.isCheckingAuth != next.isCheckingAuth,
+      builder: (context, data, child) {
         // Show loading while provider initializes or checks status
-        if (authProvider.state == AuthState.initial || authProvider.isCheckingAuth) {
+        if (data.isCheckingAuth) {
           return const _LoadingScreen();
         }
 
         // If authenticated, navigate to appropriate home screen
-        if (authProvider.isAuthenticated && authProvider.currentUser != null) {
+        if (data.isAuthed) {
+          final userType = Provider.of<AuthProvider>(context, listen: false).currentUser!.userType;
           if (kDebugMode) {
-            print('AuthWrapper: Navigating to ${authProvider.currentUser!.userType.name} home screen');
+            print('AuthWrapper: Navigating to ${userType.name} home screen');
           }
-          return _getHomeScreen(authProvider.currentUser!.userType);
+          _lastIsAuthenticated = true;
+          return _getHomeScreen(userType);
         }
 
-        // If not authenticated, show login screen
+        // If not authenticated, show login screen (log only on transition)
         if (kDebugMode) {
-          print('AuthWrapper: User not authenticated, showing login screen');
+          final shouldLog = _lastIsAuthenticated == null || _lastIsAuthenticated == true;
+          if (shouldLog) {
+            print('AuthWrapper: User not authenticated, showing login screen');
+          }
         }
+        _lastIsAuthenticated = false;
         return const LoginPage();
       },
     );

@@ -26,6 +26,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   String? _firstNameError;
   String? _lastNameError;
@@ -352,8 +353,14 @@ class _SignUpPageState extends State<SignUpPage> {
                 controller: _passwordController,
                 hintText: 'Enter password',
                 prefixImage: 'assets/images/auth/lock_icon.svg',
-                obscureText: true,
+                obscureText: _obscurePassword,
                 errorMessage: _passwordError,
+                suffixImage: 'assets/images/auth/eye_icon.svg',
+                onSuffixImageTap: () {
+                  setState(() {
+                    _obscurePassword = !_obscurePassword;
+                  });
+                },
                 onChanged: (value) => _onFieldChanged('password', value),
               ),
               const SizedBox(height: 16),
@@ -388,6 +395,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 buttonText: 'Continue',
                 onTap: _onContinuePressed,
                 isLoading: _isLoading,
+                fullWidth: true,
                 isDisabled: false, // Enable button since validation happens in _onContinuePressed
               ),
               const SizedBox(height: 20),

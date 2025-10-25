@@ -9,6 +9,7 @@ import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
+import 'package:recycler_app_mobile/main.dart' show navigatorKey;
 import '../providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -24,6 +25,7 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -35,7 +37,8 @@ class _LoginPageState extends State<LoginPage> {
   void _handleLogin() async {
     FocusScope.of(context).unfocus();
     if (!_isFormValid()) {
-      ToastService.showError(context, 'Please fill in all required fields.');
+      final ctx = navigatorKey.currentContext ?? context;
+      ToastService.showError(ctx, 'Please fill in all required fields.');
       return;
     }
 
@@ -80,9 +83,13 @@ class _LoginPageState extends State<LoginPage> {
         // since that's usually more relevant to the user
         final errorToShow = customerError;
 
-        await Future.delayed(const Duration(milliseconds: 100));
-        if (mounted) {
-          ToastService.showError(context, errorToShow);
+        // Show immediately using global navigator context and clear any prior toasts
+        if (!mounted) return;
+        final ctx = navigatorKey.currentContext;
+        if (ctx != null) {
+          ToastService.dismissAll();
+          debugPrint('LoginPage: Showing error toast -> $errorToShow');
+          ToastService.showError(ctx, errorToShow);
         }
       }
     }
@@ -90,22 +97,28 @@ class _LoginPageState extends State<LoginPage> {
 
   /// Handle successful login navigation and toast
   void _handleSuccessfulLogin() {
-    // Show success toast
-    ToastService.showSuccess(context, 'Login successful! Welcome back.');
+    // Show success toast using global navigator context
+    final toastCtx = navigatorKey.currentContext;
+    if (toastCtx != null) {
+      ToastService.showSuccess(toastCtx, 'Login successful! Welcome back.');
+    }
 
-    // Navigate based on user type from API response
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final userType = authProvider.currentUser?.userType;
-    switch (userType) {
-      case UserType.customer:
-        Navigator.pushReplacementNamed(context, '/customer-home');
-        break;
-      case UserType.agent:
-        Navigator.pushReplacementNamed(context, '/agent-home');
-        break;
-      case null:
-        // Handle case where user type is not available
-        break;
+    // Navigate based on user type from API response using global navigator context
+    final navCtx = navigatorKey.currentContext;
+    if (navCtx != null) {
+      final authProvider = Provider.of<AuthProvider>(navCtx, listen: false);
+      final userType = authProvider.currentUser?.userType;
+      switch (userType) {
+        case UserType.customer:
+          Navigator.pushReplacementNamed(navCtx, '/customer-home');
+          break;
+        case UserType.agent:
+          Navigator.pushReplacementNamed(navCtx, '/agent-home');
+          break;
+        case null:
+          // Handle case where user type is not available
+          break;
+      }
     }
   }
 
@@ -120,19 +133,14 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       backgroundColor: AppColors.brandGreen,
-      body: Selector<AuthProvider, ({bool isLoading, AuthState state})>(
-        selector: (context, authProvider) => (
-          isLoading: authProvider.isLoading,
-          state: authProvider.state,
-        ),
+      body: Selector<AuthProvider, AuthState>(
+        selector: (context, authProvider) => authProvider.state,
         shouldRebuild: (previous, next) {
-          // Only rebuild if loading state actually changes or if we transition to/from authenticated
-          return previous.isLoading != next.isLoading ||
-              (previous.state != next.state &&
-                  (next.state == AuthState.authenticated ||
-                      previous.state == AuthState.authenticated));
+          // Only rebuild if transitioning to/from authenticated
+          return previous != next &&
+              (next == AuthState.authenticated || previous == AuthState.authenticated);
         },
-        builder: (context, data, child) {
+        builder: (context, state, child) {
           return SingleChildScrollView(
             child: SizedBox(
               // Use full viewport height so the positioned card can anchor flush to the screen bottom
@@ -151,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
                     bottom: 0, // Extend card to the bottom of the viewport
                     left: 0,
                     right: 0,
-                    child: _buildLoginCard(context, cs, data.isLoading),
+                    child: _buildLoginCard(context, cs),
                   ),
                 ],
               ),
@@ -162,7 +170,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildLoginCard(BuildContext context, ColorScheme cs, bool isLoading) {
+  Widget _buildLoginCard(BuildContext context, ColorScheme cs) {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.only(
@@ -210,7 +218,13 @@ class _LoginPageState extends State<LoginPage> {
                   controller: _passwordController,
                   hintText: 'Enter password',
                   prefixImage: 'assets/images/auth/lock_icon.svg',
-                  obscureText: true,
+                  obscureText: _obscurePassword,
+                  suffixImage: 'assets/images/auth/eye_icon.svg',
+                  onSuffixImageTap: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
                   onChanged: (value) =>
                       setState(() {}), // Trigger rebuild for button state
                 ),
@@ -234,13 +248,18 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 8),
 
                 // Login button
-                SizedBox(
-                  width: double.infinity,
-                  child: MyButton(
-                    buttonText: isLoading ? 'Signing in...' : 'Continue',
-                    onTap: () => _handleLogin(),
-                    isDisabled: !_isFormValid() || isLoading,
-                  ),
+                Selector<AuthProvider, bool>(
+                  selector: (context, p) => p.isLoading,
+                  builder: (context, isLoading, _) {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: MyButton(
+                        buttonText: isLoading ? 'Signing in...' : 'Continue',
+                        onTap: () => _handleLogin(),
+                        isDisabled: !_isFormValid() || isLoading,
+                      ),
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 20),
@@ -311,36 +330,39 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showEmailNotVerifiedDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Email Not Verified'),
-          content: const Text(
-            'Please verify your email before logging in. Would you like us to resend the verification code?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null) {
+      showDialog(
+        context: ctx,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('Email Not Verified'),
+            content: const Text(
+              'Please verify your email before logging in. Would you like us to resend the verification code?',
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                // Navigate to OTP verification with the email from login form
-                AppRoutes.navigateToOtpVerification(
-                  context,
-                  email: _emailController.text.trim(),
-                  userType: UserType.customer, // Default user type
-                  isFromForgotPassword: false,
-                );
-              },
-              child: const Text('Resend OTP'),
-            ),
-          ],
-        );
-      },
-    );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  // Navigate to OTP verification with the email from login form
+                  AppRoutes.navigateToOtpVerification(
+                    context,
+                    email: _emailController.text.trim(),
+                    userType: UserType.customer, // Default user type
+                    isFromForgotPassword: false,
+                  );
+                },
+                child: const Text('Resend OTP'),
+              ),
+            ],
+          );
+        },
+      );
+    }
   }
 }
 

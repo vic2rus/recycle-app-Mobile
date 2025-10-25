@@ -12,6 +12,8 @@ class MyButton extends StatefulWidget {
   final bool isLoading;
   final bool isDisabled;
   final bool fullWidth;
+  final EdgeInsetsGeometry? padding;
+  final double? fontSize;
 
   const MyButton({
     super.key,
@@ -22,6 +24,8 @@ class MyButton extends StatefulWidget {
     this.isLoading = false,
     this.isDisabled = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   });
 
   @override
@@ -40,7 +44,7 @@ class _MyButtonState extends State<MyButton> {
       constraints: const BoxConstraints(minWidth: 0),
       child: TextButton(
         style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
+          padding: widget.padding ?? const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
           backgroundColor: bg,
           foregroundColor: fg,
           textStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
@@ -58,7 +62,7 @@ class _MyButtonState extends State<MyButton> {
                   strokeWidth: 2.0,
                 ),
               )
-            : Text(widget.buttonText),
+            : Text(widget.buttonText, style: TextStyle(fontSize: widget.fontSize ?? 16),),
       ),
     );
 

@@ -105,7 +105,6 @@ class AuthProvider extends ChangeNotifier {
       print('AuthProvider: Starting authentication check...');
     }
     _isCheckingAuth = true;
-    notifyListeners();
     _setState(AuthState.loading);
 
     try {

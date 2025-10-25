@@ -38,6 +38,7 @@ flutter:
     - assets/images/bottom_nav/outline/
     - assets/images/bottom_nav/filled/
     - assets/images/home/
+    - assets/images/redemption/
     - assets/images/submissions/
 
 flutter_launcher_icons:

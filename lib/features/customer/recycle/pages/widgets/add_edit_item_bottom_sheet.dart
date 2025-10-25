@@ -9,6 +9,7 @@ import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/image_utils.dart';
 import 'package:recycler_app_mobile/core/components/app_dropdown_no_search.dart';
 import 'package:recycler_app_mobile/main.dart' show navigatorKey;
 import '../../../home/domain/repositories/submissions_repository.dart';
@@ -65,7 +66,9 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
     // Populate local image bytes for preview when editing existing item
     if (_imageBase64 != null && _imageBase64!.isNotEmpty) {
       try {
-        _localImageBytes = base64Decode(_imageBase64!);
+        // Remove data URI prefix if it exists before decoding
+        final pureBase64 = ImageUtils.removeDataUriPrefix(_imageBase64!);
+        _localImageBytes = base64Decode(pureBase64);
       } catch (_) {
         // If decode fails, leave preview empty
       }
@@ -149,6 +152,12 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
     }
   }
 
+  /// Captures a photo using the device camera and updates the image state
+  /// 
+  /// Intent: Handle photo capture, encode to base64 with proper data URI prefix
+  /// Inputs: None (uses ImagePicker)
+  /// Outputs: Updates _localImageBytes and _imageBase64 state
+  /// Side effects: Updates UI state, shows toast on error
   Future<void> _capturePhoto() async {
     setState(() => _isProcessingImage = true);
     try {
@@ -160,9 +169,12 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
         return;
       }
       final bytes = await file.readAsBytes();
+      final String base64String = base64Encode(bytes);
+      
       setState(() {
         _localImageBytes = bytes;
-        _imageBase64 = base64Encode(bytes);
+        // Add data URI prefix using ImageUtils
+        _imageBase64 = ImageUtils.addDataUriPrefix(base64String, bytes);
       });
     } catch (e) {
       if (!mounted) return;
@@ -172,6 +184,12 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
     }
   }
 
+  /// Saves the item with the current state values
+  /// 
+  /// Intent: Validate inputs and pass data to parent callback with proper data URI prefix
+  /// Inputs: Current form state (_selectedMaterial, _quantity, _imageBase64)
+  /// Outputs: Calls widget.onSaved callback with validated data
+  /// Side effects: Shows error toast if validation fails, closes bottom sheet on success
   void _save() {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) {
@@ -185,7 +203,14 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
       ToastService.showError(ctx, 'Add photo and quantity');
       return;
     }
-    widget.onSaved(_selectedMaterial!, _quantity, _imageBase64!, _computedPoints);
+    
+    // Ensure the imageBase64 has the proper data URI prefix before saving
+    String finalImageBase64 = _imageBase64!;
+    if (_localImageBytes != null && !finalImageBase64.startsWith('data:image/')) {
+      finalImageBase64 = ImageUtils.addDataUriPrefix(finalImageBase64, _localImageBytes!);
+    }
+    
+    widget.onSaved(_selectedMaterial!, _quantity, finalImageBase64, _computedPoints);
     Navigator.pop(ctx);
   }
 

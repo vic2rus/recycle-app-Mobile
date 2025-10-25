@@ -14,7 +14,7 @@ class AppColors {
 
   // Shadows
   static const Color shadowBlack08 = Color(0x14000000);
-  static const Color shadowBlack04 = Color(0x0A000000); // Black with 4% opacity
+  static const Color shadowBlack04 = Color(0x0A000000);
 
   // Fills & borders
   static const Color fillLightGray = Color(0xFFF7F7F7);
@@ -36,6 +36,7 @@ class AppColors {
 
   // Dark text
   static const Color darkText = Color(0xFF1D1D1D);
+  static const Color blackText = Color(0xFF2D2D2D);
 
   // Buttons
   static const Color buttonGray = Color(0xFFD3D3D3);

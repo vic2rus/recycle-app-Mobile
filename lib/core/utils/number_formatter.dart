@@ -24,9 +24,19 @@ class NumberFormatter {
   }
 
   /// Formats currency values with comma separators.
-  /// Example: 1234.56 -> "1,234.56"
+  /// Shows whole numbers when there are no decimals, shows decimals when there are fractional parts.
+  /// Example: 1234.0 -> "1,234", 1234.56 -> "1,234.56"
   static String formatCurrency(num? value) {
-    return formatWithCommas(value);
+    if (value == null) return '0';
+    
+    // Check if the value has a fractional part
+    if (value == value.truncate()) {
+      // No fractional part, format as integer
+      return formatWithCommas(value.truncate());
+    } else {
+      // Has fractional part, format with decimals
+      return formatWithCommas(value);
+    }
   }
 
   /// Returns the correct pluralized form of a word based on count.

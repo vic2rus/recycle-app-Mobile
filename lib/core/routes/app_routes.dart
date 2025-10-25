@@ -12,6 +12,17 @@ import 'package:recycler_app_mobile/features/customer/recycle/pages/submission_e
 import 'package:recycler_app_mobile/features/customer/recycle/pages/submission_success_page.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/data/models/material_item.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/models/recent_submission_model.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/airtime_success_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/data/models/airtime_payment_summary.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/mobile_data_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/mobile_data_success_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/data/models/mobile_data_payment_summary.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/electricity_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/electricity_success_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/data/models/electricity_payment_summary.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/television_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/television_success_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/data/models/television_payment_summary.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -25,6 +36,13 @@ class AppRoutes {
   static const String agentHome = '/agent-home';
   static const String recycleEntry = '/recycle-entry';
   static const String recycleSuccess = '/recycle-success';
+  static const String airtimeSuccess = '/airtime-success';
+  static const String mobileData = '/mobile-data';
+  static const String mobileDataSuccess = '/mobile-data-success';
+  static const String electricity = '/electricity';
+  static const String electricitySuccess = '/electricity-success';
+  static const String television = '/television';
+  static const String televisionSuccess = '/television-success';
   
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -33,6 +51,9 @@ class AppRoutes {
     forgotPassword: (context) => const ForgotPasswordPage(),
     customerHome: (context) => const CustomerHomePage(),
     agentHome: (context) => const AgentHomePage(),
+    mobileData: (context) => const MobileDataPage(),
+    electricity: (context) => const ElectricityPage(),
+    television: (context) => const TelevisionPage(),
   };
 
   /// Generate routes with custom page transitions and apply appropriate transition types based on navigation context.
@@ -122,6 +143,60 @@ class AppRoutes {
           debugPrint('❗️Invalid arguments for $recycleSuccess: $submissionArg');
           return null;
         }
+      
+      case AppRoutes.airtimeSuccess:
+        final args = settings.arguments;
+        if (args is AirtimePaymentSummary) {
+          return PageTransitions.slideFromRight(AirtimeSuccessPage(summary: args));
+        }
+        return PageTransitions.slideFromRight(
+          const Scaffold(body: Center(child: Text('Invalid arguments for airtime success'))),
+        );
+      
+      case AppRoutes.mobileData:
+        return PageTransitions.slideFromRight<dynamic>(
+          const MobileDataPage(),
+          settings: settings,
+        );
+      
+      case AppRoutes.mobileDataSuccess:
+        final args = settings.arguments;
+        if (args is MobileDataPaymentSummary) {
+          return PageTransitions.slideFromRight(MobileDataSuccessPage(summary: args));
+        }
+        return PageTransitions.slideFromRight(
+          const Scaffold(body: Center(child: Text('Invalid arguments for mobile data success'))),
+        );
+      
+      case AppRoutes.electricity:
+        return PageTransitions.slideFromRight<dynamic>(
+          const ElectricityPage(),
+          settings: settings,
+        );
+      
+      case AppRoutes.electricitySuccess:
+        final args = settings.arguments;
+        if (args is ElectricityPaymentSummary) {
+          return PageTransitions.slideFromRight(ElectricitySuccessPage(summary: args));
+        }
+        return PageTransitions.slideFromRight(
+          const Scaffold(body: Center(child: Text('Invalid arguments for electricity success'))),
+        );
+      
+      case AppRoutes.television:
+        return PageTransitions.slideFromRight<dynamic>(
+          const TelevisionPage(),
+          settings: settings,
+        );
+      
+      case AppRoutes.televisionSuccess:
+        final args2 = settings.arguments;
+        if (args2 is TelevisionPaymentSummary) {
+          return PageTransitions.slideFromRight(TelevisionSuccessPage(summary: args2));
+        }
+        return PageTransitions.slideFromRight(
+          const Scaffold(body: Center(child: Text('Invalid arguments for television success'))),
+        );
       
       default:
         return null;

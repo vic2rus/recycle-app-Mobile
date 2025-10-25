@@ -178,7 +178,7 @@ class SubmissionSuccessPage extends StatelessWidget {
             const SizedBox(height: 12),
             _kvRow(
               'Points',
-              NumberFormatter.formatWithCommas(s?.totalPointsEarned ?? 0),
+              '${NumberFormatter.formatWithCommas(s?.totalPointsEarned ?? 0)} pts',
               valueColor: AppColors.brandGreen,
               boldValue: true,
             ),
@@ -428,5 +428,5 @@ class _DashedLinePainter extends CustomPainter {
     final m = months[date.month - 1];
     final d = date.day;
     final y = date.year;
-    return '$d $m $y';
+    return '$d, $m $y';
   }

@@ -73,10 +73,16 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onError: (DioException error, ErrorInterceptorHandler handler) {
-          // Check if this is a 401 unauthorized error
+          // Check if this is a 401 unauthorized error and not from login endpoints
           if (error.response?.statusCode == 401 && _onUnauthorized != null) {
-            // Trigger logout/refresh callback
-            _onUnauthorized!();
+            final path = error.requestOptions.path;
+            final isLoginRoute = path == ApiEndpoints.customerLogin ||
+                path == ApiEndpoints.agentLogin ||
+                path == ApiEndpoints.adminLogin;
+            if (!isLoginRoute) {
+              // Trigger logout/refresh callback for non-auth endpoints
+              _onUnauthorized!();
+            }
           }
           // Continue with normal error handling
           handler.next(error);
