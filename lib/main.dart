@@ -31,6 +31,8 @@ import 'package:flutter/foundation.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/pages/redeem_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/presentation/providers/billers_provider.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/data/datasources/billers_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
+import 'package:recycler_app_mobile/features/customer/history/data/datasources/transactions_remote_datasource.dart';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -219,6 +221,11 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider<BillersProvider>(
           create: (context) => BillersProvider(
             remote: BillersRemoteDataSourceImpl(widget.apiClient),
+          ),
+        ),
+        ChangeNotifierProvider<TransactionsProvider>(
+          create: (context) => TransactionsProvider(
+            remote: TransactionsRemoteDataSourceImpl(widget.apiClient),
           ),
         ),
         ChangeNotifierProvider<SubmissionCartProvider>(

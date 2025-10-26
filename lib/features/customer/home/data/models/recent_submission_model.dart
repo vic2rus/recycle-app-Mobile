@@ -116,6 +116,7 @@ class RecentSubmissionModel {
   final String? rejectionReason;
   final String dropoffId;
   final int locationId;
+  final String? locationName;
   final int? reviewedByAgentId;
   final DateTime? reviewStartedAt;
   final DateTime? reviewTakenOverAt;
@@ -134,6 +135,7 @@ class RecentSubmissionModel {
     this.rejectionReason,
     required this.dropoffId,
     required this.locationId,
+    this.locationName,
     this.reviewedByAgentId,
     this.reviewStartedAt,
     this.reviewTakenOverAt,
@@ -146,6 +148,11 @@ class RecentSubmissionModel {
 
   /// Create RecentSubmissionModel from JSON response.
   factory RecentSubmissionModel.fromJson(Map<String, dynamic> json) {
+    final dynamic locNode = json['location'];
+    final String? derivedLocationName =
+        (locNode is Map<String, dynamic> ? locNode['name'] as String? : null) ??
+        (json['location_name'] as String?);
+
     return RecentSubmissionModel(
       id: json['id'] ?? 0,
       userId: json['user_id'] ?? 0,
@@ -155,6 +162,7 @@ class RecentSubmissionModel {
       rejectionReason: json['rejection_reason'],
       dropoffId: json['dropoff_id'] ?? '',
       locationId: json['location_id'] ?? 0,
+      locationName: derivedLocationName,
       reviewedByAgentId: json['reviewed_by_agent_id'],
       reviewStartedAt: json['review_started_at'] != null ? DateTime.tryParse(json['review_started_at']) : null,
       reviewTakenOverAt: json['review_taken_over_at'] != null ? DateTime.tryParse(json['review_taken_over_at']) : null,
@@ -232,6 +240,7 @@ class RecentSubmissionModel {
       'rejection_reason': rejectionReason,
       'dropoff_id': dropoffId,
       'location_id': locationId,
+      'location_name': locationName,
       'reviewed_by_agent_id': reviewedByAgentId,
       'review_started_at': reviewStartedAt?.toIso8601String(),
       'review_taken_over_at': reviewTakenOverAt?.toIso8601String(),

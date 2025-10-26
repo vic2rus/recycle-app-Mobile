@@ -23,6 +23,9 @@ import 'package:recycler_app_mobile/features/customer/rewards/data/models/electr
 import 'package:recycler_app_mobile/features/customer/rewards/pages/television_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/pages/television_success_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/data/models/television_payment_summary.dart';
+import 'package:recycler_app_mobile/features/customer/history/pages/submission_detail_page.dart';
+import 'package:recycler_app_mobile/features/customer/history/pages/redemption_detail_page.dart';
+import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -43,6 +46,8 @@ class AppRoutes {
   static const String electricitySuccess = '/electricity-success';
   static const String television = '/television';
   static const String televisionSuccess = '/television-success';
+  static const String submissionDetail = '/submission-detail';
+  static const String redemptionDetail = '/redemption-detail';
   
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -141,6 +146,30 @@ class AppRoutes {
           );
         } else {
           debugPrint('❗️Invalid arguments for $recycleSuccess: $submissionArg');
+          return null;
+        }
+      
+      case submissionDetail:
+        final submissionArg2 = settings.arguments;
+        if (submissionArg2 is RecentSubmissionModel) {
+          return PageTransitions.slideFromRight<dynamic>(
+            SubmissionDetailPage(submission: submissionArg2),
+            settings: settings,
+          );
+        } else {
+          debugPrint('❗️Invalid arguments for $submissionDetail: $submissionArg2');
+          return null;
+        }
+      
+      case AppRoutes.redemptionDetail:
+        final redArg = settings.arguments;
+        if (redArg is RedemptionTransaction) {
+          return PageTransitions.slideFromRight<dynamic>(
+            RedemptionDetailPage(tx: redArg),
+            settings: settings,
+          );
+        } else {
+          debugPrint('❗️Invalid arguments for $redemptionDetail: $redArg');
           return null;
         }
       

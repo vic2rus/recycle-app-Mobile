@@ -40,6 +40,7 @@ flutter:
     - assets/images/home/
     - assets/images/redemption/
     - assets/images/submissions/
+    - assets/images/history/
 
 flutter_launcher_icons:
   android: "launcher_icon"

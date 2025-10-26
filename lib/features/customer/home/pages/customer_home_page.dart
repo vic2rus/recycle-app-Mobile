@@ -20,6 +20,7 @@ class CustomerHomePage extends StatefulWidget {
 class _CustomerHomePageState extends State<CustomerHomePage> {
   int _currentIndex = 0; // Default to Home tab
   final GlobalKey<CustomerHomeContentState> _homeContentKey = GlobalKey<CustomerHomeContentState>();
+  final GlobalKey _historyPageKey = GlobalKey();
 
   @override
   void initState() {
@@ -48,10 +49,28 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   }
 
   List<Widget> _getPages() => [
-    CustomerHomeContent(key: _homeContentKey), // Home tab
-    const RedeemPage(),    // Redeem tab
+    CustomerHomeContent(
+      key: _homeContentKey,
+      onNavigateToRecycle: () => _onTabTapped(2),
+      onNavigateToHistory: () => _onTabTapped(3),
+      onNavigateToRedeem: () => _onTabTapped(1),
+    ), // Home tab
+    RedeemPage(
+      onNavigateToHistoryTab: (int tabIndex) {
+        _onTabTapped(3);
+        final state = _historyPageKey.currentState;
+        if (state != null) {
+          try {
+            // Call setActiveTab on HistoryPage state
+            (state as dynamic).setActiveTab(tabIndex);
+          } catch (_) {
+            // Swallow errors if type casting fails in release
+          }
+        }
+      },
+    ),    // Redeem tab
     const RecyclePage(),   // Recycle tab (center button)
-    const HistoryPage(),   // History tab
+    HistoryPage(key: _historyPageKey),   // History tab
     const ProfilePage(),   // Profile tab
   ];
 
