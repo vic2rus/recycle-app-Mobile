@@ -2,7 +2,7 @@
 /// Side effects: None.
 class ApiEndpoints {
   static const String baseUrl = 'http://recycler-app-backend.test/api';
-  // static const String baseUrl = 'http://192.168.1.217/api';
+  // static const String baseUrl = 'https://switches-unknown-aquatic-teens.trycloudflare.com/api';
 
   // Authentication endpoints
   static const String customerLogin = '/v1/customer/auth/login';
@@ -35,6 +35,9 @@ class ApiEndpoints {
 
   // Customer points endpoints
   static const String customerPointsCap = '/v1/customer/points/cap';
+
+  // Customer transactions endpoints
+  static const String customerTransactions = '/v1/customer/transactions';
 
   // Biller items endpoint builder
   static String customerBillerItemsFor(String billerCode) {

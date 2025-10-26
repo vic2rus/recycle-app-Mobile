@@ -37,8 +37,7 @@ class _LoginPageState extends State<LoginPage> {
   void _handleLogin() async {
     FocusScope.of(context).unfocus();
     if (!_isFormValid()) {
-      final ctx = navigatorKey.currentContext ?? context;
-      ToastService.showError(ctx, 'Please fill in all required fields.');
+      ToastService.showError(context, 'Please fill in all required fields.');
       return;
     }
 
@@ -83,14 +82,11 @@ class _LoginPageState extends State<LoginPage> {
         // since that's usually more relevant to the user
         final errorToShow = customerError;
 
-        // Show immediately using global navigator context and clear any prior toasts
+        // Clear any prior toasts and show error with local context
         if (!mounted) return;
-        final ctx = navigatorKey.currentContext;
-        if (ctx != null) {
-          ToastService.dismissAll();
-          debugPrint('LoginPage: Showing error toast -> $errorToShow');
-          ToastService.showError(ctx, errorToShow);
-        }
+        ToastService.dismissAll();
+        debugPrint('LoginPage: Showing error toast -> $errorToShow');
+        ToastService.showError(context, errorToShow);
       }
     }
   }
@@ -138,7 +134,8 @@ class _LoginPageState extends State<LoginPage> {
         shouldRebuild: (previous, next) {
           // Only rebuild if transitioning to/from authenticated
           return previous != next &&
-              (next == AuthState.authenticated || previous == AuthState.authenticated);
+              (next == AuthState.authenticated ||
+                  previous == AuthState.authenticated);
         },
         builder: (context, state, child) {
           return SingleChildScrollView(

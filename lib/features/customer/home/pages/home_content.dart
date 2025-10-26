@@ -12,10 +12,14 @@ import '../presentation/providers/dashboard_provider.dart';
 import '../data/models/top_deal_model.dart';
 import '../data/models/recent_submission_model.dart';
 import 'deal_webview_page.dart';
+import '../../history/pages/history_page.dart';
 
 /// Home content widget displaying dashboard data with balance cards, quick actions, and achievements.
 class CustomerHomeContent extends StatefulWidget {
-  const CustomerHomeContent({super.key});
+  final VoidCallback? onNavigateToRecycle;
+  final VoidCallback? onNavigateToHistory;
+  final VoidCallback? onNavigateToRedeem;
+  const CustomerHomeContent({super.key, this.onNavigateToRecycle, this.onNavigateToHistory, this.onNavigateToRedeem});
 
   @override
   CustomerHomeContentState createState() => CustomerHomeContentState();
@@ -400,7 +404,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
                     _buildQuickActionItem(
                       iconAsset: 'assets/images/home/redeem.svg',
                       label: 'Redeem',
-                      onTap: () {},
+                      onTap: widget.onNavigateToRedeem ?? () {},
                     ),
                     _buildQuickActionItem(
                       iconAsset: 'assets/images/home/referral.svg',
@@ -834,7 +838,15 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
               ),
               GestureDetector(
                 onTap: () {
-                  // TODO: Navigate to history page when implemented
+                  if (widget.onNavigateToHistory != null) {
+                    widget.onNavigateToHistory!.call();
+                  } else {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const HistoryPage(),
+                      ),
+                    );
+                  }
                 },
                 child: const Text(
                   'See All',
@@ -964,7 +976,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
             child: MyButton(
               buttonText: 'Recycle Now',
               onTap: () {
-                // TODO: Navigate to recycle page when implemented
+                widget.onNavigateToRecycle?.call();
               },
             ),
           ),
@@ -994,14 +1006,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowBlack04,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-            spreadRadius: 0,
-          ),
-        ],
+        
       ),
       child: Row(
         children: [

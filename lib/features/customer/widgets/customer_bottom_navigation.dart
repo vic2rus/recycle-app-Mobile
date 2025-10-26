@@ -16,11 +16,12 @@ class CustomerBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.only(bottom: _getBottomPadding(context)),
-      height: 120,
+      height: 100,
       decoration: const BoxDecoration(
         color: AppColors.white,
       ),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
           // Main bottom bar
           Positioned(
@@ -72,7 +73,7 @@ class CustomerBottomNavigation extends StatelessWidget {
           ),
           // Elevated center recycle button
           Positioned(
-            top: -15,
+            top: -40,
             left: MediaQuery.of(context).size.width / 2 - 60,
             child: GestureDetector(
               onTap: () => onTap(2), // Recycle tab

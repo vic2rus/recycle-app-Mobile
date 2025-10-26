@@ -23,6 +23,7 @@ class AppColors {
   static const Color screenBody = Color(0xFFFAFAFA);
   static const Color achievementBgColor = Color(0xFFFFF7E9);
   static const Color dealsBgColor = Color(0xFF3E8F68);
+  static const Color pointsHistoryTabBgColor = Color(0xFFF9FAFB);
 
 
   // Material grey shades mapped for consistency

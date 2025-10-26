@@ -22,8 +22,8 @@ class AddEditItemBottomSheet extends StatefulWidget {
   final int? initialQuantity;
   final String? initialImageBase64;
   final int? editIndex;
-  final void Function(MaterialItem material, int quantity, String imageBase64, int computedPoints)
-      onSaved;
+  final void Function(MaterialItem material, int quantity, String imageBase64,
+      int computedPoints) onSaved;
 
   const AddEditItemBottomSheet({
     super.key,
@@ -153,7 +153,7 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
   }
 
   /// Captures a photo using the device camera and updates the image state
-  /// 
+  ///
   /// Intent: Handle photo capture, encode to base64 with proper data URI prefix
   /// Inputs: None (uses ImagePicker)
   /// Outputs: Updates _localImageBytes and _imageBase64 state
@@ -170,7 +170,7 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
       }
       final bytes = await file.readAsBytes();
       final String base64String = base64Encode(bytes);
-      
+
       setState(() {
         _localImageBytes = bytes;
         // Add data URI prefix using ImageUtils
@@ -185,7 +185,7 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
   }
 
   /// Saves the item with the current state values
-  /// 
+  ///
   /// Intent: Validate inputs and pass data to parent callback with proper data URI prefix
   /// Inputs: Current form state (_selectedMaterial, _quantity, _imageBase64)
   /// Outputs: Calls widget.onSaved callback with validated data
@@ -203,14 +203,17 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
       ToastService.showError(ctx, 'Add photo and quantity');
       return;
     }
-    
+
     // Ensure the imageBase64 has the proper data URI prefix before saving
     String finalImageBase64 = _imageBase64!;
-    if (_localImageBytes != null && !finalImageBase64.startsWith('data:image/')) {
-      finalImageBase64 = ImageUtils.addDataUriPrefix(finalImageBase64, _localImageBytes!);
+    if (_localImageBytes != null &&
+        !finalImageBase64.startsWith('data:image/')) {
+      finalImageBase64 =
+          ImageUtils.addDataUriPrefix(finalImageBase64, _localImageBytes!);
     }
-    
-    widget.onSaved(_selectedMaterial!, _quantity, finalImageBase64, _computedPoints);
+
+    widget.onSaved(
+        _selectedMaterial!, _quantity, finalImageBase64, _computedPoints);
     Navigator.pop(ctx);
   }
 
@@ -324,9 +327,8 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
                     widget.editIndex! < cart.items.length) {
                   usedIds.remove(cart.items[widget.editIndex!].material.id);
                 }
-                final filtered = materials
-                    .where((m) => !usedIds.contains(m.id))
-                    .toList();
+                final filtered =
+                    materials.where((m) => !usedIds.contains(m.id)).toList();
 
                 // Show empty state if no materials left to select
                 if (!materialsProvider.isLoading && filtered.isEmpty) {
@@ -334,10 +336,11 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
                 }
 
                 // Ensure selected value is in filtered list; else treat as null
-                final MaterialItem? effectiveSelected = _selectedMaterial != null &&
-                        filtered.any((m) => m.id == _selectedMaterial!.id)
-                    ? _selectedMaterial
-                    : null;
+                final MaterialItem? effectiveSelected =
+                    _selectedMaterial != null &&
+                            filtered.any((m) => m.id == _selectedMaterial!.id)
+                        ? _selectedMaterial
+                        : null;
 
                 final items = filtered
                     .map((m) => DropdownMenuItem<MaterialItem>(
@@ -355,7 +358,8 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
                     _updatePreview();
                   },
                   hint: const Text('Select a material'),
-                  isLoading: materialsProvider.isLoading || _isPointsPerMaterialLoading,
+                  isLoading: materialsProvider.isLoading ||
+                      _isPointsPerMaterialLoading,
                 );
               },
             ),
@@ -491,8 +495,8 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
                 children: [
                   const Expanded(
                     child: Text('Points',
-                        style:
-                            TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16)),
                   ),
                   if (_isPreviewLoading)
                     const SizedBox(

@@ -10,4 +10,17 @@ class StringFormatter {
     if (text.length == 1) return text.toUpperCase();
     return text[0].toUpperCase() + text.substring(1).toLowerCase();
   }
+
+  static String titleCase(String? text) {
+    if (text == null) return '';
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return '';
+    final words = trimmed.split(RegExp(r'\s+'));
+    final cased = words.map((word) {
+      // Handle hyphenated words individually
+      final parts = word.split('-');
+      return parts.map((p) => capitalizeFirstLetter(p)).join('-');
+    }).join(' ');
+    return cased;
+  }
 }

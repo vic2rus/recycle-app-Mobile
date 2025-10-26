@@ -15,16 +15,51 @@ class AuthWrapper extends StatefulWidget {
   State<AuthWrapper> createState() => _AuthWrapperState();
 }
 
-class _AuthWrapperState extends State<AuthWrapper> {
+class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   bool? _lastIsAuthenticated;
+  bool _forceShowLoader = false;
+
   @override
   void initState() {
     super.initState();
-    // Defer heavy auth status check until after first frame to avoid jank
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AuthProvider>().checkAuthenticationStatus();
+    WidgetsBinding.instance.addObserver(this);
+    // Ensure first frame shows a blocking loader
+    _forceShowLoader = true;
+    // Defer auth status check to post-frame to avoid calling notifyListeners during build
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final p = context.read<AuthProvider>();
+      await p.checkAuthenticationStatus();
+      if (mounted) {
+        setState(() => _forceShowLoader = false);
+      }
     });
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _recheckAuthOnResume();
+    }
+  }
+
+  Future<void> _recheckAuthOnResume() async {
+    if (mounted) setState(() => _forceShowLoader = true);
+    try {
+      final p = context.read<AuthProvider>();
+      if (!p.isCheckingAuth) {
+        await p.checkAuthenticationStatus();
+      }
+    } finally {
+      if (mounted) setState(() => _forceShowLoader = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Selector<AuthProvider, ({bool isAuthed, bool isCheckingAuth})>(
@@ -34,8 +69,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
       ),
       shouldRebuild: (prev, next) => prev.isAuthed != next.isAuthed || prev.isCheckingAuth != next.isCheckingAuth,
       builder: (context, data, child) {
-        // Show loading while provider initializes or checks status
-        if (data.isCheckingAuth) {
+        // Show loading while provider initializes/checks status or when forced by resume
+        if (_forceShowLoader || data.isCheckingAuth) {
           return const _LoadingScreen();
         }
 
@@ -49,11 +84,11 @@ class _AuthWrapperState extends State<AuthWrapper> {
           return _getHomeScreen(userType);
         }
 
-        // If not authenticated, show login screen (log only on transition)
-        if (kDebugMode) {
+        // If not authenticated, show login screen (log only on transition and not during loader)
+        if (kDebugMode && !_forceShowLoader && !data.isCheckingAuth) {
           final shouldLog = _lastIsAuthenticated == null || _lastIsAuthenticated == true;
           if (shouldLog) {
-            print('AuthWrapper: User not authenticated, showing login screen');
+            debugPrint('AuthWrapper: User not authenticated, showing login screen');
           }
         }
         _lastIsAuthenticated = false;
