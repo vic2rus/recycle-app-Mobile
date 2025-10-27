@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
 import '../../data/datasources/transactions_remote_datasource.dart';
 import '../../data/models/redemption_transaction.dart';
 
@@ -12,6 +13,7 @@ class TransactionsProvider extends ChangeNotifier {
   int _currentPage = 0;
   int _perPage = 15;
   String? _errorMessage;
+  bool _isTransferring = false;
 
   TransactionsProvider({required this.remote});
 
@@ -22,6 +24,7 @@ class TransactionsProvider extends ChangeNotifier {
   int get currentPage => _currentPage;
   int get perPage => _perPage;
   String? get errorMessage => _errorMessage;
+  bool get isTransferring => _isTransferring;
 
   Future<void> loadInitial() async {
     if (_transactions.isNotEmpty) return;
@@ -67,5 +70,48 @@ class TransactionsProvider extends ChangeNotifier {
   void setPerPage(int value) {
     if (value <= 0) return;
     _perPage = value;
+  }
+
+  Future<RedemptionTransaction?> initiateTransfer({
+    required int points,
+    required int accountId,
+    required String narration,
+    required String idempotencyKey,
+    required String debitCurrency,
+    required String beneficiaryName,
+    required String password,
+    String? callbackUrl,
+    Map<String, dynamic>? meta,
+  }) async {
+    _isTransferring = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final tx = await remote.initiateTransfer(
+        points: points,
+        accountId: accountId,
+        narration: narration,
+        idempotencyKey: idempotencyKey,
+        debitCurrency: debitCurrency,
+        beneficiaryName: beneficiaryName,
+        password: password,
+        callbackUrl: callbackUrl,
+        meta: meta,
+      );
+      _transactions.insert(0, tx);
+      notifyListeners();
+      return tx;
+    } catch (e) {
+      if (e is NetworkException) {
+        _errorMessage = e.message;
+      } else {
+        _errorMessage = 'Failed to initiate transfer';
+      }
+      notifyListeners();
+      return null;
+    } finally {
+      _isTransferring = false;
+      notifyListeners();
+    }
   }
 }

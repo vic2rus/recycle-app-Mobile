@@ -6,6 +6,8 @@ class RedemptionTransaction {
   final String? code;
   final String? status;
   final String? type;
+  final String? accountName;
+  final String? bankName;
 
   const RedemptionTransaction({
     required this.itemName,
@@ -15,6 +17,8 @@ class RedemptionTransaction {
     this.code,
     this.status,
     this.type,
+    this.accountName,
+    this.bankName,
   });
 
   factory RedemptionTransaction.fromJson(Map<String, dynamic> json) {
@@ -67,6 +71,8 @@ class RedemptionTransaction {
 
     final String? status = json['status']?.toString();
     final String? type = json['type']?.toString();
+    final String? accountName = (json['account_name'] ?? json['full_name'])?.toString();
+    final String? bankName = json['bank_name']?.toString();
 
     return RedemptionTransaction(
       itemName: json['item_name'] ?? json['name'] ?? 'Transaction',
@@ -78,6 +84,8 @@ class RedemptionTransaction {
       code: code,
       status: status,
       type: type,
+      accountName: accountName,
+      bankName: bankName,
     );
   }
 

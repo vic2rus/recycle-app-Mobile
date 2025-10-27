@@ -31,6 +31,8 @@ import 'package:flutter/foundation.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/pages/redeem_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/presentation/providers/billers_provider.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/data/datasources/billers_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation/providers/bank_accounts_provider.dart';
+import 'package:recycler_app_mobile/features/customer/bank_accounts/data/datasources/bank_accounts_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/datasources/transactions_remote_datasource.dart';
 
@@ -226,6 +228,11 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider<TransactionsProvider>(
           create: (context) => TransactionsProvider(
             remote: TransactionsRemoteDataSourceImpl(widget.apiClient),
+          ),
+        ),
+        ChangeNotifierProvider<BankAccountsProvider>(
+          create: (context) => BankAccountsProvider(
+            remote: BankAccountsRemoteDataSourceImpl(widget.apiClient),
           ),
         ),
         ChangeNotifierProvider<SubmissionCartProvider>(

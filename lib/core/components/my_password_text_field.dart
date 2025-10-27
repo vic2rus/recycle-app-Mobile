@@ -136,7 +136,7 @@ class _PasswordTextFieldState extends State<MyPasswordTextField> {
               child: Padding(
                 padding: const EdgeInsets.all(12.0),
                 child: SvgPicture.asset(
-                  _obscureText ? 'assets/images/auth/profile_circle_icon.svg' : 'assets/images/auth/profile_circle_icon.svg',
+                  'assets/images/auth/eye_icon.svg',
                 ),
               ),
             ),

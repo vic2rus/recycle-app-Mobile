@@ -11,7 +11,8 @@ import '../../profile/pages/profile_page.dart';
 
 /// Main home page for customer users after login with bottom navigation managing tab navigation between Home, Redeem, History, and Profile.
 class CustomerHomePage extends StatefulWidget {
-  const CustomerHomePage({super.key});
+  final int initialIndex;
+  const CustomerHomePage({super.key, this.initialIndex = 0});
 
   @override
   State<CustomerHomePage> createState() => _CustomerHomePageState();
@@ -25,11 +26,14 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.initialIndex;
     if (kDebugMode) {
       print('CustomerHomePage: Initialized - user successfully navigated to home screen');
     }
     // Request FCM permissions now that user has reached home screen
-    _requestFCMPermissions();
+    if (!kIsWeb) {
+      _requestFCMPermissions();
+    }
   }
 
   /// Request FCM permissions and configure iOS foreground presentation options

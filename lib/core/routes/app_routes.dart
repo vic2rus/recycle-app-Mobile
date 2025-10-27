@@ -23,9 +23,14 @@ import 'package:recycler_app_mobile/features/customer/rewards/data/models/electr
 import 'package:recycler_app_mobile/features/customer/rewards/pages/television_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/pages/television_success_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/data/models/television_payment_summary.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/withdraw_page.dart';
+import 'package:recycler_app_mobile/features/customer/rewards/pages/withdraw_success_page.dart';
 import 'package:recycler_app_mobile/features/customer/history/pages/submission_detail_page.dart';
 import 'package:recycler_app_mobile/features/customer/history/pages/redemption_detail_page.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
+import 'package:recycler_app_mobile/features/customer/profile/pages/profile_edit_page.dart';
+import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation/pages/bank_accounts_page.dart';
+import 'package:recycler_app_mobile/features/customer/profile/pages/change_password_page.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -48,6 +53,11 @@ class AppRoutes {
   static const String televisionSuccess = '/television-success';
   static const String submissionDetail = '/submission-detail';
   static const String redemptionDetail = '/redemption-detail';
+  static const String profileEdit = '/profile-edit';
+  static const String bankAccounts = '/bank-accounts';
+  static const String changePassword = '/change-password';
+  static const String withdraw = '/withdraw';
+  static const String withdrawSuccess = '/withdraw-success';
   
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -100,8 +110,10 @@ class AppRoutes {
         );
       
       case customerHome:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final int initialIndex = (args?['initialIndex'] as int?) ?? 0;
         return PageTransitions.slideFromRight<dynamic>(
-          const CustomerHomePage(),
+          CustomerHomePage(initialIndex: initialIndex),
           settings: settings,
         );
       
@@ -226,6 +238,39 @@ class AppRoutes {
         return PageTransitions.slideFromRight(
           const Scaffold(body: Center(child: Text('Invalid arguments for television success'))),
         );
+
+      case AppRoutes.withdrawSuccess:
+        final args3 = settings.arguments;
+        if (args3 is RedemptionTransaction) {
+          return PageTransitions.slideFromRight(WithdrawSuccessPage(summary: args3));
+        }
+        return PageTransitions.slideFromRight(
+          const Scaffold(body: Center(child: Text('Invalid arguments for withdraw success'))),
+        );
+      
+      case AppRoutes.profileEdit:
+        return PageTransitions.slideFromRight<dynamic>(
+          const ProfileEditPage(),
+          settings: settings,
+        );
+      
+      case AppRoutes.bankAccounts:
+        return PageTransitions.slideFromRight<dynamic>(
+          const BankAccountsPage(),
+          settings: settings,
+        );
+
+      case AppRoutes.changePassword:
+        return PageTransitions.slideFromRight<dynamic>(
+          const ChangePasswordPage(),
+          settings: settings,
+        );
+      
+      case AppRoutes.withdraw:
+        return PageTransitions.slideFromRight<dynamic>(
+          const WithdrawPage(),
+          settings: settings,
+        );
       
       default:
         return null;
@@ -234,7 +279,7 @@ class AppRoutes {
   
   /// Navigate to login page, replacing current route.
   static Future<void> navigateToLogin(BuildContext context) {
-    return Navigator.pushReplacementNamed(context, login);
+    return Navigator.pushNamedAndRemoveUntil(context, login, (route) => false);
   }
   
   /// Navigate to sign-up page, replacing current route.
@@ -277,5 +322,25 @@ class AppRoutes {
         'email': email,
       },
     );
+  }
+
+  /// Navigate to profile edit page.
+  static Future<void> navigateToProfileEdit(BuildContext context) {
+    return Navigator.pushNamed(context, profileEdit);
+  }
+
+  /// Navigate to bank accounts page.
+  static Future<void> navigateToBankAccounts(BuildContext context) {
+    return Navigator.pushNamed(context, bankAccounts);
+  }
+
+  /// Navigate to change password page.
+  static Future<void> navigateToChangePassword(BuildContext context) {
+    return Navigator.pushNamed(context, changePassword);
+  }
+
+  /// Navigate to withdraw page.
+  static Future<void> navigateToWithdraw(BuildContext context) {
+    return Navigator.pushNamed(context, withdraw);
   }
 }

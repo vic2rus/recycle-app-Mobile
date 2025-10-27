@@ -14,6 +14,8 @@ class User {
   final String? firstName;
   final String? lastName;
   final String? phone;
+  final String? avatarUrl;
+  final String? gender;
 
   const User({
     required this.id,
@@ -24,6 +26,8 @@ class User {
     this.firstName,
     this.lastName,
     this.phone,
+    this.avatarUrl,
+    this.gender,
   });
 
   /// Create a new User instance with updated fields while preserving existing values.
@@ -36,6 +40,8 @@ class User {
     String? firstName,
     String? lastName,
     String? phone,
+    String? avatarUrl,
+    String? gender,
   }) {
     return User(
       id: id ?? this.id,
@@ -46,6 +52,8 @@ class User {
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       phone: phone ?? this.phone,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      gender: gender ?? this.gender,
     );
   }
 
@@ -60,7 +68,9 @@ class User {
         other.userType == userType &&
         other.firstName == firstName &&
         other.lastName == lastName &&
-        other.phone == phone;
+        other.phone == phone &&
+        other.avatarUrl == avatarUrl &&
+        other.gender == gender;
   }
 
   @override
@@ -74,11 +84,13 @@ class User {
       firstName,
       lastName,
       phone,
+      avatarUrl,
+      gender,
     );
   }
 
   @override
   String toString() {
-    return 'User(id: $id, email: $email, userType: $userType, firstName: $firstName, lastName: $lastName)';
+    return 'User(id: $id, email: $email, userType: $userType, firstName: $firstName, lastName: $lastName, avatarUrl: $avatarUrl, gender: $gender)';
   }
 }

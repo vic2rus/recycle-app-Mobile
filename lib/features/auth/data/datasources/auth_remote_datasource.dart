@@ -6,6 +6,9 @@ import '../models/sign_up_request_model.dart';
 import '../models/otp_verification_request_model.dart';
 import '../models/forgot_password_request_model.dart';
 import '../models/user_model.dart';
+import '../models/update_profile_request_model.dart';
+import '../models/change_password_request_model.dart';
+import 'package:flutter/foundation.dart';
 
 /// Handle all authentication-related API calls and abstract API communication details from repository layer.
 abstract class AuthRemoteDataSource {
@@ -36,6 +39,12 @@ abstract class AuthRemoteDataSource {
 
   /// Reset user's password using OTP verification.
   Future<void> resetPassword(ResetPasswordRequestModel resetPasswordRequest);
+
+  /// Change user's password while authenticated.
+  Future<UserModel> changePassword(ChangePasswordRequestModel request);
+
+  /// Update customer's profile information.
+  Future<UserModel> updateProfile(UpdateProfileRequestModel request);
 }
 
 /// Concrete implementation of AuthRemoteDataSource using ApiClient for HTTP operations.
@@ -131,6 +140,16 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<UserModel> changePassword(ChangePasswordRequestModel request) async {
+    final response = await _apiClient.post(
+      ApiEndpoints.changePassword,
+      data: request.toJson(),
+    );
+    // Infer user type from response when available; fallback to customer
+    return UserModel.fromJson(response, UserType.customer);
+  }
+
+  @override
   Future<UserModel> refreshToken({
     required String refreshToken,
     required UserType userType,
@@ -148,5 +167,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     );
 
     return UserModel.fromJson(response, userType);
+  }
+
+  @override
+  Future<UserModel> updateProfile(UpdateProfileRequestModel request) async {
+    debugPrint('Profile update endpoint: ${ApiEndpoints.baseUrl}${ApiEndpoints.customerProfile}');
+    final response = await _apiClient.put(
+      ApiEndpoints.customerProfile,
+      data: request.toJson(),
+    );
+    return UserModel.fromJson(response, UserType.customer);
   }
 }
