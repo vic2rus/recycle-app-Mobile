@@ -10,6 +10,8 @@ class UserModel {
   final String? firstName;
   final String? lastName;
   final String? phone;
+  final String? avatarUrl;
+  final String? gender;
 
   const UserModel({
     required this.id,
@@ -20,6 +22,8 @@ class UserModel {
     this.firstName,
     this.lastName,
     this.phone,
+    this.avatarUrl,
+    this.gender,
   });
 
   /// Create UserModel from API JSON response with different response structures.
@@ -84,6 +88,10 @@ class UserModel {
           userData['lastName'] as String?,
       phone: userData['phone'] as String? ??
           userData['phone_number'] as String?,
+      avatarUrl: userData['avatar_url'] as String? ??
+          userData['avatarUrl'] as String? ??
+          userData['avatar'] as String?,
+      gender: userData['gender'] as String?,
     );
   }
 
@@ -98,6 +106,8 @@ class UserModel {
       'first_name': firstName,
       'last_name': lastName,
       'phone': phone,
+      'avatar_url': avatarUrl,
+      'gender': gender,
     };
   }
 
@@ -112,6 +122,8 @@ class UserModel {
       firstName: firstName,
       lastName: lastName,
       phone: phone,
+      avatarUrl: avatarUrl,
+      gender: gender,
     );
   }
 
@@ -126,6 +138,8 @@ class UserModel {
       firstName: user.firstName,
       lastName: user.lastName,
       phone: user.phone,
+      avatarUrl: user.avatarUrl,
+      gender: user.gender,
     );
   }
 
@@ -140,7 +154,9 @@ class UserModel {
         other.userType == userType &&
         other.firstName == firstName &&
         other.lastName == lastName &&
-        other.phone == phone;
+        other.phone == phone &&
+        other.avatarUrl == avatarUrl &&
+        other.gender == gender;
   }
 
   @override
@@ -154,6 +170,8 @@ class UserModel {
       firstName,
       lastName,
       phone,
+      avatarUrl,
+      gender,
     );
   }
 

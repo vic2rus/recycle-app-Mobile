@@ -35,6 +35,10 @@ class BillersProvider extends ChangeNotifier {
   int? _nairaPerPoint;
   int? get nairaPerPoint => _nairaPerPoint;
 
+  // Minimum redeemable points threshold loaded from points cap
+  int? _minRedeemBalance;
+  int? get minRedeemBalance => _minRedeemBalance;
+
   Future<void> loadBillers(
       {String category = 'AIRTIME',
       String country = 'NG',
@@ -71,6 +75,23 @@ class BillersProvider extends ChangeNotifier {
         parsedRate = int.tryParse(rateDyn);
       }
       _nairaPerPoint = parsedRate; // may be null; caller should guard
+
+      // Attempt to parse minimum redeemable points from various possible keys
+      final dynamic minDyn = cap['min_redeem_points'] ??
+          cap['min_points'] ??
+          cap['min_redeem_balance'] ??
+          cap['min_balance'] ??
+          cap['minimum_points'];
+
+      int? parsedMin;
+      if (minDyn is int) {
+        parsedMin = minDyn;
+      } else if (minDyn is double) {
+        parsedMin = minDyn.round();
+      } else if (minDyn is String) {
+        parsedMin = int.tryParse(minDyn);
+      }
+      _minRedeemBalance = parsedMin;
     } catch (e) {
       _capError = e.toString();
     } finally {

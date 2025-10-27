@@ -49,4 +49,20 @@ abstract class AuthRepository {
 
   /// Reset user's password using OTP verification.
   Future<void> resetPassword(String email, String otp, String password, String passwordConfirmation);
+
+  /// Change user's password while authenticated.
+  Future<User> changePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  });
+
+  /// Update the current customer's profile.
+  Future<User> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String phone,
+    String? avatarBase64,
+    String? gender,
+  });
 }

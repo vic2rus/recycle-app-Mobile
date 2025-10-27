@@ -13,6 +13,7 @@ import '../data/models/top_deal_model.dart';
 import '../data/models/recent_submission_model.dart';
 import 'deal_webview_page.dart';
 import '../../history/pages/history_page.dart';
+import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 
 /// Home content widget displaying dashboard data with balance cards, quick actions, and achievements.
 class CustomerHomeContent extends StatefulWidget {
@@ -112,7 +113,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // Required for AutomaticKeepAliveClientMixin
+    super.build(context);
     return Scaffold(
       backgroundColor: AppColors.screenBody,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -154,7 +155,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
                           Positioned(
                             top: 90 + topInset,
                             left: 24,
-                            right: 24,
+                            right: 0,
                             child: _buildBalanceCards(dashboardProvider),
                           ),
                         ],
@@ -237,7 +238,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
             },
             children: [
               Padding(
-                padding: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.only(right: 12),
                 child: _buildPointsCard(dashboardProvider),
               ),
               _buildReferralsCard(dashboardProvider),
@@ -257,7 +258,6 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
     final isLoading = dashboardProvider.isLoading;
 
     return Container(
-      // margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
         color: AppColors.white,
@@ -399,7 +399,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
                     _buildQuickActionItem(
                       iconAsset: 'assets/images/home/withdraw.svg',
                       label: 'Withdraw',
-                      onTap: () {},
+                      onTap: () => AppRoutes.navigateToWithdraw(context),
                     ),
                     _buildQuickActionItem(
                       iconAsset: 'assets/images/home/redeem.svg',
@@ -430,10 +430,13 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
 
   /// Build achievement section with user's current achievement status.
   Widget _buildAchievementSection(DashboardProvider dashboardProvider) {
-    final currentAchievement =
-        dashboardProvider.dashboardData?.currentAchievement?.name ??
-            'Recycling Rookie';
+    final currentAchievement = dashboardProvider.dashboardData?.currentAchievement?.name;
     final isLoading = dashboardProvider.isLoading;
+
+    // Don't show section if no achievement is available (similar to deals section)
+    if (!isLoading && currentAchievement == null) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -464,7 +467,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
                     ),
                   ),
                   Text(
-                    isLoading ? 'Loading...' : currentAchievement,
+                    isLoading ? 'Loading...' : currentAchievement!,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,

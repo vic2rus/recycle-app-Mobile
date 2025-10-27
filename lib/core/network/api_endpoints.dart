@@ -12,10 +12,13 @@ class ApiEndpoints {
   static const String customerResendOtp = '/v1/customer/auth/resend-verification';
   static const String forgotPasswordOtp = '/v1/auth/forgot-password-otp';
   static const String resetPasswordDirectOtp = '/v1/auth/reset-password-direct-otp';
+  static const String changePassword = '/v1/auth/change-password';
   static const String agentLogin = '/v1/agent/auth/login';
   static const String agentRefresh = '/v1/agent/auth/refresh';
   static const String adminLogin = '/v1/admin/auth/login';
   static const String adminRefresh = '/v1/admin/auth/refresh';
+  // Add customer profile update endpoint (versioned path per API contract)
+  static const String customerProfile = '/v1/customer/profile';
 
   // Customer dashboard endpoints
   static const String customerDashboard = '/v1/customer/dashboard';
@@ -38,6 +41,13 @@ class ApiEndpoints {
 
   // Customer transactions endpoints
   static const String customerTransactions = '/v1/customer/transactions';
+  // Customer redemptions endpoints
+  static const String customerRedemptionsTransfer = '/v1/customer/redemptions/transfer';
+
+  // Customer banks and bank accounts endpoints
+  static const String customerBanks = '/v1/customer/banks';
+  static const String customerBankAccounts = '/v1/customer/bank-accounts';
+  static const String customerBankAccountsResolve = '/v1/customer/bank-accounts/resolve';
 
   // Biller items endpoint builder
   static String customerBillerItemsFor(String billerCode) {

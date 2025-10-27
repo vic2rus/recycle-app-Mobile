@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
+import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
 
 /// Enum representing different authentication states for UI management
 enum AuthState {
@@ -313,6 +314,38 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Change user's password while authenticated
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    _setState(AuthState.loading);
+    _clearError();
+    try {
+      final user = await _authRepository.changePassword(
+        currentPassword: currentPassword,
+        password: password,
+        passwordConfirmation: passwordConfirmation,
+      );
+      _currentUser = user;
+      _setState(AuthState.authenticated);
+      return true;
+    } on NetworkException catch (e) {
+      _setError(e.message);
+      _setState(AuthState.error);
+      return false;
+    } on ArgumentError catch (e) {
+      _setError(e.message);
+      _setState(AuthState.error);
+      return false;
+    } catch (e) {
+      _setError('An unexpected error occurred while changing password. Please try again.');
+      _setState(AuthState.error);
+      return false;
+    }
+  }
+
   // Private helper methods
   void _setState(AuthState newState) {
     _state = newState;
@@ -328,5 +361,46 @@ class AuthProvider extends ChangeNotifier {
   }
 
 
+
+  // Update customer's profile information
+  Future<bool> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String phone,
+    String? avatarBase64,
+    String? gender,
+  }) async {
+    _setState(AuthState.loading);
+    _clearError();
+
+    try {
+      final updatedUser = await _authRepository.updateProfile(
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone,
+        avatarBase64: avatarBase64,
+        gender: gender,
+      );
+
+      _currentUser = updatedUser;
+      _setState(AuthState.authenticated);
+      return true;
+    } on NetworkException catch (e) {
+      final msg = e.statusCode != null
+          ? '${e.message} (code: ${e.statusCode}, endpoint: ${ApiEndpoints.customerProfile})'
+          : e.message;
+      _setError(msg);
+      _setState(AuthState.error);
+      return false;
+    } on ArgumentError catch (e) {
+      _setError(e.message);
+      _setState(AuthState.error);
+      return false;
+    } catch (e) {
+      _setError('An unexpected error occurred while updating profile. Please try again.');
+      _setState(AuthState.error);
+      return false;
+    }
+  }
 
   }

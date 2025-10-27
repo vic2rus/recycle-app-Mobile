@@ -76,8 +76,17 @@ class _MyTextFieldState extends State<MyTextField> {
           width: 1,
         ),
       ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderSide: BorderSide(
+          width: 1,
+          color: (widget.errorMessage != null && widget.errorMessage!.isNotEmpty)
+              ? cs.error
+              : AppColors.borderLightGray,
+        ),
+      ),
       filled: true,
-      fillColor: AppColors.white,
+      fillColor: widget.isDisabled ? AppColors.fillLightGray : AppColors.white,
       contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
     );
 

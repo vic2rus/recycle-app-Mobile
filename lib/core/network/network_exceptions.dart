@@ -97,9 +97,21 @@ class NetworkException implements Exception {
                 errors.forEach((field, messages) {
                   if (messages is List) {
                     for (final message in messages) {
-                      // Format field names to be more user-friendly
-                      String friendlyFieldName = _formatFieldName(field);
-                      errorMessages.add('$friendlyFieldName $message');
+                      final messageStr = message.toString();
+                      
+                      // Check if the message already contains the field name to avoid duplication
+                      final friendlyFieldName = _formatFieldName(field);
+                      final fieldNameLower = friendlyFieldName.toLowerCase();
+                      final messageLower = messageStr.toLowerCase();
+                      
+                      // If message already starts with "the [field]" or contains the field name, use it as-is
+                      if (messageLower.startsWith('the $fieldNameLower') || 
+                          messageLower.contains('$fieldNameLower field')) {
+                        errorMessages.add(messageStr);
+                      } else {
+                        // Otherwise, prepend the friendly field name
+                        errorMessages.add('$friendlyFieldName $messageStr');
+                      }
                     }
                   }
                 });

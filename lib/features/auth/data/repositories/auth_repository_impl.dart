@@ -5,6 +5,10 @@ import '../datasources/auth_remote_datasource.dart';
 import '../models/forgot_password_request_model.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../models/update_profile_request_model.dart';
+import '../models/user_model.dart';
+import 'package:flutter/foundation.dart';
+import '../models/change_password_request_model.dart';
 
 /// Concrete implementation of AuthRepository interface coordinating remote API and local storage.
 class AuthRepositoryImpl implements AuthRepository {
@@ -160,5 +164,85 @@ class AuthRepositoryImpl implements AuthRepository {
       passwordConfirmation: passwordConfirmation,
     );
     await _remoteDataSource.resetPassword(resetPasswordRequest);
+  }
+
+  @override
+  Future<User> changePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final request = ChangePasswordRequestModel(
+      currentPassword: currentPassword,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+    );
+    // Backend typically returns only tokens for change-password.
+    // Merge new tokens into existing locally stored user to preserve profile fields.
+    final remoteUser = await _remoteDataSource.changePassword(request);
+    final existingUser = await _localDataSource.getUser();
+
+    final mergedUser = existingUser == null
+        ? remoteUser
+        : UserModel(
+            id: existingUser.id.isNotEmpty ? existingUser.id : remoteUser.id,
+            email: existingUser.email.isNotEmpty ? existingUser.email : remoteUser.email,
+            accessToken: remoteUser.accessToken.isNotEmpty ? remoteUser.accessToken : existingUser.accessToken,
+            refreshToken: remoteUser.refreshToken.isNotEmpty ? remoteUser.refreshToken : existingUser.refreshToken,
+            userType: existingUser.userType,
+            firstName: existingUser.firstName,
+            lastName: existingUser.lastName,
+            phone: existingUser.phone,
+            avatarUrl: existingUser.avatarUrl,
+            gender: existingUser.gender,
+          );
+
+    await _localDataSource.saveUser(mergedUser);
+    return mergedUser.toDomain();
+  }
+
+  /// Update the current customer's profile and persist changes locally.
+  @override
+  Future<User> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String phone,
+    String? avatarBase64,
+    String? gender,
+  }) async {
+    final request = UpdateProfileRequestModel(
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+      avatarBase64: avatarBase64,
+      gender: gender,
+    );
+
+    final remoteUser = await _remoteDataSource.updateProfile(request);
+
+    // Preserve existing tokens if backend omits them in profile update response
+    final existingUser = await _localDataSource.getUser();
+
+    final mergedUser = existingUser == null
+        ? remoteUser
+        : UserModel(
+            id: remoteUser.id.isNotEmpty ? remoteUser.id : existingUser.id,
+            email: remoteUser.email.isNotEmpty ? remoteUser.email : existingUser.email,
+            accessToken: remoteUser.accessToken.isNotEmpty ? remoteUser.accessToken : existingUser.accessToken,
+            refreshToken: remoteUser.refreshToken.isNotEmpty ? remoteUser.refreshToken : existingUser.refreshToken,
+            userType: remoteUser.userType,
+            firstName: remoteUser.firstName ?? existingUser.firstName,
+            lastName: remoteUser.lastName ?? existingUser.lastName,
+            phone: remoteUser.phone ?? existingUser.phone,
+            avatarUrl: remoteUser.avatarUrl ?? existingUser.avatarUrl,
+            gender: remoteUser.gender ?? existingUser.gender,
+          );
+
+    debugPrint('mergedUser: $mergedUser');
+
+    // Save updated user locally
+    await _localDataSource.saveUser(mergedUser);
+
+    return mergedUser.toDomain();
   }
 }

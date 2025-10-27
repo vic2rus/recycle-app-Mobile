@@ -78,7 +78,8 @@ class ApiClient {
             final path = error.requestOptions.path;
             final isLoginRoute = path == ApiEndpoints.customerLogin ||
                 path == ApiEndpoints.agentLogin ||
-                path == ApiEndpoints.adminLogin;
+                path == ApiEndpoints.adminLogin ||
+                path == ApiEndpoints.changePassword;
             if (!isLoginRoute) {
               // Trigger logout/refresh callback for non-auth endpoints
               _onUnauthorized!();
@@ -134,6 +135,78 @@ class ApiClient {
       throw NetworkException(
         message: 'Unexpected error occurred',
         type: NetworkExceptionType.unknown,
+      );
+    }
+  }
+
+  /// Make a PUT request to the specified endpoint with proper error handling
+  Future<Map<String, dynamic>> put(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final response = await _dio.put(
+        endpoint,
+        data: data,
+        options: Options(headers: headers),
+      );
+      return _handleResponse(response);
+    } on DioException catch (e) {
+      throw NetworkException.fromDioException(e);
+    } catch (e) {
+      throw NetworkException(
+        message: 'Network request failed: $e',
+        type: NetworkExceptionType.unknown,
+        statusCode: 0,
+      );
+    }
+  }
+
+  /// Make a PATCH request to the specified endpoint with proper error handling
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final response = await _dio.patch(
+        endpoint,
+        data: data,
+        options: Options(headers: headers),
+      );
+      return _handleResponse(response);
+    } on DioException catch (e) {
+      throw NetworkException.fromDioException(e);
+    } catch (e) {
+      throw NetworkException(
+        message: 'Network request failed: $e',
+        type: NetworkExceptionType.unknown,
+        statusCode: 0,
+      );
+    }
+  }
+
+  /// Make a DELETE request to the specified endpoint with proper error handling
+  Future<Map<String, dynamic>> delete(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final response = await _dio.delete(
+        endpoint,
+        data: data,
+        options: Options(headers: headers),
+      );
+      return _handleResponse(response);
+    } on DioException catch (e) {
+      throw NetworkException.fromDioException(e);
+    } catch (e) {
+      throw NetworkException(
+        message: 'Network request failed: $e',
+        type: NetworkExceptionType.unknown,
+        statusCode: 0,
       );
     }
   }
