@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
-import 'package:recycler_app_mobile/features/customer/history/pages/history_page.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
 
 class WithdrawSuccessPage extends StatelessWidget {
@@ -49,33 +48,7 @@ class WithdrawSuccessPage extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => HistoryPage(initialTab: 1),
-                        ),
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.brandGreen),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: const Text(
-                      'View Redemptions',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brandGreen,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: MyButton(
@@ -95,7 +68,7 @@ class WithdrawSuccessPage extends StatelessWidget {
                   },
                 ),
               ),
-              SizedBox(height: 24,),
+              SizedBox(height: 24)
             ],
           ),
         ),
@@ -158,14 +131,14 @@ class WithdrawSuccessPage extends StatelessWidget {
   Widget _buildRedemptionCard(BuildContext context) {
     final TextPainter headerMeasure = TextPainter(
       text: TextSpan(
-        text: 'Redemption Breakdown',
+        text: 'Redemption Breakdddown',
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
 
-    final double notchCenterY = 30 + headerMeasure.height + 8;
+    final double notchCenterY = 30 + headerMeasure.height + 12;
 
     return ClipPath(
       clipper: TicketClipper(

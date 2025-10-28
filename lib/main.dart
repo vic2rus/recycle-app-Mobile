@@ -35,6 +35,10 @@ import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation
 import 'package:recycler_app_mobile/features/customer/bank_accounts/data/datasources/bank_accounts_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/datasources/transactions_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/referrals/presentation/providers/referrals_provider.dart';
+import 'package:recycler_app_mobile/features/customer/referrals/data/datasources/referrals_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/referrals/data/datasources/referrals_local_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/referrals/presentation/providers/referral_transactions_provider.dart';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -230,9 +234,20 @@ class _MyAppState extends State<MyApp> {
             remote: TransactionsRemoteDataSourceImpl(widget.apiClient),
           ),
         ),
+        ChangeNotifierProvider<ReferralTransactionsProvider>(
+          create: (context) => ReferralTransactionsProvider(
+            remote: TransactionsRemoteDataSourceImpl(widget.apiClient),
+          ),
+        ),
         ChangeNotifierProvider<BankAccountsProvider>(
           create: (context) => BankAccountsProvider(
             remote: BankAccountsRemoteDataSourceImpl(widget.apiClient),
+          ),
+        ),
+        ChangeNotifierProvider<ReferralsProvider>(
+          create: (context) => ReferralsProvider(
+            remote: ReferralsRemoteDataSourceImpl(widget.apiClient),
+            local: ReferralsLocalDataSourceImpl(widget.sharedPreferences),
           ),
         ),
         ChangeNotifierProvider<SubmissionCartProvider>(

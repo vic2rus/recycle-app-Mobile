@@ -283,7 +283,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
                               }
                               final int availableBalance =
                                   _walletCurrentIndex == 0
-                                      ? pointsData.totalBalance
+                                      ? pointsData.submissionBalance
                                       : pointsData.referralBalance;
                               if (availableBalance <= 0) {
                                 final walletType = _walletCurrentIndex == 0
@@ -351,7 +351,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
           Consumer<DashboardProvider>(
             builder: (context, provider, child) {
               final pointsData = provider.dashboardData?.points;
-              final double points = (pointsData?.totalBalance ?? 0).toDouble();
+              final double points = (pointsData?.submissionBalance ?? 0).toDouble();
               final double referralBalance =
                   (pointsData?.referralBalance ?? 0).toDouble();
               return Column(

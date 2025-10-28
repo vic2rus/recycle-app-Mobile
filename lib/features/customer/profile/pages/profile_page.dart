@@ -48,7 +48,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 context,
                 label: 'Referrals',
                 leadingAsset: 'assets/images/settings/referrals.svg',
-                onTap: () {},
+                onTap: () {
+                  AppRoutes.navigateToReferralsList(context);
+                },
               ),
               const SizedBox(height: 12),
               _settingsItem(

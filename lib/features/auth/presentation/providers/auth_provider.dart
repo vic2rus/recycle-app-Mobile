@@ -3,6 +3,9 @@ import '../../../../core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
+import 'package:recycler_app_mobile/main.dart' show navigatorKey;
+import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
 
 /// Enum representing different authentication states for UI management
 enum AuthState {
@@ -92,11 +95,13 @@ class AuthProvider extends ChangeNotifier {
       _currentUser = null;
       _setState(AuthState.unauthenticated);
       _clearError();
+      _resetUserScopedProviders();
     } catch (e) {
       // Even if logout fails, clear local state
       _currentUser = null;
       _setState(AuthState.unauthenticated);
       _clearError();
+      _resetUserScopedProviders();
     }
   }
 
@@ -146,6 +151,16 @@ class AuthProvider extends ChangeNotifier {
       _isCheckingAuth = false;
       notifyListeners();
     }
+  }
+
+  /// Clear state for providers that cache user-specific data.
+  void _resetUserScopedProviders() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return;
+    // Transactions history
+    final txProv = ctx.read<TransactionsProvider>();
+    txProv.reset();
+    // Add similar resets here as needed for other user-scoped providers.
   }
 
   // Refresh the current user's access token using refresh token

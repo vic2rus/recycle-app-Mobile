@@ -157,7 +157,7 @@ class _MobileDataPageState extends State<MobileDataPage> {
 
                         // Determine which balance to check based on selected wallet
                         final int availableBalance = _walletCurrentIndex == 0 
-                            ? pointsData.totalBalance 
+                            ? pointsData.submissionBalance 
                             : pointsData.referralBalance;
 
                         // Check if wallet balance is zero
@@ -220,7 +220,7 @@ class _MobileDataPageState extends State<MobileDataPage> {
           Consumer<DashboardProvider>(
             builder: (context, provider, child) {
               final pointsData = provider.dashboardData?.points;
-              final double points = (pointsData?.totalBalance ?? 0).toDouble();
+              final double points = (pointsData?.submissionBalance ?? 0).toDouble();
               final double referralBalance =
                   (pointsData?.referralBalance ?? 0).toDouble();
               return Column(

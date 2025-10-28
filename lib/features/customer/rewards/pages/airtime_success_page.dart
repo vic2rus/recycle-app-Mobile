@@ -4,6 +4,7 @@ import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
+import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
 import '../data/models/airtime_payment_summary.dart';
 
 /// Success page displayed after successful airtime purchase.
@@ -182,23 +183,33 @@ class AirtimeSuccessPage extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: AppColors.accent,
+                      color: AppColors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Center(
-                      child: Text(
-                        'MTN',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
+                    child: Center(
+                      child: Image.asset(
+                        RedemptionTransaction.inferLogoAsset(summary.network),
+                        width: 22,
+                        height: 22,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Text(
+                            summary.network,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.black,
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '${summary.network} Nigeria',
+                    summary.network,
                     style: const TextStyle(fontSize: 16),
                   ),
                 ],

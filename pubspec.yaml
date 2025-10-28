@@ -19,6 +19,7 @@ dependencies:
   flutter_svg: ^2.0.9
   dio: ^5.4.0
   provider: ^6.1.1
+  share_plus: ^7.2.2
   url_launcher: ^6.2.4
   webview_flutter: ^4.10.0
   image_picker: ^1.0.8
@@ -40,6 +41,7 @@ flutter:
     - assets/images/bottom_nav/filled/
     - assets/images/home/
     - assets/images/redemption/
+    - assets/images/referrals/
     - assets/images/submissions/
     - assets/images/history/
     - assets/images/settings/

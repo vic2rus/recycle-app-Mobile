@@ -172,7 +172,7 @@ class TelevisionSuccessPage extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: AppColors.accent,
+                      color: AppColors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Center(

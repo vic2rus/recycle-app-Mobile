@@ -224,26 +224,6 @@ class _TelevisionPageState extends State<TelevisionPage> {
 
                     return Column(
                       children: [
-                        if (_isValidating)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            margin: const EdgeInsets.only(bottom: 16),
-                            decoration: BoxDecoration(
-                              color: AppColors.fillLightGray,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.borderLightGray),
-                            ),
-                            child: Row(
-                              children: const [
-                                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: Text('Validating smartcard number...'),
-                                ),
-                              ],
-                            ),
-                          ),
 
                         MyButton(
                           fullWidth: true,
@@ -303,7 +283,7 @@ class _TelevisionPageState extends State<TelevisionPage> {
           Consumer<DashboardProvider>(
             builder: (context, provider, child) {
               final pointsData = provider.dashboardData?.points;
-              final double points = (pointsData?.totalBalance ?? 0).toDouble();
+              final double points = (pointsData?.submissionBalance ?? 0).toDouble();
               final double referralBalance = (pointsData?.referralBalance ?? 0).toDouble();
               return Column(
                 children: [

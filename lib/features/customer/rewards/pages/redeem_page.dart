@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:recycler_app_mobile/core/components/app_top_bar.dart';
-import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:provider/provider.dart';
 import '../presentation/providers/billers_provider.dart';
@@ -68,46 +67,89 @@ class _RedeemPageState extends State<RedeemPage> {
   Widget _buildQuickActions(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _QuickActionItem(
-            label: 'Airtime',
-            iconPath: 'assets/images/redemption/airtime.png',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const AirtimePage(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 360;
+          final double iconSize = isCompact ? 22 : 28;
+          final EdgeInsets outerPadding = isCompact
+              ? const EdgeInsets.all(12)
+              : const EdgeInsets.all(16);
+          final EdgeInsets tilePadding = isCompact
+              ? const EdgeInsets.all(8)
+              : const EdgeInsets.all(12);
+          final double labelFontSize = isCompact ? 11 : 14;
+          final double spacing = isCompact ? 6 : 8;
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Expanded(
+                child: _QuickActionItem(
+                  label: 'Airtime',
+                  iconPath: 'assets/images/redemption/airtime.png',
+                  iconSize: iconSize,
+                  outerPadding: outerPadding,
+                  tilePadding: tilePadding,
+                  labelFontSize: labelFontSize,
+                  spacing: spacing,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AirtimePage(),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-          _QuickActionItem(
-            label: 'Data',
-            iconPath: 'assets/images/redemption/data.png',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MobileDataPage(),
+              ),
+              Expanded(
+                child: _QuickActionItem(
+                  label: 'Data',
+                  iconPath: 'assets/images/redemption/data.png',
+                  iconSize: iconSize,
+                  outerPadding: outerPadding,
+                  tilePadding: tilePadding,
+                  labelFontSize: labelFontSize,
+                  spacing: spacing,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const MobileDataPage(),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-          _QuickActionItem(
-            label: 'Electricity',
-            iconPath: 'assets/images/redemption/electricity.png',
-            onTap: () {
-              Navigator.pushNamed(context, AppRoutes.electricity);
-            },
-          ),
-          _QuickActionItem(
-            label: 'Television',
-            iconPath: 'assets/images/redemption/television.png',
-            onTap: () {
-              Navigator.pushNamed(context, AppRoutes.television);
-            },
-          ),
-        ],
+              ),
+              Expanded(
+                child: _QuickActionItem(
+                  label: 'Electricity',
+                  iconPath: 'assets/images/redemption/electricity.png',
+                  iconSize: iconSize,
+                  outerPadding: outerPadding,
+                  tilePadding: tilePadding,
+                  labelFontSize: labelFontSize,
+                  spacing: spacing,
+                  onTap: () {
+                    Navigator.pushNamed(context, AppRoutes.electricity);
+                  },
+                ),
+              ),
+              Expanded(
+                child: _QuickActionItem(
+                  label: 'Television',
+                  iconPath: 'assets/images/redemption/television.png',
+                  iconSize: iconSize,
+                  outerPadding: outerPadding,
+                  tilePadding: tilePadding,
+                  labelFontSize: labelFontSize,
+                  spacing: spacing,
+                  onTap: () {
+                    Navigator.pushNamed(context, AppRoutes.television);
+                  },
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -293,17 +335,6 @@ class _RedeemPageState extends State<RedeemPage> {
                 textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 20),
-            MyButton(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 32),
-              fontSize: 12,
-              buttonText: 'Redeem Now',
-              onTap: () {
-                debugPrint('Redeem Now tapped');
-              },
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.black,
-            ),
           ],
         ),
       ),
@@ -315,11 +346,21 @@ class _QuickActionItem extends StatelessWidget {
   final String iconPath;
   final String label;
   final VoidCallback? onTap;
+  final double? iconSize;
+  final EdgeInsets? outerPadding;
+  final EdgeInsets? tilePadding;
+  final double? labelFontSize;
+  final double? spacing;
 
   const _QuickActionItem({
     required this.iconPath,
     required this.label,
     this.onTap,
+    this.iconSize,
+    this.outerPadding,
+    this.tilePadding,
+    this.labelFontSize,
+    this.spacing,
   });
 
   @override
@@ -331,11 +372,11 @@ class _QuickActionItem extends StatelessWidget {
           },
       borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: outerPadding ?? const EdgeInsets.all(16.0),
         child: Column(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: tilePadding ?? const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.screenBody,
                 borderRadius: BorderRadius.circular(8),
@@ -343,20 +384,22 @@ class _QuickActionItem extends StatelessWidget {
               child: Center(
                 child: Image.asset(
                   iconPath,
-                  width: 28,
-                  height: 28,
+                  width: iconSize ?? 28,
+                  height: iconSize ?? 28,
                   fit: BoxFit.contain,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: spacing ?? 8),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 14,
+              style: TextStyle(
+                fontSize: labelFontSize ?? 14,
                 color: AppColors.blackText,
                 fontWeight: FontWeight.w500,
               ),
+              maxLines: 1,
+              softWrap: false,
             ),
           ],
         ),
