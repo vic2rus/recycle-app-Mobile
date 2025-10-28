@@ -195,6 +195,13 @@ class SubmissionDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _kvRow('Material', s.items.isNotEmpty ? s.items.first.material.name : '-'),
+            const SizedBox(height: 12),
+            _kvRow(
+              'Quantity', 
+              s.items.isNotEmpty 
+                ? '${NumberFormatter.formatWithCommas(s.items.first.quantity)} unit(s)'
+                : '-'
+            ),
           ],
         ),
       ),

@@ -320,7 +320,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
                           ? 'Loading...'
                           : _isBalanceVisible
                               ? NumberFormatter.formatCurrency(
-                                  points?.totalBalance ?? 0)
+                                  points?.submissionBalance ?? 0)
                               : '******',
                       style: const TextStyle(
                         fontSize: 24,
@@ -409,7 +409,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
                     _buildQuickActionItem(
                       iconAsset: 'assets/images/home/referral.svg',
                       label: 'Referral',
-                      onTap: () {},
+                      onTap: () => AppRoutes.navigateToReferrals(context),
                     ),
                   ],
                 ),

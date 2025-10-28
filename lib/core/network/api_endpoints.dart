@@ -23,6 +23,10 @@ class ApiEndpoints {
   // Customer dashboard endpoints
   static const String customerDashboard = '/v1/customer/dashboard';
   
+  // Customer referrals endpoints
+  static const String customerReferralsCode = '/v1/customer/referrals/code';
+  static const String customerReferrals = '/v1/customer/referrals';
+
   // Customer submissions endpoints
   static const String customerSubmissions = '/v1/customer/submissions';
   static const String customerSubmissionsPreview = '/v1/customer/submissions/preview';

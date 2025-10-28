@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/routes/page_transitions.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/login_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/sign_up_page.dart';
@@ -8,6 +9,7 @@ import 'package:recycler_app_mobile/features/auth/presentation/ui/reset_password
 import 'package:recycler_app_mobile/features/customer/home/pages/customer_home_page.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_home_page.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
+import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/pages/submission_entry_page.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/pages/submission_success_page.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/data/models/material_item.dart';
@@ -31,6 +33,8 @@ import 'package:recycler_app_mobile/features/customer/history/data/models/redemp
 import 'package:recycler_app_mobile/features/customer/profile/pages/profile_edit_page.dart';
 import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation/pages/bank_accounts_page.dart';
 import 'package:recycler_app_mobile/features/customer/profile/pages/change_password_page.dart';
+import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_page.dart';
+import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_list_page.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -58,18 +62,22 @@ class AppRoutes {
   static const String changePassword = '/change-password';
   static const String withdraw = '/withdraw';
   static const String withdrawSuccess = '/withdraw-success';
-  
+  static const String referrals = '/referrals';
+  static const String referralsList = '/referrals-list';
+
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
-    login: (context) => const LoginPage(),
-    signUp: (context) => const SignUpPage(),
-    forgotPassword: (context) => const ForgotPasswordPage(),
-    customerHome: (context) => const CustomerHomePage(),
-    agentHome: (context) => const AgentHomePage(),
-    mobileData: (context) => const MobileDataPage(),
-    electricity: (context) => const ElectricityPage(),
-    television: (context) => const TelevisionPage(),
-  };
+        login: (context) => const LoginPage(),
+        signUp: (context) => const SignUpPage(),
+        forgotPassword: (context) => const ForgotPasswordPage(),
+        customerHome: (context) => const CustomerHomePage(),
+        agentHome: (context) => const AgentHomePage(),
+        mobileData: (context) => const MobileDataPage(),
+        electricity: (context) => const ElectricityPage(),
+        television: (context) => const TelevisionPage(),
+        referrals: (context) => const ReferralPage(),
+        referralsList: (context) => const ReferralListPage(),
+      };
 
   /// Generate routes with custom page transitions and apply appropriate transition types based on navigation context.
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -80,26 +88,28 @@ class AppRoutes {
           const LoginPage(),
           settings: settings,
         );
-      
+
       case signUp:
         return PageTransitions.slideFromRight<dynamic>(
           const SignUpPage(),
           settings: settings,
         );
-      
+
       case forgotPassword:
         return PageTransitions.slideFromBottom<dynamic>(
           const ForgotPasswordPage(),
           settings: settings,
         );
-      
+
       case otpVerification:
         final args = settings.arguments as Map<String, dynamic>?;
         debugPrint('🔍 Route Handler - Raw arguments: $args');
         debugPrint('🔍 Route Handler - Email from args: ${args?['email']}');
-        debugPrint('🔍 Route Handler - UserType from args: ${args?['userType']}');
-        debugPrint('🔍 Route Handler - IsFromForgotPassword from args: ${args?['isFromForgotPassword']}');
-        
+        debugPrint(
+            '🔍 Route Handler - UserType from args: ${args?['userType']}');
+        debugPrint(
+            '🔍 Route Handler - IsFromForgotPassword from args: ${args?['isFromForgotPassword']}');
+
         return PageTransitions.slideFromRight<dynamic>(
           OtpVerificationPage(
             email: args?['email'] ?? '',
@@ -108,7 +118,7 @@ class AppRoutes {
           ),
           settings: settings,
         );
-      
+
       case customerHome:
         final args = settings.arguments as Map<String, dynamic>?;
         final int initialIndex = (args?['initialIndex'] as int?) ?? 0;
@@ -116,13 +126,13 @@ class AppRoutes {
           CustomerHomePage(initialIndex: initialIndex),
           settings: settings,
         );
-      
+
       case agentHome:
         return PageTransitions.slideFromRight<dynamic>(
           const AgentHomePage(),
           settings: settings,
         );
-      
+
       case resetPassword:
         final args = settings.arguments as Map<String, dynamic>?;
         return PageTransitions.slideFromRight<dynamic>(
@@ -131,13 +141,14 @@ class AppRoutes {
           ),
           settings: settings,
         );
-      
+
       case recycleEntry:
         final materialArg = settings.arguments;
         late final MaterialItem material;
         if (materialArg is MaterialItem) {
           material = materialArg;
-        } else if (materialArg is Map<String, dynamic> && materialArg['material'] is MaterialItem) {
+        } else if (materialArg is Map<String, dynamic> &&
+            materialArg['material'] is MaterialItem) {
           material = materialArg['material'] as MaterialItem;
         } else {
           // Fallback: show an error page or return null
@@ -148,7 +159,7 @@ class AppRoutes {
           SubmissionEntryPage(material: material),
           settings: settings,
         );
-      
+
       case recycleSuccess:
         final submissionArg = settings.arguments;
         if (submissionArg is RecentSubmissionModel) {
@@ -160,7 +171,7 @@ class AppRoutes {
           debugPrint('❗️Invalid arguments for $recycleSuccess: $submissionArg');
           return null;
         }
-      
+
       case submissionDetail:
         final submissionArg2 = settings.arguments;
         if (submissionArg2 is RecentSubmissionModel) {
@@ -169,10 +180,11 @@ class AppRoutes {
             settings: settings,
           );
         } else {
-          debugPrint('❗️Invalid arguments for $submissionDetail: $submissionArg2');
+          debugPrint(
+              '❗️Invalid arguments for $submissionDetail: $submissionArg2');
           return null;
         }
-      
+
       case AppRoutes.redemptionDetail:
         final redArg = settings.arguments;
         if (redArg is RedemptionTransaction) {
@@ -184,76 +196,103 @@ class AppRoutes {
           debugPrint('❗️Invalid arguments for $redemptionDetail: $redArg');
           return null;
         }
-      
+
       case AppRoutes.airtimeSuccess:
         final args = settings.arguments;
         if (args is AirtimePaymentSummary) {
-          return PageTransitions.slideFromRight(AirtimeSuccessPage(summary: args));
+          return PageTransitions.slideFromRight(
+              AirtimeSuccessPage(summary: args));
         }
         return PageTransitions.slideFromRight(
-          const Scaffold(body: Center(child: Text('Invalid arguments for airtime success'))),
+          const Scaffold(
+              body:
+                  Center(child: Text('Invalid arguments for airtime success'))),
         );
-      
+
       case AppRoutes.mobileData:
         return PageTransitions.slideFromRight<dynamic>(
           const MobileDataPage(),
           settings: settings,
         );
-      
+
       case AppRoutes.mobileDataSuccess:
         final args = settings.arguments;
         if (args is MobileDataPaymentSummary) {
-          return PageTransitions.slideFromRight(MobileDataSuccessPage(summary: args));
+          return PageTransitions.slideFromRight(
+              MobileDataSuccessPage(summary: args));
         }
         return PageTransitions.slideFromRight(
-          const Scaffold(body: Center(child: Text('Invalid arguments for mobile data success'))),
+          const Scaffold(
+              body: Center(
+                  child: Text('Invalid arguments for mobile data success'))),
         );
-      
+
       case AppRoutes.electricity:
         return PageTransitions.slideFromRight<dynamic>(
           const ElectricityPage(),
           settings: settings,
         );
-      
+
       case AppRoutes.electricitySuccess:
         final args = settings.arguments;
         if (args is ElectricityPaymentSummary) {
-          return PageTransitions.slideFromRight(ElectricitySuccessPage(summary: args));
+          return PageTransitions.slideFromRight(
+              ElectricitySuccessPage(summary: args));
         }
         return PageTransitions.slideFromRight(
-          const Scaffold(body: Center(child: Text('Invalid arguments for electricity success'))),
+          const Scaffold(
+              body: Center(
+                  child: Text('Invalid arguments for electricity success'))),
         );
-      
+
       case AppRoutes.television:
         return PageTransitions.slideFromRight<dynamic>(
           const TelevisionPage(),
           settings: settings,
         );
-      
+
       case AppRoutes.televisionSuccess:
         final args2 = settings.arguments;
         if (args2 is TelevisionPaymentSummary) {
-          return PageTransitions.slideFromRight(TelevisionSuccessPage(summary: args2));
+          return PageTransitions.slideFromRight(
+              TelevisionSuccessPage(summary: args2));
         }
         return PageTransitions.slideFromRight(
-          const Scaffold(body: Center(child: Text('Invalid arguments for television success'))),
+          const Scaffold(
+              body: Center(
+                  child: Text('Invalid arguments for television success'))),
+        );
+
+      case AppRoutes.referrals:
+        return PageTransitions.slideFromRight<dynamic>(
+          const ReferralPage(),
+          settings: settings,
+        );
+
+      case AppRoutes.referralsList:
+        return PageTransitions.slideFromRight<dynamic>(
+          const ReferralListPage(),
+          settings: settings,
         );
 
       case AppRoutes.withdrawSuccess:
         final args3 = settings.arguments;
         if (args3 is RedemptionTransaction) {
-          return PageTransitions.slideFromRight(WithdrawSuccessPage(summary: args3));
+          return PageTransitions.slideFromRight(
+              WithdrawSuccessPage(summary: args3));
         }
         return PageTransitions.slideFromRight(
-          const Scaffold(body: Center(child: Text('Invalid arguments for withdraw success'))),
+          const Scaffold(
+              body: Center(
+                  child: Text('Invalid arguments for withdraw success'))),
         );
-      
+
       case AppRoutes.profileEdit:
         return PageTransitions.slideFromRight<dynamic>(
           const ProfileEditPage(),
           settings: settings,
         );
-      
+
       case AppRoutes.bankAccounts:
         return PageTransitions.slideFromRight<dynamic>(
           const BankAccountsPage(),
@@ -265,33 +304,57 @@ class AppRoutes {
           const ChangePasswordPage(),
           settings: settings,
         );
-      
+
       case AppRoutes.withdraw:
         return PageTransitions.slideFromRight<dynamic>(
           const WithdrawPage(),
           settings: settings,
         );
-      
+
       default:
         return null;
     }
   }
-  
+
   /// Navigate to login page, replacing current route.
   static Future<void> navigateToLogin(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.isAuthenticated) {
+      final target = auth.currentUser?.userType == UserType.agent
+          ? agentHome
+          : customerHome;
+      return Navigator.pushNamedAndRemoveUntil(
+          context, target, (route) => false);
+    }
     return Navigator.pushNamedAndRemoveUntil(context, login, (route) => false);
   }
-  
+
   /// Navigate to sign-up page, replacing current route.
   static Future<void> navigateToSignUp(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.isAuthenticated) {
+      final target = auth.currentUser?.userType == UserType.agent
+          ? agentHome
+          : customerHome;
+      return Navigator.pushNamedAndRemoveUntil(
+          context, target, (route) => false);
+    }
     return Navigator.pushReplacementNamed(context, signUp);
   }
-  
+
   /// Navigate to forgot password page.
   static Future<void> navigateToForgotPassword(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.isAuthenticated) {
+      final target = auth.currentUser?.userType == UserType.agent
+          ? agentHome
+          : customerHome;
+      return Navigator.pushNamedAndRemoveUntil(
+          context, target, (route) => false);
+    }
     return Navigator.pushNamed(context, forgotPassword);
   }
-  
+
   /// Navigate to OTP verification page with required parameters.
   static Future<void> navigateToOtpVerification(
     BuildContext context, {
@@ -299,6 +362,14 @@ class AppRoutes {
     UserType userType = UserType.customer,
     bool isFromForgotPassword = false,
   }) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.isAuthenticated) {
+      final target = auth.currentUser?.userType == UserType.agent
+          ? agentHome
+          : customerHome;
+      return Navigator.pushNamedAndRemoveUntil(
+          context, target, (route) => false);
+    }
     return Navigator.pushNamed(
       context,
       otpVerification,
@@ -315,6 +386,14 @@ class AppRoutes {
     BuildContext context, {
     required String email,
   }) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.isAuthenticated) {
+      final target = auth.currentUser?.userType == UserType.agent
+          ? agentHome
+          : customerHome;
+      return Navigator.pushNamedAndRemoveUntil(
+          context, target, (route) => false);
+    }
     return Navigator.pushNamed(
       context,
       resetPassword,
@@ -326,21 +405,61 @@ class AppRoutes {
 
   /// Navigate to profile edit page.
   static Future<void> navigateToProfileEdit(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
     return Navigator.pushNamed(context, profileEdit);
   }
 
   /// Navigate to bank accounts page.
   static Future<void> navigateToBankAccounts(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
     return Navigator.pushNamed(context, bankAccounts);
   }
 
   /// Navigate to change password page.
   static Future<void> navigateToChangePassword(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
     return Navigator.pushNamed(context, changePassword);
   }
 
   /// Navigate to withdraw page.
   static Future<void> navigateToWithdraw(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
     return Navigator.pushNamed(context, withdraw);
+  }
+
+  /// Navigate to referrals page.
+  static Future<void> navigateToReferrals(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
+    return Navigator.pushNamed(context, referrals);
+  }
+
+  /// Navigate to referrals list page.
+  static Future<void> navigateToReferralsList(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
+    return Navigator.pushNamed(context, referralsList);
   }
 }

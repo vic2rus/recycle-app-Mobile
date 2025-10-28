@@ -243,32 +243,45 @@ class _HistoryPageState extends State<HistoryPage> {
               onRefresh: _onRefresh,
               child: _isInitialLoading && _submissions.isEmpty
                   ? const Center(child: CircularProgressIndicator())
-                  : ListView.separated(
-                      controller: _scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 12.0),
-                      itemBuilder: (context, index) {
-                        if (index >= _submissions.length) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16.0),
-                            child: _isLoadingMore
-                                ? const Center(
-                                    child: CircularProgressIndicator())
-                                : const SizedBox.shrink(),
-                          );
-                        }
-                        return GestureDetector(
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.submissionDetail,
-                            arguments: _submissions[index],
-                          ),
-                          child: _buildSubmissionItem(_submissions[index]),
-                        );
-                      },
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemCount: _submissions.length + 1, // extra for loader
-                    ),
+                  : _submissions.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(vertical: 12.0),
+                          children: [
+                            _buildEmptyState(
+                              subtitleText: 'Your recent submission shows here',
+                              titleText:
+                                  'You do not have any submission activities yet',
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(vertical: 12.0),
+                          itemBuilder: (context, index) {
+                            if (index >= _submissions.length) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16.0),
+                                child: _isLoadingMore
+                                    ? const Center(
+                                        child: CircularProgressIndicator())
+                                    : const SizedBox.shrink(),
+                              );
+                            }
+                            return GestureDetector(
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.submissionDetail,
+                                arguments: _submissions[index],
+                              ),
+                              child: _buildSubmissionItem(_submissions[index]),
+                            );
+                          },
+                          separatorBuilder: (_, __) => const SizedBox(height: 12),
+                          itemCount: _submissions.length + 1, // extra for loader
+                        ),
             ),
           ),
         ],
@@ -309,30 +322,92 @@ class _HistoryPageState extends State<HistoryPage> {
                   onRefresh: provider.refresh,
                   child: isLoading
                       ? const Center(child: CircularProgressIndicator())
-                      : ListView.separated(
-                          controller: _redemptionsController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(vertical: 12.0),
-                          itemBuilder: (context, index) {
-                            if (index >= provider.transactions.length) {
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                child: provider.isLoading && provider.hasMore
-                                    ? const Center(child: CircularProgressIndicator())
-                                    : const SizedBox.shrink(),
-                              );
-                            }
-                            final tx = provider.transactions[index];
-                            return _buildRedemptionItem(tx);
-                          },
-                          separatorBuilder: (_, __) => const SizedBox(height: 12),
-                          itemCount: provider.transactions.length + 1,
-                        ),
+                      : provider.transactions.isEmpty
+                          ? ListView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12.0),
+                              children: [
+                                _buildEmptyState(
+                                  subtitleText:
+                                      'Your recent transaction shows here',
+                                  titleText:
+                                      'You do not have any transaction activities yet',
+                                ),
+                              ],
+                            )
+                          : ListView.separated(
+                              controller: _redemptionsController,
+                              physics:
+                                  const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 12.0),
+                              itemBuilder: (context, index) {
+                                if (index >= provider.transactions.length) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 16.0),
+                                    child: provider.isLoading && provider.hasMore
+                                        ? const Center(
+                                            child: CircularProgressIndicator())
+                                        : const SizedBox.shrink(),
+                                  );
+                                }
+                                final tx = provider.transactions[index];
+                                return _buildRedemptionItem(tx);
+                              },
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 12),
+                              itemCount: provider.transactions.length + 1,
+                            ),
                 ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// Shared empty state widget used by both submissions and redemptions tabs
+  Widget _buildEmptyState({
+    required String subtitleText,
+    required String titleText,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 32.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            'assets/images/submissions/empty_Illustrations.svg',
+            height: 120,
+            width: 120,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            subtitleText,
+            style: TextStyle(
+              fontSize: 11,
+              color: AppColors.greyText,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Text(
+              titleText,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.black,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     );
   }

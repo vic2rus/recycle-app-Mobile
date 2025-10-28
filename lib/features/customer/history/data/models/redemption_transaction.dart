@@ -47,20 +47,45 @@ class RedemptionTransaction {
         }
         return null;
       }
+
       code = pick(json, const [
-        'phone', 'phone_number', 'msisdn',
-        'meter', 'meter_number', 'account_number', 'service_account',
-        'iuc', 'iuc_number', 'smartcard', 'smartcard_number', 'decoder',
+        'phone',
+        'phone_number',
+        'msisdn',
+        'meter',
+        'meter_number',
+        'account_number',
+        'service_account',
+        'iuc',
+        'iuc_number',
+        'smartcard',
+        'smartcard_number',
+        'decoder',
         'beneficiary'
       ]);
       if (code == null) {
-        for (final nk in const ['details', 'metadata', 'meta', 'extra', 'data']) {
+        for (final nk in const [
+          'details',
+          'metadata',
+          'meta',
+          'extra',
+          'data'
+        ]) {
           final node = json[nk];
           if (node is Map<String, dynamic>) {
             code = pick(node, const [
-              'phone', 'phone_number', 'msisdn',
-              'meter', 'meter_number', 'account_number', 'service_account',
-              'iuc', 'iuc_number', 'smartcard', 'smartcard_number', 'decoder',
+              'phone',
+              'phone_number',
+              'msisdn',
+              'meter',
+              'meter_number',
+              'account_number',
+              'service_account',
+              'iuc',
+              'iuc_number',
+              'smartcard',
+              'smartcard_number',
+              'decoder',
               'beneficiary'
             ]);
             if (code != null) break;
@@ -71,7 +96,8 @@ class RedemptionTransaction {
 
     final String? status = json['status']?.toString();
     final String? type = json['type']?.toString();
-    final String? accountName = (json['account_name'] ?? json['full_name'])?.toString();
+    final String? accountName =
+        (json['account_name'] ?? json['full_name'])?.toString();
     final String? bankName = json['bank_name']?.toString();
 
     return RedemptionTransaction(
@@ -99,23 +125,43 @@ class RedemptionTransaction {
     if (n.contains('mtn')) return 'assets/images/redemption/mtn.png';
     if (n.contains('airtel')) return 'assets/images/redemption/airtel.png';
     if (n.contains('glo')) return 'assets/images/redemption/glo.png';
-    if (n.contains('9mobile') || n.contains('9 mobile') || n.contains('etisalat') || n.contains('nine mobile')) {
+    if (n.contains('9mobile') ||
+        n.contains('9 mobile') ||
+        n.contains('etisalat') ||
+        n.contains('nine mobile')) {
       return 'assets/images/redemption/9_mobile.png';
     }
 
     // Cable TV
-    if (n.contains('dstv') || n.contains('gotv') || n.contains('cable') || n.contains('television')) {
+    if (n.contains('dstv') ||
+        n.contains('gotv') ||
+        n.contains('cable') ||
+        n.contains('television')) {
       return 'assets/images/redemption/television.png';
     }
 
     // Electricity (common DISCO aliases)
-    const discos = ['electricity', 'ekedc', 'ikedc', 'ibedc', 'aedc', 'bedc', 'jedc', 'eedc', 'port harcourt', 'phcn', 'disco'];
+    const discos = [
+      'electricity',
+      'ekedc',
+      'ikedc',
+      'ibedc',
+      'aedc',
+      'bedc',
+      'jedc',
+      'eedc',
+      'port harcourt',
+      'phcn',
+      'disco'
+    ];
     if (discos.any((d) => n.contains(d))) {
       return 'assets/images/redemption/electricity.png';
     }
 
     // Bank withdrawal / transfer hints
-    if (n.contains('withdraw') || n.contains('transfer') || n.contains('bank')) {
+    if (n.contains('withdraw') ||
+        n.contains('transfer') ||
+        n.contains('bank')) {
       return 'assets/images/home/withdraw.svg';
     }
 
@@ -130,8 +176,18 @@ class RedemptionTransaction {
   /// Basic date format: Sep 19, 2024 (no intl dependency)
   static String formatLongDate(DateTime dt) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ];
     final m = months[dt.month - 1];
     return '$m ${dt.day}, ${dt.year}';
@@ -140,10 +196,18 @@ class RedemptionTransaction {
   /// Map API `type` to purchase title shown in the ticket header.
   static String purchaseTitleForType(String? type) {
     final t = type?.toLowerCase() ?? '';
-    if (t.contains('airtime')) return 'Airtime Purchase';
-    if (t.contains('data')) return 'Data Purchase';
-    if (t.contains('electric') || t.contains('power')) return 'Electricity Purchase';
-    if (t.contains('television') || t.contains('cable') || t.contains('tv')) return 'Television Purchase';
+    if (t.contains('airtime')) {
+      return 'Airtime Purchase';
+    }
+    if (t.contains('data')) {
+      return 'Data Purchase';
+    }
+    if (t.contains('electric') || t.contains('power')) {
+      return 'Electricity Purchase';
+    }
+    if (t.contains('television') || t.contains('cable') || t.contains('tv')) {
+      return 'Television Purchase';
+    }
     return 'Redemption Details';
   }
 
@@ -152,25 +216,46 @@ class RedemptionTransaction {
     final t = type?.toLowerCase() ?? '';
     if (t.contains('airtime') || t.contains('data')) return 'Phone Number';
     if (t.contains('electric') || t.contains('power')) return 'Meter Number';
-    if (t.contains('television') || t.contains('cable') || t.contains('tv')) return 'IUC Number';
+    if (t.contains('television') || t.contains('cable') || t.contains('tv')) {
+      return 'IUC Number';
+    }
     return null;
   }
 
   static String? inferCodeLabelFromItem(String name) {
     final n = name.toLowerCase();
     // Television
-    if (n.contains('dstv') || n.contains('gotv') || n.contains('cable') || n.contains('television')) {
+    if (n.contains('dstv') ||
+        n.contains('gotv') ||
+        n.contains('cable') ||
+        n.contains('television')) {
       return 'IUC Number';
     }
     // Electricity
     const discos = [
-      'electricity', 'ekedc', 'ikedc', 'ibedc', 'aedc', 'bedc', 'jedc', 'eedc', 'port harcourt', 'phcn', 'disco'
+      'electricity',
+      'ekedc',
+      'ikedc',
+      'ibedc',
+      'aedc',
+      'bedc',
+      'jedc',
+      'eedc',
+      'port harcourt',
+      'phcn',
+      'disco'
     ];
     if (discos.any((d) => n.contains(d))) {
       return 'Meter Number';
     }
     // Airtime/Data (telcos)
-    if (n.contains('airtime') || n.contains('data') || n.contains('mtn') || n.contains('glo') || n.contains('airtel') || n.contains('9mobile') || n.contains('etisalat')) {
+    if (n.contains('airtime') ||
+        n.contains('data') ||
+        n.contains('mtn') ||
+        n.contains('glo') ||
+        n.contains('airtel') ||
+        n.contains('9mobile') ||
+        n.contains('etisalat')) {
       return 'Phone Number';
     }
     return null; // For other categories, omit extra field

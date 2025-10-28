@@ -22,7 +22,7 @@ class TransactionsPage {
 }
 
 abstract class TransactionsRemoteDataSource {
-  Future<TransactionsPage> getTransactions({int perPage = 15, int page = 1});
+  Future<TransactionsPage> getTransactions({int perPage = 15, int page = 1, String? bucket});
   Future<RedemptionTransaction> initiateTransfer({
     required int points,
     required int accountId,
@@ -41,13 +41,15 @@ class TransactionsRemoteDataSourceImpl implements TransactionsRemoteDataSource {
   const TransactionsRemoteDataSourceImpl(this._apiClient);
 
   @override
-  Future<TransactionsPage> getTransactions({int perPage = 15, int page = 1}) async {
+  Future<TransactionsPage> getTransactions({int perPage = 15, int page = 1, String? bucket}) async {
+    final queryParameters = {
+      'per_page': perPage,
+      'page': page,
+      if (bucket != null) 'bucket': bucket,
+    };
     final res = await _apiClient.get(
       ApiEndpoints.customerTransactions,
-      queryParameters: {
-        'per_page': perPage,
-        'page': page,
-      },
+      queryParameters: queryParameters,
     );
 
     // Accept both shapes:
@@ -139,18 +141,24 @@ class TransactionsRemoteDataSourceImpl implements TransactionsRemoteDataSource {
       dataNode = dataNode['data'];
     }
 
-    final transferNode = (dataNode is Map) ? (dataNode['transfer'] as Map<String, dynamic>?) : null;
-    final transferData = transferNode != null ? (transferNode['data'] as Map<String, dynamic>?) : null;
+    final transferNode = (dataNode is Map)
+        ? (dataNode['transfer'] as Map<String, dynamic>?)
+        : null;
+    final transferData = transferNode != null
+        ? (transferNode['data'] as Map<String, dynamic>?)
+        : null;
 
     final num amount = _parseAmount((transferData?['amount'] ?? 0));
-    final String bankName = (transferData?['bank_name']?.toString() ?? 'Bank').trim();
+    final String bankName =
+        (transferData?['bank_name']?.toString() ?? 'Bank').trim();
     final String? accountNumber = transferData?['account_number']?.toString();
     final String? accountName = transferData?['full_name']?.toString();
     final String rawDate = transferData?['created_at']?.toString() ??
         ((dataNode is Map) ? (dataNode['created_at']?.toString()) : null) ??
         '';
     final DateTime date = DateTime.tryParse(rawDate) ?? DateTime.now();
-    final String? status = transferData?['status']?.toString() ?? transferNode?['status']?.toString();
+    final String? status = transferData?['status']?.toString() ??
+        transferNode?['status']?.toString();
 
     return RedemptionTransaction(
       itemName: 'Bank Transfer',

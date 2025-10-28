@@ -55,7 +55,12 @@ class TransactionsProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final nextPage = _currentPage + 1;
-      final page = await remote.getTransactions(perPage: _perPage, page: nextPage);
+      // Filter to submissions bucket for Point History redemptions
+      final page = await remote.getTransactions(
+        perPage: _perPage,
+        page: nextPage,
+        bucket: 'submission',
+      );
       _transactions.addAll(page.items);
       _currentPage = page.currentPage;
       _hasMore = page.hasMore;
@@ -113,5 +118,17 @@ class TransactionsProvider extends ChangeNotifier {
       _isTransferring = false;
       notifyListeners();
     }
+  }
+
+  /// Reset provider state when user logs out or switches accounts.
+  void reset() {
+    _transactions.clear();
+    _isLoading = false;
+    _isRefreshing = false;
+    _hasMore = true;
+    _currentPage = 0;
+    _errorMessage = null;
+    _isTransferring = false;
+    notifyListeners();
   }
 }

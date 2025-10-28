@@ -26,6 +26,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _referralCodeController = TextEditingController();
   bool _obscurePassword = true;
 
   String? _firstNameError;
@@ -43,6 +44,7 @@ class _SignUpPageState extends State<SignUpPage> {
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _referralCodeController.dispose();
     super.dispose();
   }
 
@@ -178,6 +180,7 @@ class _SignUpPageState extends State<SignUpPage> {
         phone: _phoneController.text.trim(),
         password: _passwordController.text.trim(),
         passwordConfirmation: _passwordController.text.trim(),
+        referralCode: _referralCodeController.text.trim().isEmpty ? null : _referralCodeController.text.trim(),
       );
 
       if (mounted) {
@@ -362,6 +365,14 @@ class _SignUpPageState extends State<SignUpPage> {
                   });
                 },
                 onChanged: (value) => _onFieldChanged('password', value),
+              ),
+              const SizedBox(height: 12),
+
+              // Referral Code field (optional)
+              MyTextField(
+                controller: _referralCodeController,
+                hintText: 'Referral Code (optional)',
+                keyboardType: TextInputType.text,
               ),
               const SizedBox(height: 16),
 

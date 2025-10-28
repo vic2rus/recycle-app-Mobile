@@ -72,7 +72,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
     final hasAccount = _selectedAccount != null;
     final double rate = (billersProv.nairaPerPoint ?? 0).toDouble();
     final points = _computePoints(nairaPerPoint: rate);
-    final available = dashProv.dashboardData?.points.totalBalance ?? 0;
+    final available = dashProv.dashboardData?.points.submissionBalance ?? 0;
     final minReq = billersProv.minRedeemBalance ?? 0;
     final meetsMin = minReq <= 0 || points >= minReq;
     return hasAccount && points > 0 && points <= available && meetsMin;
@@ -83,7 +83,8 @@ class _WithdrawPageState extends State<WithdrawPage> {
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
-        child: Consumer3<BankAccountsProvider, BillersProvider, DashboardProvider>(
+        child:
+            Consumer3<BankAccountsProvider, BillersProvider, DashboardProvider>(
           builder: (context, bankProv, billersProv, dashProv, _) {
             final double rate = (billersProv.nairaPerPoint ?? 0).toDouble();
             final points = rate > 0 ? _computePoints(nairaPerPoint: rate) : 0;
@@ -94,44 +95,51 @@ class _WithdrawPageState extends State<WithdrawPage> {
                 const AppTopBar(title: 'Withdraw', showBack: true),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 24, vertical: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildWalletCard(dashProv),
                         const SizedBox(height: 24),
-
-                        const Text('Bank Account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        const Text('Bank Account',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 8),
                         AppDropdownNoSearch<BankAccount>(
                           value: _selectedAccount,
-                          items: bankProv.accounts
-                              .map((acc) {
-                                final masked = (acc.accountMasked != null && acc.accountMasked!.isNotEmpty)
-                                    ? acc.accountMasked!
-                                    : (() {
-                                        final n = acc.accountNumber;
-                                        final tail = n.length >= 4 ? n.substring(n.length - 4) : n;
-                                        return '****$tail';
-                                      })();
-                                final label = '${acc.bankName} • $masked';
-                                return DropdownMenuItem<BankAccount>(
-                                  value: acc,
-                                  child: Text(label),
-                                );
-                              })
-                              .toList(),
-                          onChanged: (acc) => setState(() => _selectedAccount = acc),
+                          items: bankProv.accounts.map((acc) {
+                            final masked = (acc.accountMasked != null &&
+                                    acc.accountMasked!.isNotEmpty)
+                                ? acc.accountMasked!
+                                : (() {
+                                    final n = acc.accountNumber;
+                                    final tail = n.length >= 4
+                                        ? n.substring(n.length - 4)
+                                        : n;
+                                    return '****$tail';
+                                  })();
+                            final label = '${acc.bankName} • $masked';
+                            return DropdownMenuItem<BankAccount>(
+                              value: acc,
+                              child: Text(label),
+                            );
+                          }).toList(),
+                          onChanged: (acc) =>
+                              setState(() => _selectedAccount = acc),
                           hint: const Text('Select bank account'),
                           isLoading: bankProv.isAccountsLoading,
                         ),
                         const SizedBox(height: 12),
-                        if (bankProv.accounts.isEmpty && !bankProv.isAccountsLoading)
+                        if (bankProv.accounts.isEmpty &&
+                            !bankProv.isAccountsLoading)
                           InkWell(
-                            onTap: () => AppRoutes.navigateToBankAccounts(context),
+                            onTap: () =>
+                                AppRoutes.navigateToBankAccounts(context),
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
                               decoration: BoxDecoration(
                                 color: AppColors.achievementBgColor,
                                 borderRadius: BorderRadius.circular(8),
@@ -139,19 +147,21 @@ class _WithdrawPageState extends State<WithdrawPage> {
                               ),
                               child: const Row(
                                 children: [
-                                  Icon(Icons.info_outline, size: 18, color: AppColors.accent),
+                                  Icon(Icons.info_outline,
+                                      size: 18, color: AppColors.accent),
                                   SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       'No saved bank accounts found. Tap to add an account.',
-                                      style: TextStyle(fontSize: 12, color: AppColors.black87),
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.black87),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-
                         const SizedBox(height: 20),
                         const Text(
                           'Amount',
@@ -164,7 +174,8 @@ class _WithdrawPageState extends State<WithdrawPage> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _amountController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
                           inputFormatters: [
                             CurrencyInputFormatter(),
                           ],
@@ -176,21 +187,26 @@ class _WithdrawPageState extends State<WithdrawPage> {
                           ),
                           decoration: InputDecoration(
                             hintText: '₦0.00',
-                            hintStyle: const TextStyle(color: AppColors.inputHintText, fontSize: 16),
+                            hintStyle: const TextStyle(
+                                color: AppColors.inputHintText, fontSize: 16),
                             filled: true,
                             fillColor: AppColors.screenBody,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 18.0),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16.0, vertical: 18.0),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12.0),
-                              borderSide: const BorderSide(color: AppColors.borderLightGray),
+                              borderSide: const BorderSide(
+                                  color: AppColors.borderLightGray),
                             ),
                             disabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12.0),
-                              borderSide: const BorderSide(color: AppColors.borderLightGray),
+                              borderSide: const BorderSide(
+                                  color: AppColors.borderLightGray),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12.0),
-                              borderSide: const BorderSide(color: AppColors.brandGreen),
+                              borderSide:
+                                  const BorderSide(color: AppColors.brandGreen),
                             ),
                           ),
                           onChanged: (_) => setState(() {}),
@@ -199,68 +215,32 @@ class _WithdrawPageState extends State<WithdrawPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Points', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                            const Text('Points',
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w600)),
                             Text(
                               NumberFormatter.formatWithCommas(points),
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.brandGreen),
+                              style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.brandGreen),
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 24),
                         MyButton(
                           buttonText: 'Continue',
                           fullWidth: true,
-                          isDisabled: !_isFormValid(bankProv, billersProv, dashProv) || _isSubmitting,
+                          isDisabled:
+                              !_isFormValid(bankProv, billersProv, dashProv) ||
+                                  _isSubmitting,
                           isLoading: _isSubmitting,
                           onTap: () async {
-                            if (!_isFormValid(bankProv, billersProv, dashProv)) {
-                              final double rateVal = (billersProv.nairaPerPoint ?? 0).toDouble();
-                              if (rateVal <= 0) {
-                                ToastService.showError(context, 'Conversion rate unavailable. Please try again later.');
-                                return;
-                              }
-                              if (_selectedAccount == null) {
-                                ToastService.showError(context, 'Please select a bank account.');
-                                return;
-                              }
-                              final pts = _computePoints(nairaPerPoint: rateVal);
-                              if (pts <= 0) {
-                                ToastService.showError(context, 'Enter a valid amount to convert to points.');
-                                return;
-                              }
-                              final availablePts = dashProv.dashboardData?.points.totalBalance ?? 0;
-                              if (pts > availablePts) {
-                                ToastService.showError(context, 'Insufficient points for this withdrawal.');
-                                return;
-                              }
-                              final minReq = billersProv.minRedeemBalance ?? 0;
-                              if (minReq > 0 && pts < minReq) {
-                                ToastService.showError(
-                                  context,
-                                  'Minimum redeemable points is ${NumberFormatter.formatWithCommas(minReq)}.',
-                                );
-                                return;
-                              }
-                            }
-                            final double rateVal = (billersProv.nairaPerPoint ?? 0).toDouble();
-                            final pts = _computePoints(nairaPerPoint: rateVal);
-                            final acc = _selectedAccount!;
-                            final auth = context.read<AuthProvider>();
-                            final user = auth.currentUser;
-                            final beneficiaryName = acc.accountName.isNotEmpty
-                                ? acc.accountName
-                                : ('${(user?.firstName ?? '').trim()} ${(user?.lastName ?? '').trim()}').trim();
-                            final idempotencyKey = 'cust-${user?.id ?? 'na'}-ts-${DateTime.now().millisecondsSinceEpoch}';
-                            final narration = 'Withdrawal to ${acc.bankName} ${acc.accountNumber}';
-                            await _promptForPasswordAndTransfer(
-                              context: context,
-                              points: pts,
-                              account: acc,
-                              narration: narration,
-                              idempotencyKey: idempotencyKey,
-                              debitCurrency: 'NGN',
-                              beneficiaryName: beneficiaryName,
+                            await _handleContinueTap(
+                              context,
+                              bankProv,
+                              billersProv,
+                              dashProv,
                             );
                           },
                         ),
@@ -268,9 +248,9 @@ class _WithdrawPageState extends State<WithdrawPage> {
                         if (rate <= 0)
                           const Text(
                             'Note: Points conversion rate is currently unavailable.',
-                            style: TextStyle(fontSize: 12, color: AppColors.greyText),
+                            style: TextStyle(
+                                fontSize: 12, color: AppColors.greyText),
                           ),
-                       
                       ],
                     ),
                   ),
@@ -280,6 +260,62 @@ class _WithdrawPageState extends State<WithdrawPage> {
           },
         ),
       ),
+    );
+  }
+
+  Future<void> _handleContinueTap(
+    BuildContext context,
+    BankAccountsProvider bankProv,
+    BillersProvider billersProv,
+    DashboardProvider dashProv,
+  ) async {
+    if (!_isFormValid(bankProv, billersProv, dashProv)) {
+      final double rateVal = (billersProv.nairaPerPoint ?? 0).toDouble();
+      if (rateVal <= 0) {
+        ToastService.showError(context, 'Conversion rate unavailable. Please try again later.');
+        return;
+      }
+      if (_selectedAccount == null) {
+        ToastService.showError(context, 'Please select a bank account.');
+        return;
+      }
+      final pts = _computePoints(nairaPerPoint: rateVal);
+      if (pts <= 0) {
+        ToastService.showError(context, 'Enter a valid amount to convert to points.');
+        return;
+      }
+      final availablePts = dashProv.dashboardData?.points.submissionBalance ?? 0;
+      if (pts > availablePts) {
+        ToastService.showError(context, 'Insufficient points for this withdrawal.');
+        return;
+      }
+      final minReq = billersProv.minRedeemBalance ?? 0;
+      if (minReq > 0 && pts < minReq) {
+        ToastService.showError(
+          context,
+          'Minimum redeemable points is ${NumberFormatter.formatWithCommas(minReq)}.',
+        );
+        return;
+      }
+    }
+    final double rateVal = (billersProv.nairaPerPoint ?? 0).toDouble();
+    final pts = _computePoints(nairaPerPoint: rateVal);
+    final acc = _selectedAccount!;
+    final auth = context.read<AuthProvider>();
+    final user = auth.currentUser;
+    final beneficiaryName = acc.accountName.isNotEmpty
+        ? acc.accountName
+        : ('${(user?.firstName ?? '').trim()} ${(user?.lastName ?? '').trim()}').trim();
+    final idempotencyKey = 'cust-${user?.id ?? 'na'}-ts-${DateTime.now().millisecondsSinceEpoch}';
+    final narration = 'Withdrawal to ${acc.bankName} ${acc.accountNumber}';
+    await _promptForPasswordAndTransfer(
+      context: context,
+      points: pts,
+      account: acc,
+      narration: narration,
+      idempotencyKey: idempotencyKey,
+      debitCurrency: 'NGN',
+      beneficiaryName: beneficiaryName,
     );
   }
 
@@ -320,75 +356,90 @@ class _WithdrawPageState extends State<WithdrawPage> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                        Text(
-                          'Enter Password',
-                          style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
+                          Text(
+                            'Enter Password',
+                            style:
+                                Theme.of(ctx).textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Please enter your account password to complete this process',
+                            style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.grey600,
+                                ),
+                          ),
+                          const SizedBox(height: 24),
+                          TextField(
+                            obscureText: obscure,
+                            onChanged: (v) => setSheetState(() => password = v),
+                            decoration: InputDecoration(
+                              hintText: 'Enter password',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                icon: Icon(obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility),
+                                onPressed: () =>
+                                    setSheetState(() => obscure = !obscure),
                               ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Please enter your account password to complete this process',
-                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                                color: AppColors.grey600,
+                              filled: true,
+                              fillColor: AppColors.screenBody,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16.0, vertical: 14.0),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12.0),
+                                borderSide: const BorderSide(
+                                    color: AppColors.borderLightGray),
                               ),
-                        ),
-                        const SizedBox(height: 24),
-                        TextField(
-                          obscureText: obscure,
-                          onChanged: (v) => setSheetState(() => password = v),
-                          decoration: InputDecoration(
-                            hintText: 'Enter password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
-                              onPressed: () => setSheetState(() => obscure = !obscure),
-                            ),
-                            filled: true,
-                            fillColor: AppColors.screenBody,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12.0),
-                              borderSide: const BorderSide(color: AppColors.borderLightGray),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12.0),
-                              borderSide: const BorderSide(color: AppColors.brandGreen),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12.0),
+                                borderSide: const BorderSide(
+                                    color: AppColors.brandGreen),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        MyButton(
-                          buttonText: txProv.isTransferring ? 'Processing...' : 'Continue',
-                          fullWidth: true,
-                          isDisabled: txProv.isTransferring,
-                          isLoading: txProv.isTransferring,
-                          onTap: () async {
-                            final pwd = password.trim();
-                            if (pwd.isEmpty) {
-                              ToastService.showError(ctx2, 'Password is required.');
-                              return;
-                            }
-                            final result = await ctx2.read<TransactionsProvider>().initiateTransfer(
-                                  points: points,
-                                  accountId: account.id ?? 0,
-                                  narration: narration,
-                                  idempotencyKey: idempotencyKey,
-                                  debitCurrency: debitCurrency,
-                                  beneficiaryName: beneficiaryName,
-                                  password: pwd,
-                                  meta: const {'source': 'mobile'},
-                                );
-                            if (!ctx2.mounted) return;
-                            if (result != null) {
-                              Navigator.of(ctx2).pop(result);
-                            } else {
-                              final err = ctx2.read<TransactionsProvider>().errorMessage ??
-                                  'Failed to initiate transfer. Please try again.';
-                              ToastService.showError(ctx2, err);
-                            }
-                          },
-                        ),
+                          const SizedBox(height: 50),
+                          MyButton(
+                            buttonText: txProv.isTransferring
+                                ? 'Processing...'
+                                : 'Continue',
+                            fullWidth: true,
+                            isDisabled: txProv.isTransferring,
+                            isLoading: txProv.isTransferring,
+                            onTap: () async {
+                              final pwd = password.trim();
+                              if (pwd.isEmpty) {
+                                ToastService.showError(
+                                    ctx2, 'Password is required.');
+                                return;
+                              }
+                              final result = await ctx2
+                                  .read<TransactionsProvider>()
+                                  .initiateTransfer(
+                                points: points,
+                                accountId: account.id ?? 0,
+                                narration: narration,
+                                idempotencyKey: idempotencyKey,
+                                debitCurrency: debitCurrency,
+                                beneficiaryName: beneficiaryName,
+                                password: pwd,
+                                meta: const {'source': 'mobile'},
+                              );
+                              if (!ctx2.mounted) return;
+                              if (result != null) {
+                                Navigator.of(ctx2).pop(result);
+                              } else {
+                                final err = ctx2
+                                        .read<TransactionsProvider>()
+                                        .errorMessage ??
+                                    'Failed to initiate transfer. Please try again.';
+                                ToastService.showError(ctx2, err);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 40),
                         ],
                       ),
                     ),
@@ -406,12 +457,13 @@ class _WithdrawPageState extends State<WithdrawPage> {
       final dashProv = context.read<DashboardProvider>();
       ToastService.showSuccess(context, 'Transfer initiated successfully.');
       dashProv.fetchDashboardData();
-      Navigator.pushReplacementNamed(context, AppRoutes.withdrawSuccess, arguments: transferResult);
+      Navigator.pushReplacementNamed(context, AppRoutes.withdrawSuccess,
+          arguments: transferResult);
     }
   }
 
   Widget _buildWalletCard(DashboardProvider dashboardProvider) {
-    final points = dashboardProvider.dashboardData?.points.totalBalance ?? 0;
+    final points = dashboardProvider.dashboardData?.points.submissionBalance ?? 0;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
       decoration: BoxDecoration(

@@ -115,15 +115,11 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
           // Navigate to reset password page
           AppRoutes.navigateToResetPassword(context, email: widget.email);
         } else {
-          // Complete registration and navigate to appropriate home
-          switch (widget.userType) {
-            case UserType.customer:
-              Navigator.pushReplacementNamed(context, '/customer-home');
-              break;
-            case UserType.agent:
-              Navigator.pushReplacementNamed(context, '/agent-home');
-              break;
-          }
+          // Complete registration and navigate to appropriate home, clearing auth stack
+          final targetRoute = widget.userType == UserType.customer
+              ? AppRoutes.customerHome
+              : AppRoutes.agentHome;
+          Navigator.pushNamedAndRemoveUntil(context, targetRoute, (route) => false);
         }
       } else {
         final errorMessage = authProvider.errorMessage ?? 'Invalid OTP code. Please try again.';

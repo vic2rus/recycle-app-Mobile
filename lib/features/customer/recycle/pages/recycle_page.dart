@@ -51,7 +51,7 @@ class _RecyclePageState extends State<RecyclePage> {
           Column(
             children: [
               // Top App Bar
-              const AppTopBar(title: 'Recycle', showBack: true),
+              const AppTopBar(title: 'Recycle', showBack: false),
               // Section title
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24),

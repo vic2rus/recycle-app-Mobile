@@ -188,6 +188,21 @@ class RedemptionDetailPage extends StatelessWidget {
             _kvRow('Points', pointsText, valueColor: Colors.red, boldValue: true),
             const SizedBox(height: 12),
             _kvRow('Date', dateText),
+            
+            // Bank transfer specific details
+            if (_isBankTransfer()) ...[
+              const SizedBox(height: 12),
+              _kvRow('Bank Name', _getBankName()),
+              if (_hasAccountNumber()) ...[
+                const SizedBox(height: 12),
+                _kvRow('Account Number', tx.code!),
+              ],
+              if (_hasAccountName()) ...[
+                const SizedBox(height: 12),
+                _kvRow('Account Name', tx.accountName!),
+              ],
+            ],
+            
             const SizedBox(height: 12),
             _kvRow('Status', StringFormatter.titleCase(tx.status ?? 'Unknown'), valueColor: _statusColor(tx.status)),
           ],
@@ -218,5 +233,30 @@ class RedemptionDetailPage extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  // Helper methods for bank transfer detection and data extraction
+  bool _isBankTransfer() {
+    return tx.type?.toLowerCase() == 'transfer' || 
+           tx.itemName.toLowerCase().contains('bank transfer');
+  }
+
+  String _getBankName() {
+    if (tx.bankName?.isNotEmpty == true) {
+      return tx.bankName!;
+    }
+    // Fallback: extract from itemName if it contains ' - '
+    if (tx.itemName.contains(' - ')) {
+      return tx.itemName.split(' - ').last;
+    }
+    return tx.itemName;
+  }
+
+  bool _hasAccountNumber() {
+    return tx.code?.isNotEmpty == true;
+  }
+
+  bool _hasAccountName() {
+    return tx.accountName?.isNotEmpty == true;
   }
 }

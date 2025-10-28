@@ -106,10 +106,10 @@ class _LoginPageState extends State<LoginPage> {
       final userType = authProvider.currentUser?.userType;
       switch (userType) {
         case UserType.customer:
-          Navigator.pushReplacementNamed(navCtx, '/customer-home');
+          Navigator.pushNamedAndRemoveUntil(navCtx, AppRoutes.customerHome, (route) => false);
           break;
         case UserType.agent:
-          Navigator.pushReplacementNamed(navCtx, '/agent-home');
+          Navigator.pushNamedAndRemoveUntil(navCtx, AppRoutes.agentHome, (route) => false);
           break;
         case null:
           // Handle case where user type is not available
