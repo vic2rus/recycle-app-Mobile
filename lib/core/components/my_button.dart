@@ -52,7 +52,7 @@ class _MyButtonState extends State<MyButton> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        onPressed: widget.isDisabled ? null : widget.onTap,
+        onPressed: (widget.isDisabled || widget.isLoading) ? null : widget.onTap,
         child: widget.isLoading
             ? SizedBox(
                 height: 20,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
@@ -80,9 +81,15 @@ class _WithdrawPageState extends State<WithdrawPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
         child:
             Consumer3<BankAccountsProvider, BillersProvider, DashboardProvider>(
           builder: (context, bankProv, billersProv, dashProv, _) {
@@ -260,6 +267,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
           },
         ),
       ),
+      ),
     );
   }
 
@@ -409,6 +417,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
                             isDisabled: txProv.isTransferring,
                             isLoading: txProv.isTransferring,
                             onTap: () async {
+                              FocusScope.of(ctx2).unfocus();
                               final pwd = password.trim();
                               if (pwd.isEmpty) {
                                 ToastService.showError(

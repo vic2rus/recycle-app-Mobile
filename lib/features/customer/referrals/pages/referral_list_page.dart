@@ -63,6 +63,28 @@ class _ReferralListPageState extends State<ReferralListPage> {
     }
   }
 
+  /// Unified refresh method for Collection tab
+  Future<void> _refreshCollections() async {
+    if (!mounted) return;
+    
+    // Refresh both collections and dashboard data (wallet balance)
+    await Future.wait([
+      context.read<ReferralsProvider>().fetchCollectionsInitial(),
+      context.read<DashboardProvider>().refreshDashboardData(),
+    ]);
+  }
+
+  /// Unified refresh method for Redemption tab
+  Future<void> _refreshRedemptions() async {
+    if (!mounted) return;
+    
+    // Refresh both redemption transactions and dashboard data (wallet balance)
+    await Future.wait([
+      context.read<ReferralTransactionsProvider>().refresh(),
+      context.read<DashboardProvider>().refreshDashboardData(),
+    ]);
+  }
+
   @override
   void dispose() {
     _redemptionsController.removeListener(_onRedemptionsScroll);
@@ -216,65 +238,74 @@ class _ReferralListPageState extends State<ReferralListPage> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: Consumer<ReferralsProvider>(
-              builder: (context, prov, _) {
-                if (prov.isCollectionsLoading && prov.collections.isEmpty) {
-                  return const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  );
-                }
-                if (prov.collectionsError != null && prov.collections.isEmpty) {
-                  return Center(
-                    child: Text(
-                      prov.collectionsError!,
-                      style: const TextStyle(color: Colors.red),
+            child: RefreshIndicator(
+              onRefresh: _refreshCollections,
+              child: Consumer<ReferralsProvider>(
+                builder: (context, prov, _) {
+                  if (prov.isCollectionsLoading && prov.collections.isEmpty) {
+                    return const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    );
+                  }
+                  if (prov.collectionsError != null && prov.collections.isEmpty) {
+                    return Center(
+                      child: Text(
+                        prov.collectionsError!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    );
+                  }
+
+                  if (prov.collections.isEmpty) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: 12.0),
+                      children: const [
+                        _EmptyState(
+                          subtitleText: 'Your recent referral collections show here',
+                          titleText:
+                              'You do not have any referral collection activities yet',
+                        ),
+                      ],
+                    );
+                  }
+
+                  return NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (notification.metrics.pixels >=
+                              notification.metrics.maxScrollExtent - 24 &&
+                          !prov.isLoadingMore &&
+                          prov.hasMoreCollections) {
+                        prov.loadMoreCollections();
+                      }
+                      return false;
+                    },
+                    child: ListView.separated(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: 12.0),
+                      itemBuilder: (ctx, idx) {
+                        if (idx == prov.collections.length) {
+                          if (prov.isLoadingMore) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            );
+                          }
+
+                          return const SizedBox.shrink();
+                        }
+                        final item = prov.collections[idx];
+                        return _ReferralCollectionTile(item: item);
+                      },
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemCount: prov.collections.length + 1,
                     ),
                   );
-                }
-
-                if (prov.collections.isEmpty) {
-                  return const _EmptyState(
-                    subtitleText: 'Your recent referral collections show here',
-                    titleText:
-                        'You do not have any referral collection activities yet',
-                  );
-                }
-
-                return NotificationListener<ScrollNotification>(
-                  onNotification: (notification) {
-                    if (notification.metrics.pixels >=
-                            notification.metrics.maxScrollExtent - 24 &&
-                        !prov.isLoadingMore &&
-                        prov.hasMoreCollections) {
-                      prov.loadMoreCollections();
-                    }
-                    return false;
-                  },
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 12.0),
-                    itemBuilder: (ctx, idx) {
-                      if (idx == prov.collections.length) {
-                        if (prov.isLoadingMore) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          );
-                        }
-
-                        return const SizedBox.shrink();
-                      }
-                      final item = prov.collections[idx];
-                      return _ReferralCollectionTile(item: item);
-                    },
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemCount: prov.collections.length + 1,
-                  ),
-                );
-              },
+                },
+              ),
             ),
           ),
         ],
@@ -312,7 +343,7 @@ class _ReferralListPageState extends State<ReferralListPage> {
               const SizedBox(height: 12),
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: provider.refresh,
+                  onRefresh: _refreshRedemptions,
                   child: isLoading
                       ? const Center(child: CircularProgressIndicator())
                       : provider.transactions.isEmpty

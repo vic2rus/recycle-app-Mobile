@@ -7,27 +7,24 @@ plugins {
 }
 
 android {
-    namespace = "com.recyclerewards.mobile"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    namespace = "com.covidox.recyclerewards"
+    compileSdk = rootProject.ext.compileSdkVersion
+    ndkVersion = rootProject.ext.ndkVersion
 
     compileOptions {
-        // Use Java 17 to align with AGP 8+ and remove obsolete Java 8 warnings
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-        // Enable core library desugaring for Java APIs used by dependencies
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
         coreLibraryDesugaringEnabled true
     }
 
     kotlinOptions {
-        // Set Kotlin JVM target to 17 to match Java toolchain
-        jvmTarget = '17'
+        jvmTarget = '1.8'
     }
 
     defaultConfig {
-        applicationId = "com.recyclerewards.mobile"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        applicationId = "com.covidox.recyclerewards"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

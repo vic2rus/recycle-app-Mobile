@@ -59,41 +59,47 @@ class _MobileDataPageState extends State<MobileDataPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppTopBar(title: 'Mobile Data', showBack: true),
-                      const SizedBox(height: 16.0),
-                      _buildSelectWalletSection(context),
-                      const SizedBox(height: 24.0),
-                      _buildNetworkProviderField(),
-                      const SizedBox(height: 20.0),
-                      _buildDataPlanField(),
-                      const SizedBox(height: 20.0),
-                      _buildRecipientPhoneField(),
-                      const SizedBox(height: 20.0),
-                      _buildPointsRow(),
-                      const SizedBox(height: 24.0),
-                    ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AppTopBar(title: 'Mobile Data', showBack: true),
+                          const SizedBox(height: 16.0),
+                          _buildSelectWalletSection(context),
+                          const SizedBox(height: 24.0),
+                          _buildNetworkProviderField(),
+                          const SizedBox(height: 20.0),
+                          _buildDataPlanField(),
+                          const SizedBox(height: 20.0),
+                          _buildRecipientPhoneField(),
+                          const SizedBox(height: 20.0),
+                          _buildPointsRow(),
+                          const SizedBox(height: 24.0),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Consumer<BillersProvider>(
-                builder: (context, billersProvider, _) {
+                Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Consumer<BillersProvider>(
+                    builder: (context, billersProvider, _) {
                   final String? billerCode = billersProvider.selectedCode;
                   final String phoneDigits = _phoneController.text.trim();
                   final bool isPhoneValid = phoneDigits.length == 11;
@@ -191,12 +197,13 @@ class _MobileDataPageState extends State<MobileDataPage> {
                         final msg = _friendlyPaymentError(e, fallback: billersProvider.paymentError);
                         ToastService.showError(context, msg);
                       }
-                    },
-                  );
-                },
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ));
@@ -782,7 +789,9 @@ class _MobileDataPageState extends State<MobileDataPage> {
                           fullWidth: true,
                           buttonText: prov.isPaying ? 'Processing...' : 'Continue',
                           isDisabled: prov.isPaying,
+                          isLoading: prov.isPaying,
                           onTap: () async {
+                            FocusScope.of(ctx2).unfocus();
                             final pwd = passwordController.text.trim();
                             if (pwd.isEmpty) {
                               ToastService.showError(ctx2, 'Password is required');

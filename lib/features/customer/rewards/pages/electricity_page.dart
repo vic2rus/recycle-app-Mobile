@@ -73,9 +73,15 @@ class _ElectricityPageState extends State<ElectricityPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
         child: Form(
           key: _formKey,
           child: Column(
@@ -329,6 +335,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -794,6 +801,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
                               prov.isPaying ? 'Processing...' : 'Continue',
                           isDisabled: prov.isPaying,
                           onTap: () async {
+                            FocusScope.of(ctx2).unfocus();
                             final pwd = passwordController.text.trim();
                             if (pwd.isEmpty) {
                               ToastService.showError(

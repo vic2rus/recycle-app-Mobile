@@ -1,8 +1,8 @@
 /// Centralized configuration for all API endpoints and base URL.
 /// Side effects: None.
 class ApiEndpoints {
-  static const String baseUrl = 'http://recycler-app-backend.test/api';
-  // static const String baseUrl = 'https://switches-unknown-aquatic-teens.trycloudflare.com/api';
+  // static const String baseUrl = 'http://recycler-app-backend.test/api';
+  static const String baseUrl = 'https://facts-hockey-considering-immunology.trycloudflare.com/api';
 
   // Authentication endpoints
   static const String customerLogin = '/v1/customer/auth/login';
@@ -52,6 +52,10 @@ class ApiEndpoints {
   static const String customerBanks = '/v1/customer/banks';
   static const String customerBankAccounts = '/v1/customer/bank-accounts';
   static const String customerBankAccountsResolve = '/v1/customer/bank-accounts/resolve';
+
+  // Push notification device tokens (scoped to customer)
+  static const String pushTokens = '/v1/customer/push/tokens';
+  static String pushTokenDelete(String token) => '/v1/customer/push/tokens/$token';
 
   // Biller items endpoint builder
   static String customerBillerItemsFor(String billerCode) {

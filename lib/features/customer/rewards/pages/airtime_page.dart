@@ -58,9 +58,15 @@ class _AirtimePageState extends State<AirtimePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
         child: Form(
           key: _formKey,
           child: Column(
@@ -182,6 +188,7 @@ class _AirtimePageState extends State<AirtimePage> {
             ),
           ],
         ),
+      ),
       ),
     ));
   }
@@ -705,6 +712,7 @@ String _friendlyPaymentError(Object e, {String? fallback}) {
                           buttonText: prov.isPaying ? 'Processing...' : 'Continue',
                           isDisabled: prov.isPaying,
                           onTap: () async {
+                            FocusScope.of(ctx2).unfocus();
                             final pwd = passwordController.text.trim();
                             if (pwd.isEmpty) {
                               ToastService.showError(ctx2, 'Password is required');

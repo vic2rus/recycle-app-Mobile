@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
@@ -128,10 +129,6 @@ class _HistoryPageState extends State<HistoryPage> {
           _isLoadingMore = false;
         });
       }
-      setState(() {
-        _isInitialLoading = false;
-        _isLoadingMore = false;
-      });
     }
   }
 
@@ -150,9 +147,15 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: Column(
         children: [
           const AppTopBar(title: 'Point History', showBack: false),
           _buildTabs(),
@@ -162,6 +165,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 : _buildRedemptionList(),
           ),
         ],
+      ),
       ),
     );
   }

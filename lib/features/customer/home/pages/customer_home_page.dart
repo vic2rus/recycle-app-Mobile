@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import '../../widgets/customer_bottom_navigation.dart';
 import 'home_content.dart';
@@ -30,27 +31,16 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     if (kDebugMode) {
       print('CustomerHomePage: Initialized - user successfully navigated to home screen');
     }
-    // Request FCM permissions now that user has reached home screen
+    // Request permission and register push token via service after first frame
     if (!kIsWeb) {
-      _requestFCMPermissions();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final service = context.read<PushNotificationsService>();
+        service.requestPermissionAndRegisterIfNeeded();
+      });
     }
   }
 
-  /// Request FCM permissions and configure iOS foreground presentation options
-  Future<void> _requestFCMPermissions() async {
-    try {
-      await FirebaseMessaging.instance.requestPermission();
-      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-    } catch (e) {
-      if (kDebugMode) {
-        print('FCM permission request failed: $e');
-      }
-    }
-  }
+  /// FCM permissions are handled by PushNotificationsService
 
   List<Widget> _getPages() => [
     CustomerHomeContent(
@@ -73,7 +63,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
         }
       },
     ),    // Redeem tab
-    const RecyclePage(),   // Recycle tab (center button)
+    RecyclePage(onBack: () => _onTabTapped(0)),   // Recycle tab (center button)
     HistoryPage(key: _historyPageKey),   // History tab
     const ProfilePage(),   // Profile tab
   ];
@@ -101,10 +91,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
         index: _currentIndex,
         children: _getPages(),
       ),
-      bottomNavigationBar: CustomerBottomNavigation(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
-      ),
+      bottomNavigationBar: _currentIndex == 2 
+        ? null 
+        : CustomerBottomNavigation(
+            currentIndex: _currentIndex,
+            onTap: _onTabTapped,
+          ),
     );
   }
 }

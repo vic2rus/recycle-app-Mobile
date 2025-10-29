@@ -254,6 +254,7 @@ class _LoginPageState extends State<LoginPage> {
                         buttonText: isLoading ? 'Signing in...' : 'Continue',
                         onTap: () => _handleLogin(),
                         isDisabled: !_isFormValid() || isLoading,
+                        isLoading: isLoading,
                       ),
                     );
                   },

@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:798549599839:android:cf166f1c1cda5691389dea",
+        "mobilesdk_app_id": "1:798549599839:android:296529763ca3ad07389dea",
         "android_client_info": {
-          "package_name": "com.recyclerewards.mobile"
+          "package_name": "com.covidox.recyclerewards"
         }
       },
       "oauth_client": [],

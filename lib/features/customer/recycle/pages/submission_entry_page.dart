@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/components/app_top_bar.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
@@ -77,14 +80,26 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
   void _openAddItemSheet({int? editIndex}) {
     final cart = context.read<SubmissionCartProvider>();
     final existing = editIndex != null ? cart.items[editIndex] : null;
-    showModalBottomSheet(
+    if (kDebugMode && Platform.isIOS) {
+      debugPrint('[SubmissionEntry] openAddItemSheet editIndex=${editIndex?.toString() ?? 'null'}');
+    }
+    if (kDebugMode && Platform.isIOS) {
+      debugPrint('[SubmissionEntry] bottomSheet config useRootNavigator=false, isDismissible=false, enableDrag=false');
+    }
+    final future = showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: Platform.isIOS ? false : false,
+      isDismissible: Platform.isIOS ? false : true,
+      enableDrag: Platform.isIOS ? false : true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) {
+        if (kDebugMode && Platform.isIOS) {
+          debugPrint('[SubmissionEntry] bottomSheet builder (iOS)');
+        }
         return AddEditItemBottomSheet(
           material: widget.material,
           initialQuantity: existing?.quantity,
@@ -129,6 +144,11 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
         );
       },
     );
+    future.whenComplete(() {
+      if (kDebugMode && Platform.isIOS) {
+        debugPrint('[SubmissionEntry] bottomSheet dismissed');
+      }
+    });
   }
 
   @override
@@ -137,9 +157,15 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
     final title =
         '${StringFormatter.capitalizeFirstLetter(material.name)} Recycle';
 
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: Column(
         children: [
           AppTopBar(title: title, showBack: true),
           Expanded(
@@ -387,6 +413,7 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
                   buttonText: _isSubmitting ? 'Submitting...' : 'Request Pickup',
                   onTap: _onContinue,
                   isDisabled: isDisabled,
+                  isLoading: _isSubmitting,
                   backgroundColor: AppColors.accent,
                   foregroundColor: AppColors.black,
                   fullWidth: true,
@@ -395,6 +422,7 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

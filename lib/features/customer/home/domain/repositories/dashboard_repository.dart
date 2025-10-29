@@ -4,4 +4,7 @@ import '../../data/models/dashboard_model.dart';
 abstract class DashboardRepository {
   /// Fetch dashboard data for authenticated customer user.
   Future<DashboardModel> getDashboardData();
+
+  /// Get cached dashboard data directly without fetching from remote.
+  Future<DashboardModel?> getCachedDashboardData();
 }

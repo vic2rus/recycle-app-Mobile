@@ -80,9 +80,94 @@ class DashboardProvider extends ChangeNotifier {
     }
   }
 
+  /// Load cached data immediately (if available) then refresh in background
+  /// This provides instant UI feedback while fetching fresh data
+  Future<void> loadCachedDataThenRefresh() async {
+    if (_disposed) return;
+
+    _clearError();
+
+    try {
+      // Try to get cached data first
+      final cachedData = await _dashboardRepository.getCachedDashboardData();
+      
+      if (cachedData != null && !_disposed) {
+        // Set cached data immediately without showing loading state
+        _dashboardData = cachedData;
+        _setState(DashboardState.loaded);
+        
+        if (kDebugMode) {
+          print('DashboardProvider: Loaded cached data, refreshing in background');
+        }
+        
+        // Refresh data silently in background
+        await silentRefreshDashboardData();
+      } else {
+        // No cache available, fetch normally with loading state
+        if (kDebugMode) {
+          print('DashboardProvider: No cache found, fetching with loading state');
+        }
+        await fetchDashboardData();
+      }
+    } catch (e) {
+      if (_disposed) return;
+
+      if (kDebugMode) {
+        print('DashboardProvider: Error in loadCachedDataThenRefresh: $e');
+      }
+      
+      // Fall back to normal fetch if cache loading fails
+      await fetchDashboardData();
+    }
+  }
+
   /// Refresh dashboard data by fetching from repository again
   Future<void> refreshDashboardData() async {
     await fetchDashboardData();
+  }
+
+  /// Silently refresh dashboard data without showing loading state
+  /// This is useful for background updates when app resumes
+  Future<void> silentRefreshDashboardData() async {
+    if (_disposed) return;
+
+    _clearError();
+
+    try {
+      // Fetch dashboard data and recent submissions concurrently
+      final results = await Future.wait([
+        _dashboardRepository.getDashboardData(),
+        _submissionsRepository.getRecentSubmissions(
+            perPage: 15, page: 1, includeItems: true),
+      ]);
+
+      if (_disposed) return; // Check again before updating state
+
+      final dashboardData = results[0] as DashboardModel;
+      final recentSubmissions = results[1] as List<RecentSubmissionModel>;
+
+      // Update dashboard data with real submissions without changing loading state
+      _dashboardData = DashboardModel(
+        points: dashboardData.points,
+        submissions: dashboardData.submissions,
+        referrals: dashboardData.referrals,
+        currentAchievement: dashboardData.currentAchievement,
+        topDeals: dashboardData.topDeals,
+        recentSubmissions: recentSubmissions,
+      );
+      
+      // Only notify listeners without changing state to loading
+      if (!_disposed) {
+        notifyListeners();
+      }
+    } catch (e) {
+      if (_disposed) return;
+
+      if (kDebugMode) {
+        print('Silent dashboard refresh error: ${e.toString()}');
+      }
+      // Don't show error state for silent refresh, just log it
+    }
   }
 
   /// Load sample data for testing UI components - focused on basic dashboard structure

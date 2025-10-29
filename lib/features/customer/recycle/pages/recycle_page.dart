@@ -10,7 +10,8 @@ import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 
 /// Recycle tab: material selection carousel to kick off submissions.
 class RecyclePage extends StatefulWidget {
-  const RecyclePage({super.key});
+  final VoidCallback? onBack;
+  const RecyclePage({super.key, this.onBack});
 
   @override
   State<RecyclePage> createState() => _RecyclePageState();
@@ -51,7 +52,7 @@ class _RecyclePageState extends State<RecyclePage> {
           Column(
             children: [
               // Top App Bar
-              const AppTopBar(title: 'Recycle', showBack: false),
+              AppTopBar(title: 'Recycle', showBack: true, onBack: widget.onBack),
               // Section title
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24),

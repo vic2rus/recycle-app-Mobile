@@ -73,9 +73,15 @@ class _TelevisionPageState extends State<TelevisionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
         child: Form(
           key: _formKey,
           child: Column(
@@ -229,6 +235,7 @@ class _TelevisionPageState extends State<TelevisionPage> {
                           fullWidth: true,
                           buttonText: billersProvider.isPaying ? 'Processing...' : 'Continue',
                           isDisabled: !isEnabled,
+                          isLoading: billersProvider.isPaying,
                           onTap: () async {
                             final rate = billersProvider.nairaPerPoint ?? 0;
                             final double amountValue = CurrencyInputFormatter.getNumericValue(_amountController.text.trim());
@@ -265,6 +272,7 @@ class _TelevisionPageState extends State<TelevisionPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -624,7 +632,9 @@ class _TelevisionPageState extends State<TelevisionPage> {
                           fullWidth: true,
                           buttonText: prov.isPaying ? 'Processing...' : 'Continue',
                           isDisabled: prov.isPaying,
+                          isLoading: prov.isPaying,
                           onTap: () async {
+                            FocusScope.of(ctx2).unfocus();
                             final pwd = passwordController.text.trim();
                             if (pwd.isEmpty) {
                               ToastService.showError(ctx2, 'Password is required');
