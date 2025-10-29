@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.recyclerewards.mobile</string>
+	<string>com.covidox.recyclerewards</string>
 	<key>PROJECT_ID</key>
 	<string>recycler-app-eb571</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:798549599839:ios:4fffa24e96c8b210389dea</string>
+	<string>1:798549599839:ios:5fe98d672e50be89389dea</string>
 </dict>
 </plist>

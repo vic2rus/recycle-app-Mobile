@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/components/app_top_bar.dart';
@@ -123,9 +124,15 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: Column(
         children: [
           const AppTopBar(title: 'Security', showBack: true),
           Expanded(
@@ -182,6 +189,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

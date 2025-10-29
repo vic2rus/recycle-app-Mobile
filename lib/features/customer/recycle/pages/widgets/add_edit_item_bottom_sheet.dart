@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'dart:io' show Platform;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -55,6 +57,12 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
   bool _isPointsPerMaterialLoading = false;
   final Map<int, int> _pointsPerUnitByMaterialId = <int, int>{};
 
+  void _dLog(String msg) {
+    if (kDebugMode && Platform.isIOS) {
+      debugPrint('[RecycleSheet] $msg');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -78,10 +86,12 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
       _loadPointsPerUnitForMaterials();
       _updatePreview();
     });
+    _dLog('init: qty=$_quantity, hasImage=${_imageBase64 != null && _imageBase64!.isNotEmpty}');
   }
 
   @override
   void dispose() {
+    _dLog('dispose');
     _quantityController.dispose();
     super.dispose();
   }
@@ -131,6 +141,7 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
       });
       return;
     }
+    _dLog('preview:start materialId=${_selectedMaterial?.id ?? 'null'}, qty=$_quantity');
     setState(() => _isPreviewLoading = true);
     try {
       final preview = await _repo.previewSubmission(items: [
@@ -144,11 +155,14 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
             ? preview.capAppliedTotalPoints
             : preview.proposedTotalPoints;
       });
+      _dLog('preview:done points=$_computedPoints');
     } catch (e) {
       if (!mounted) return;
+      _dLog('preview:error $e');
       ToastService.showError(context, 'Failed to preview points: $e');
     } finally {
       if (mounted) setState(() => _isPreviewLoading = false);
+      _dLog('preview:end');
     }
   }
 
@@ -159,28 +173,46 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
   /// Outputs: Updates _localImageBytes and _imageBase64 state
   /// Side effects: Updates UI state, shows toast on error
   Future<void> _capturePhoto() async {
+    if (!mounted) return;
     setState(() => _isProcessingImage = true);
     try {
+      _dLog('capture:start');
+      final sw = Stopwatch()..start();
       final picker = ImagePicker();
-      final XFile? file =
-          await picker.pickImage(source: ImageSource.camera, imageQuality: 70);
+      // Capture with compression and bounded resolution to reduce upload size
+      final XFile? file = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 60, // slightly lower quality to shrink size
+        maxWidth: 1280,   // cap width to reduce payload size
+        maxHeight: 1280,  // cap height to reduce payload size
+      );
+      _dLog('capture:picker_returned file=${file != null}');
       if (file == null) {
+        if (!mounted) return;
         setState(() => _isProcessingImage = false);
+        _dLog('capture:cancelled');
         return;
       }
       final bytes = await file.readAsBytes();
+      _dLog('capture:read_bytes len=${bytes.length}');
       final String base64String = base64Encode(bytes);
+      _dLog('capture:base64_done elapsed_ms=${sw.elapsedMilliseconds}');
 
+      if (!mounted) return;
       setState(() {
         _localImageBytes = bytes;
-        // Add data URI prefix using ImageUtils
         _imageBase64 = ImageUtils.addDataUriPrefix(base64String, bytes);
       });
+      _dLog('capture:set_state preview_updated');
     } catch (e) {
       if (!mounted) return;
+      _dLog('capture:error $e');
       ToastService.showError(context, 'Failed to capture image: $e');
     } finally {
-      if (mounted) setState(() => _isProcessingImage = false);
+      if (mounted) {
+        setState(() => _isProcessingImage = false);
+        _dLog('capture:end');
+      }
     }
   }
 
@@ -193,13 +225,16 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
   void _save() {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) {
+      _dLog('save:ctx_null');
       return;
     }
     if (_selectedMaterial == null) {
+      _dLog('save:error no_material');
       ToastService.showError(ctx, 'Please select a material');
       return;
     }
     if (_quantity <= 0 || _imageBase64 == null || _imageBase64!.isEmpty) {
+      _dLog('save:error invalid_inputs');
       ToastService.showError(ctx, 'Add photo and quantity');
       return;
     }
@@ -214,6 +249,7 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
 
     widget.onSaved(
         _selectedMaterial!, _quantity, finalImageBase64, _computedPoints);
+    _dLog('save:pop');
     Navigator.pop(ctx);
   }
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -208,9 +209,15 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: Column(
         children: [
           const AppTopBar(title: 'Personal Information', showBack: true),
           Expanded(
@@ -277,6 +284,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +7,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
+import 'package:recycler_app_mobile/core/components/toast_service.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -16,12 +20,42 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _pushEnabled = true;
+  bool _isTogglingPush = false;
+  String? _appVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize push toggle from persisted state
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final service = context.read<PushNotificationsService>();
+      final enabled = service.isEnabled;
+      if (mounted) {
+        setState(() => _pushEnabled = enabled);
+      }
+    });
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    if (!mounted) return;
+    setState(() {
+      _appVersion = '${info.version}+${info.buildNumber}';
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Column(
@@ -78,19 +112,37 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 12),
               _pushTile(context),
               const SizedBox(height: 12),
-
-              const SizedBox(height: 20),
               _logoutItem(context),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Version ${_appVersion ?? '...'}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.greyText,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
+      ),
       ),
     );
   }
 
   Widget _header(BuildContext context) {
-    final user = context.watch<AuthProvider>().currentUser!;
-    final greeting = 'Hi ${user.firstName!}';
+    final auth = context.watch<AuthProvider?>();
+    final user = auth?.currentUser;
+    final displayName = (user?.firstName?.trim().isNotEmpty ?? false)
+        ? user!.firstName!
+        : (user?.email ?? 'there');
+    final greeting = 'Hi $displayName';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -98,10 +150,10 @@ class _ProfilePageState extends State<ProfilePage> {
         CircleAvatar(
           radius: 24,
           backgroundColor: AppColors.screenBody,
-          backgroundImage: user.avatarUrl != null
+          backgroundImage: (user?.avatarUrl != null && user!.avatarUrl!.isNotEmpty)
               ? CachedNetworkImageProvider(user.avatarUrl!)
               : null,
-          child: user.avatarUrl == null
+          child: (user?.avatarUrl == null || (user!.avatarUrl?.isEmpty ?? true))
               ? const Icon(
                   Icons.person,
                   color: AppColors.black,
@@ -222,10 +274,47 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
           ),
-          Switch.adaptive(
-            value: _pushEnabled,
-            activeThumbColor: AppColors.brandGreen,
-            onChanged: (v) => setState(() => _pushEnabled = v),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Switch.adaptive(
+                value: _pushEnabled,
+                activeThumbColor: AppColors.brandGreen,
+                onChanged: _isTogglingPush
+                    ? null
+                    : (v) async {
+                        final service = context.read<PushNotificationsService>();
+                        // If turning ON, show toast and loader
+                        if (v) {
+                          ToastService.showInfo(context, 'Enabling notifications...');
+                        }
+
+                        setState(() {
+                          _pushEnabled = v;
+                          _isTogglingPush = v; // show loader only when enabling
+                        });
+
+                        await service.setEnabled(v);
+
+                        if (!mounted) return;
+                        final enabled = service.isEnabled;
+
+                        if (mounted) {
+                          setState(() {
+                            _pushEnabled = enabled;
+                            _isTogglingPush = false;
+                          });
+                        }
+                      },
+              ),
+              const SizedBox(width: 8),
+              if (_isTogglingPush)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
           ),
         ],
       ),
@@ -256,8 +345,9 @@ class _ProfilePageState extends State<ProfilePage> {
         );
 
         if (confirm == true) {
-          await auth.logout();
+          // Navigate first to prevent transient rebuilds from crashing on null user
           navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+          await auth.logout();
         }
       },
       borderRadius: BorderRadius.circular(12),

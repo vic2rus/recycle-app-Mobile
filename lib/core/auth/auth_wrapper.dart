@@ -44,21 +44,11 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _recheckAuthOnResume();
+      return;
     }
   }
 
-  Future<void> _recheckAuthOnResume() async {
-    if (mounted) setState(() => _forceShowLoader = true);
-    try {
-      final p = context.read<AuthProvider>();
-      if (!p.isCheckingAuth) {
-        await p.checkAuthenticationStatus();
-      }
-    } finally {
-      if (mounted) setState(() => _forceShowLoader = false);
-    }
-  }
+  
 
   @override
   Widget build(BuildContext context) {

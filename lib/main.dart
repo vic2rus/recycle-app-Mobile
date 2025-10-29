@@ -17,6 +17,7 @@ import 'package:recycler_app_mobile/core/network/api_client.dart';
 import 'package:recycler_app_mobile/features/customer/home/presentation/providers/dashboard_provider.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/repositories/dashboard_repository_impl.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/datasources/dashboard_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/home/data/datasources/dashboard_local_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/repositories/submissions_repository_impl.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/datasources/submissions_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/materials_provider.dart';
@@ -39,6 +40,11 @@ import 'package:recycler_app_mobile/features/customer/referrals/presentation/pro
 import 'package:recycler_app_mobile/features/customer/referrals/data/datasources/referrals_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/data/datasources/referrals_local_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/presentation/providers/referral_transactions_provider.dart';
+import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:recycler_app_mobile/core/components/toast_service.dart';
+import 'dart:async';
+import 'dart:convert';
 
 // Background message handler must be a top-level function.
 // Handles messages when the app is in the background or terminated and the
@@ -100,6 +106,7 @@ void main() async {
 
   // Initialize dashboard dependencies
   final dashboardRemoteDataSource = DashboardRemoteDataSourceImpl(apiClient);
+  final dashboardLocalDataSource = DashboardLocalDataSourceImpl(sharedPreferences);
   
   // Initialize submissions dependencies
   final submissionsRemoteDataSource = SubmissionsRemoteDataSourceImpl(apiClient);
@@ -108,6 +115,7 @@ void main() async {
   runApp(MyApp(
     authRepository: authRepository,
     dashboardRemoteDataSource: dashboardRemoteDataSource,
+    dashboardLocalDataSource: dashboardLocalDataSource,
     apiClient: apiClient,
     submissionsRepository: submissionsRepository,
     sharedPreferences: sharedPreferences,
@@ -118,6 +126,7 @@ class MyApp extends StatefulWidget {
   final ApiClient apiClient;
   final AuthRepositoryImpl authRepository;
   final DashboardRemoteDataSourceImpl dashboardRemoteDataSource;
+  final DashboardLocalDataSourceImpl dashboardLocalDataSource;
   final SubmissionsRepositoryImpl submissionsRepository;
   final SharedPreferences sharedPreferences;
 
@@ -126,6 +135,7 @@ class MyApp extends StatefulWidget {
     required this.apiClient,
     required this.authRepository,
     required this.dashboardRemoteDataSource,
+    required this.dashboardLocalDataSource,
     required this.submissionsRepository,
     required this.sharedPreferences,
   });
@@ -137,12 +147,25 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   bool _showSplash = false;
   bool _assetsPrecached = false;
+  StreamSubscription<RemoteMessage>? _onMessageSub;
+  StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
+  final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
+  AndroidNotificationChannel? _androidChannel;
 
   @override
   void initState() {
     super.initState();
     _decideSplash();
     // FCM permission moved to home screens for better UX timing
+    _initLocalNotifications();
+    _setupFirebaseMessagingHandlers();
+  }
+
+  @override
+  void dispose() {
+    _onMessageSub?.cancel();
+    _onMessageOpenedSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -151,6 +174,114 @@ class _MyAppState extends State<MyApp> {
     if (!_assetsPrecached) {
       _assetsPrecached = true;
       _precacheCommonAssets();
+    }
+  }
+
+  /// Registers listeners for FCM foreground messages and notification taps.
+  void _setupFirebaseMessagingHandlers() {
+    // Foreground messages: display system tray notifications using local plugin
+    _onMessageSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      _showLocalNotificationFromMessage(message);
+    });
+
+    // Notification tap when app is in background
+    _onMessageOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      final route = message.data['route'] as String?;
+      final navState = navigatorKey.currentState;
+      if (route != null && route.isNotEmpty && navState != null) {
+        try {
+          navState.pushNamed(route);
+        } catch (e) {
+          debugPrint('FCM navigation failed for route "$route" from onMessageOpenedApp: $e');
+        }
+      }
+    });
+
+    // App launched from terminated via notification tap
+    FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? message) {
+      if (message == null) return;
+      final route = message.data['route'] as String?;
+      final navState = navigatorKey.currentState;
+      if (route != null && route.isNotEmpty && navState != null) {
+        try {
+          navState.pushNamed(route);
+        } catch (e) {
+          debugPrint('FCM navigation failed for route "$route" from initial message: $e');
+        }
+      }
+    });
+  }
+
+  Future<void> _initLocalNotifications() async {
+    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const darwinInit = DarwinInitializationSettings();
+    const initSettings = InitializationSettings(
+      android: androidInit,
+      iOS: darwinInit,
+      macOS: darwinInit,
+    );
+
+    await _localNotifications.initialize(
+      initSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        final payload = response.payload;
+        if (payload == null || payload.isEmpty) return;
+        try {
+          final data = jsonDecode(payload) as Map<String, dynamic>;
+          final route = data['route'] as String?;
+          final navState = navigatorKey.currentState;
+          final ctx = navState?.context;
+          if (route != null && route.isNotEmpty && navState != null) {
+            navState.pushNamed(route);
+          } else if (ctx != null) {
+            final title = (data['title'] ?? 'Notification').toString();
+            final body = (data['body'] ?? '').toString();
+            final display = [title, body].where((e) => e.isNotEmpty).join('\n');
+            if (display.isNotEmpty) {
+              ToastService.showInfo(ctx, display, duration: const Duration(seconds: 4));
+            }
+          }
+        } catch (e) {
+          debugPrint('Local notification response parse error: $e');
+        }
+      },
+    );
+
+    // Android notification channel
+    _androidChannel = const AndroidNotificationChannel(
+      'recycler_high_importance',
+      'Recycler Notifications',
+      description: 'General notifications',
+      importance: Importance.high,
+    );
+    await _localNotifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(_androidChannel!);
+  }
+
+  Future<void> _showLocalNotificationFromMessage(RemoteMessage message) async {
+    final title = message.notification?.title ?? message.data['title']?.toString();
+    final body = message.notification?.body ?? message.data['body']?.toString();
+    final payloadMap = <String, dynamic>{...message.data};
+    if (title != null) payloadMap['title'] = title;
+    if (body != null) payloadMap['body'] = body;
+    final payload = jsonEncode(payloadMap);
+
+    final androidDetails = AndroidNotificationDetails(
+      _androidChannel?.id ?? 'recycler_high_importance',
+      _androidChannel?.name ?? 'Recycler Notifications',
+      channelDescription: _androidChannel?.description,
+      icon: '@mipmap/launcher_icon',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+    const darwinDetails = DarwinNotificationDetails();
+    final details = NotificationDetails(android: androidDetails, iOS: darwinDetails);
+    final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    try {
+      await _localNotifications.show(id, title ?? 'Notification', body ?? '', details, payload: payload);
+    } catch (e) {
+      debugPrint('Local notification show failed: $e');
     }
   }
 
@@ -182,6 +313,13 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Push notifications service provider
+        Provider<PushNotificationsService>(
+          create: (_) => PushNotificationsService(
+            widget.apiClient,
+            widget.sharedPreferences,
+          ),
+        ),
         ChangeNotifierProvider<AuthProvider>(
           create: (context) => AuthProvider(
             authRepository: widget.authRepository,
@@ -191,6 +329,7 @@ class _MyAppState extends State<MyApp> {
           create: (context) => DashboardProvider(
             dashboardRepository: DashboardRepositoryImpl(
               widget.dashboardRemoteDataSource,
+              widget.dashboardLocalDataSource,
               context.read<AuthProvider>(),
             ),
             submissionsRepository: widget.submissionsRepository,
@@ -201,6 +340,7 @@ class _MyAppState extends State<MyApp> {
             return DashboardProvider(
               dashboardRepository: DashboardRepositoryImpl(
                 widget.dashboardRemoteDataSource,
+                widget.dashboardLocalDataSource,
                 authProvider,
               ),
               submissionsRepository: widget.submissionsRepository,
@@ -256,6 +396,7 @@ class _MyAppState extends State<MyApp> {
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
+        debugShowCheckedModeBanner: false,
         title: 'Recycler Rewards',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: AppColors.brandGreen),

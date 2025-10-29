@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:recycler_app_mobile/core/components/app_top_bar.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
@@ -41,9 +42,15 @@ class _RedeemPageState extends State<RedeemPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,6 +66,7 @@ class _RedeemPageState extends State<RedeemPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -209,10 +217,12 @@ class _RedeemPageState extends State<RedeemPage> {
           if (isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (list.isEmpty) {
+          // Filter out bank withdrawal transactions
+          final filtered = list.where((tx) => !_isBankWithdrawal(tx)).toList();
+          if (filtered.isEmpty) {
             return _buildEmptyState();
           }
-          final sorted = [...list]..sort((a, b) => b.date.compareTo(a.date));
+          final sorted = [...filtered]..sort((a, b) => b.date.compareTo(a.date));
           final recent = sorted.take(5).toList();
           return ListView.separated(
             shrinkWrap: true,
@@ -339,6 +349,12 @@ class _RedeemPageState extends State<RedeemPage> {
         ),
       ),
     );
+  }
+
+  /// Helper method to identify bank withdrawal transactions
+  bool _isBankWithdrawal(RedemptionTransaction tx) {
+    return tx.type?.toLowerCase() == 'transfer' || 
+           tx.itemName.toLowerCase().contains('bank transfer');
   }
 }
 

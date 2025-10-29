@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../recycle/presentation/providers/materials_provider.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
@@ -11,9 +12,9 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../presentation/providers/dashboard_provider.dart';
 import '../data/models/top_deal_model.dart';
 import '../data/models/recent_submission_model.dart';
-import 'deal_webview_page.dart';
 import '../../history/pages/history_page.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
+import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
 
 /// Home content widget displaying dashboard data with balance cards, quick actions, and achievements.
 class CustomerHomeContent extends StatefulWidget {
@@ -40,11 +41,12 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
   void initState() {
     super.initState();
     _pageController = PageController(viewportFraction: 0.9);
+    _isVisible = true; // Home content is visible by default (initial tab)
     WidgetsBinding.instance.addObserver(this);
 
     // Defer initial data fetch to avoid setState during build
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _fetchDataIfVisible();
+      _loadDataWithCache();
     });
   }
 
@@ -53,6 +55,30 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
+  }
+
+  /// Load dashboard data with cache-first strategy for instant UI feedback
+  void _loadDataWithCache() {
+    if (mounted) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final dashboardProvider =
+          Provider.of<DashboardProvider>(context, listen: false);
+      final materialsProvider =
+          Provider.of<MaterialsProvider>(context, listen: false);
+      
+      // Only fetch data if user is authenticated
+      if (authProvider.isAuthenticated && authProvider.currentUser != null) {
+        // Load cached data immediately, then refresh in background
+        dashboardProvider.loadCachedDataThenRefresh();
+        // Prefetch recyclable materials in the background
+        materialsProvider.prefetchMaterials();
+        // Sync push status from backend profile silently
+        try {
+          final pushService = context.read<PushNotificationsService>();
+          pushService.syncPushStatusFromProfile();
+        } catch (_) {}
+      }
+    }
   }
 
   /// Fetch dashboard data if the widget is visible
@@ -70,6 +96,26 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
         dashboardProvider.fetchDashboardData();
         // Prefetch recyclable materials in the background
         materialsProvider.prefetchMaterials();
+        // Sync push status from backend profile silently
+        try {
+          final pushService = context.read<PushNotificationsService>();
+          pushService.syncPushStatusFromProfile();
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Silently refresh dashboard data if the widget is visible (without loading state)
+  void _silentRefreshDataIfVisible() {
+    if (mounted) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final dashboardProvider =
+          Provider.of<DashboardProvider>(context, listen: false);
+      
+      // Only refresh data if user is authenticated
+      if (authProvider.isAuthenticated && authProvider.currentUser != null) {
+        // Silently refresh dashboard data without showing loading state
+        dashboardProvider.silentRefreshDashboardData();
       }
     }
   }
@@ -92,7 +138,7 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _isVisible) {
-      _fetchDataIfVisible();
+      _silentRefreshDataIfVisible();
     }
   }
 
@@ -796,24 +842,40 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
     );
   }
 
-  /// Launch deal URL in webview.
-  void _launchDealUrl(String url, String title) {
+  /// Launch deal URL in device browser.
+  Future<void> _launchDealUrl(String url, String title) async {
     try {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => DealWebViewPage(
-            url: url,
-            title: title,
+      // Ensure URL has proper scheme
+      String processedUrl = url.trim();
+      if (!processedUrl.startsWith('http://') && !processedUrl.startsWith('https://')) {
+        processedUrl = 'https://$processedUrl';
+      }
+      
+      final Uri uri = Uri.parse(processedUrl);
+      
+      // Try to launch the URL
+      final bool launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open this deal. Please try again later.'),
+            backgroundColor: Colors.red,
           ),
-        ),
-      );
+        );
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Could not open this deal, try again later'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open this deal. Please check your internet connection.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -996,7 +1058,14 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
           padding: EdgeInsets.only(
             bottom: submissions.indexOf(submission) < submissions.length - 1 && submissions.indexOf(submission) < 4 ? 16 : 0
           ),
-          child: _buildSubmissionItem(submission),
+          child: GestureDetector(
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.submissionDetail,
+              arguments: submission,
+            ),
+            child: _buildSubmissionItem(submission),
+          ),
         ),
       ).toList(),
     );
