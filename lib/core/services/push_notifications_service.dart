@@ -8,6 +8,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
 import '../network/api_endpoints.dart';
 
+/// Enum representing the permission status for push notifications.
+enum PushPermissionStatus {
+  granted,
+  denied,
+  permanentlyDenied,
+  provisional,
+  notDetermined,
+}
+
 /// Service that manages push notification permissions, device token registration,
 /// unregistration, and syncing status from the user profile.
 class PushNotificationsService {
@@ -23,6 +32,63 @@ class PushNotificationsService {
 
   bool get isEnabled => _prefs.getBool(_kPushEnabledKey) ?? false;
   String? get savedToken => _prefs.getString(_kPushTokenKey);
+
+  /// Gets the current notification permission status without requesting permission.
+  Future<PushPermissionStatus> getPermissionStatus() async {
+    try {
+      final settings = await FirebaseMessaging.instance.getNotificationSettings();
+      
+      switch (settings.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+          return PushPermissionStatus.granted;
+        case AuthorizationStatus.provisional:
+          return PushPermissionStatus.provisional;
+        case AuthorizationStatus.denied:
+          return PushPermissionStatus.permanentlyDenied;
+        case AuthorizationStatus.notDetermined:
+          return PushPermissionStatus.notDetermined;
+      }
+    } catch (e) {
+      debugPrint('PushNotificationsService: Error getting permission status: $e');
+      return PushPermissionStatus.denied;
+    }
+  }
+
+  /// Requests permission with status check, returns true if granted, false if permanently denied.
+  Future<PushPermissionStatus> requestPermissionWithStatusCheck() async {
+    try {
+      // Check current status first
+      final currentStatus = await getPermissionStatus();
+      
+      // If already granted or provisional, proceed with registration
+      if (currentStatus == PushPermissionStatus.granted || 
+          currentStatus == PushPermissionStatus.provisional) {
+        await requestPermissionAndRegisterIfNeeded();
+        return PushPermissionStatus.granted;
+      }
+      
+      // If permanently denied, return that status
+      if (currentStatus == PushPermissionStatus.permanentlyDenied) {
+        return PushPermissionStatus.permanentlyDenied;
+      }
+      
+      // Otherwise, request permission
+      final settings = await FirebaseMessaging.instance.requestPermission();
+      
+      if (settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional) {
+        await requestPermissionAndRegisterIfNeeded();
+        return PushPermissionStatus.granted;
+      } else if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        return PushPermissionStatus.permanentlyDenied;
+      } else {
+        return PushPermissionStatus.denied;
+      }
+    } catch (e) {
+      debugPrint('PushNotificationsService: Error requesting permission: $e');
+      return PushPermissionStatus.denied;
+    }
+  }
 
   /// Requests notification permission and registers the device token with backend if needed.
   Future<void> requestPermissionAndRegisterIfNeeded() async {
@@ -67,6 +133,13 @@ class PushNotificationsService {
       await _prefs.setString(_kPushTokenKey, token);
       await _prefs.setBool(_kPushEnabledKey, true);
       debugPrint('PushNotificationsService: Registered token and enabled push');
+
+      // Sync push status from profile to ensure toggle reflects server state
+      try {
+        await syncPushStatusFromProfile();
+      } catch (e) {
+        debugPrint('PushNotificationsService: Profile sync after registration failed: $e');
+      }
     } catch (e) {
       debugPrint('PushNotificationsService: Registration failed: $e');
     }

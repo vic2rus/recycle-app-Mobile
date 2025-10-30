@@ -1,14 +1,16 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:app_settings/app_settings.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
-import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -43,6 +45,71 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() {
       _appVersion = '${info.version}+${info.buildNumber}';
     });
+  }
+
+  /// Shows a dialog informing the user that notification permission is permanently denied
+  /// and guides them to device settings.
+  void _showPermissionDeniedDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Notification Permission Required',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.black,
+          ),
+        ),
+        content: Text(
+          'To receive push notifications, you need to enable notification permissions in your device settings.\n\n'
+          'Go to Settings > ${Platform.isIOS ? 'Notifications > Recycler App' : 'Apps > Recycler App > Permissions > Notifications'} and enable notifications.',
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.darkText,
+          ),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppColors.greyText,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final navigator = Navigator.of(ctx);
+              navigator.pop();
+              // Open app settings
+              try {
+                await AppSettings.openAppSettings(type: AppSettingsType.notification);
+              } catch (_) {
+                // Fallback: try opening general app settings
+                try {
+                  await AppSettings.openAppSettings();
+                } catch (_) {
+                  // Silently fail - user can manually open settings
+                }
+              }
+            },
+            child: const Text(
+              'Open Settings',
+              style: TextStyle(
+                color: AppColors.brandGreen,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -284,26 +351,59 @@ class _ProfilePageState extends State<ProfilePage> {
                     ? null
                     : (v) async {
                         final service = context.read<PushNotificationsService>();
-                        // If turning ON, show toast and loader
+                        
+                        // If turning ON, check permission status first
                         if (v) {
-                          ToastService.showInfo(context, 'Enabling notifications...');
-                        }
-
-                        setState(() {
-                          _pushEnabled = v;
-                          _isTogglingPush = v; // show loader only when enabling
-                        });
-
-                        await service.setEnabled(v);
-
-                        if (!mounted) return;
-                        final enabled = service.isEnabled;
-
-                        if (mounted) {
                           setState(() {
-                            _pushEnabled = enabled;
+                            _isTogglingPush = true;
+                          });
+
+                          final status = await service.requestPermissionWithStatusCheck();
+
+                          if (!mounted) return;
+
+                          if (status == PushPermissionStatus.permanentlyDenied) {
+                            // Show dialog to guide user to settings
+                            setState(() {
+                              _isTogglingPush = false;
+                            });
+                            _showPermissionDeniedDialog();
+                            return;
+                          } else if (status == PushPermissionStatus.granted || 
+                                     status == PushPermissionStatus.provisional) {
+                            // Permission granted, update UI
+                            final enabled = service.isEnabled;
+                            setState(() {
+                              _pushEnabled = enabled;
+                              _isTogglingPush = false;
+                            });
+                          } else {
+                            // Permission denied but not permanently
+                            setState(() {
+                              _pushEnabled = false;
+                              _isTogglingPush = false;
+                            });
+                            // Show error message inline without using BuildContext after async
+                            debugPrint('ProfilePage: Notification permission is required but was denied');
+                          }
+                        } else {
+                          // Turning OFF
+                          setState(() {
+                            _pushEnabled = v;
                             _isTogglingPush = false;
                           });
+
+                          await service.setEnabled(v);
+
+                          if (!mounted) return;
+                          final enabled = service.isEnabled;
+
+                          if (mounted) {
+                            setState(() {
+                              _pushEnabled = enabled;
+                              _isTogglingPush = false;
+                            });
+                          }
                         }
                       },
               ),

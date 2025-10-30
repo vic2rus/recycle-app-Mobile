@@ -3,13 +3,21 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
 import 'package:recycler_app_mobile/features/customer/history/pages/submission_detail_page.dart';
 
-class RedemptionDetailPage extends StatelessWidget {
+class RedemptionDetailPage extends StatefulWidget {
   final RedemptionTransaction tx;
   const RedemptionDetailPage({super.key, required this.tx});
+
+  @override
+  State<RedemptionDetailPage> createState() => _RedemptionDetailPageState();
+}
+
+class _RedemptionDetailPageState extends State<RedemptionDetailPage> {
+  final GlobalKey _receiptKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +105,7 @@ class RedemptionDetailPage extends StatelessWidget {
   }
 
   Widget _buildRedemptionCard(BuildContext context) {
-    final String purchaseTitle = RedemptionTransaction.purchaseTitleForType(tx.type);
+    final String purchaseTitle = RedemptionTransaction.purchaseTitleForType(widget.tx.type);
     final TextPainter headerMeasure = TextPainter(
       text: TextSpan(
         text: purchaseTitle,
@@ -109,22 +117,24 @@ class RedemptionDetailPage extends StatelessWidget {
 
     final double notchCenterY = 30 + headerMeasure.height + 8;
 
-    final isSvg = tx.logoAsset.toLowerCase().endsWith('.svg');
+    final isSvg = widget.tx.logoAsset.toLowerCase().endsWith('.svg');
     final logo = isSvg
-        ? SvgPicture.asset(tx.logoAsset, width: 28, height: 28)
-        : Image.asset(tx.logoAsset, width: 28, height: 28);
+        ? SvgPicture.asset(widget.tx.logoAsset, width: 28, height: 28)
+        : Image.asset(widget.tx.logoAsset, width: 28, height: 28);
 
-    final String title = StringFormatter.titleCase(tx.itemName);
-    final String amountText = '₦${NumberFormatter.formatCurrency(tx.amount)}';
-    final String pointsText = '-${NumberFormatter.formatWithCommas(tx.points)} pts';
-    final String dateText = RedemptionTransaction.formatLongDate(tx.date);
+    final String title = StringFormatter.titleCase(widget.tx.itemName);
+    final String amountText = '₦${NumberFormatter.formatCurrency(widget.tx.amount)}';
+    final String pointsText = '-${NumberFormatter.formatWithCommas(widget.tx.points)} pts';
+    final String dateText = RedemptionTransaction.formatLongDate(widget.tx.date);
 
     final String? codeLabel =
-        RedemptionTransaction.codeLabelForType(tx.type) ??
-        RedemptionTransaction.inferCodeLabelFromItem(tx.itemName);
-    final String codeValue = tx.code?.isNotEmpty == true ? tx.code! : '-';
+        RedemptionTransaction.codeLabelForType(widget.tx.type) ??
+        RedemptionTransaction.inferCodeLabelFromItem(widget.tx.itemName);
+    final String codeValue = widget.tx.code?.isNotEmpty == true ? widget.tx.code! : '-';
 
-    return ClipPath(
+    return RepaintBoundary(
+      key: _receiptKey,
+      child: ClipPath(
       clipper: TicketClipper(
         cornerRadius: 16,
         notchRadius: 20,
@@ -195,18 +205,31 @@ class RedemptionDetailPage extends StatelessWidget {
               _kvRow('Bank Name', _getBankName()),
               if (_hasAccountNumber()) ...[
                 const SizedBox(height: 12),
-                _kvRow('Account Number', tx.code!),
+                _kvRow('Account Number', widget.tx.code!),
               ],
               if (_hasAccountName()) ...[
                 const SizedBox(height: 12),
-                _kvRow('Account Name', tx.accountName!),
+                _kvRow('Account Name', widget.tx.accountName!),
               ],
             ],
             
             const SizedBox(height: 12),
-            _kvRow('Status', StringFormatter.titleCase(tx.status ?? 'Unknown'), valueColor: _statusColor(tx.status)),
+            _kvRow('Status', StringFormatter.titleCase(widget.tx.status ?? 'Unknown'), valueColor: _statusColor(widget.tx.status)),
+            const SizedBox(height: 16),
+            const Divider(color: AppColors.buttonGray, height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _circleIcon('assets/images/submissions/document-download.svg',
+                    onTap: () => _onDownloadTap(context)),
+                const SizedBox(width: 24),
+                _circleIcon('assets/images/submissions/export.svg',
+                    onTap: () => _onExportTap(context)),
+              ],
+            ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -235,28 +258,73 @@ class RedemptionDetailPage extends StatelessWidget {
     );
   }
 
+  /// Creates a circular icon button with shadow
+  Widget _circleIcon(String asset, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowBlack04,
+              blurRadius: 24,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Center(
+          child: SvgPicture.asset(asset, width: 24, height: 24),
+        ),
+      ),
+    );
+  }
+
+  /// Handle download action - saves receipt to gallery
+  void _onDownloadTap(BuildContext context) {
+    ReceiptCaptureHelper.captureAndSave(
+      _receiptKey,
+      context,
+      filename: 'redemption_detail_receipt',
+    );
+  }
+
+  /// Handle export action - shares receipt as image
+  void _onExportTap(BuildContext context) {
+    ReceiptCaptureHelper.captureAndShare(
+      _receiptKey,
+      context,
+      filename: 'redemption_detail_receipt',
+      text: 'My Redemption Receipt',
+    );
+  }
+
   // Helper methods for bank transfer detection and data extraction
   bool _isBankTransfer() {
-    return tx.type?.toLowerCase() == 'transfer' || 
-           tx.itemName.toLowerCase().contains('bank transfer');
+    return widget.tx.type?.toLowerCase() == 'transfer' || 
+           widget.tx.itemName.toLowerCase().contains('bank transfer');
   }
 
   String _getBankName() {
-    if (tx.bankName?.isNotEmpty == true) {
-      return tx.bankName!;
+    if (widget.tx.bankName?.isNotEmpty == true) {
+      return widget.tx.bankName!;
     }
     // Fallback: extract from itemName if it contains ' - '
-    if (tx.itemName.contains(' - ')) {
-      return tx.itemName.split(' - ').last;
+    if (widget.tx.itemName.contains(' - ')) {
+      return widget.tx.itemName.split(' - ').last;
     }
-    return tx.itemName;
+    return widget.tx.itemName;
   }
 
   bool _hasAccountNumber() {
-    return tx.code?.isNotEmpty == true;
+    return widget.tx.code?.isNotEmpty == true;
   }
 
   bool _hasAccountName() {
-    return tx.accountName?.isNotEmpty == true;
+    return widget.tx.accountName?.isNotEmpty == true;
   }
 }

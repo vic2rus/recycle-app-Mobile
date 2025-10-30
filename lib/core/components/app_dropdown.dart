@@ -48,7 +48,7 @@ class AppDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget displayChild = _selectedChildOrHint();
     return Container(
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: padding ?? const EdgeInsets.only(left: 16, right: 16, top: 16),
       decoration: BoxDecoration(
         color: AppColors.screenBody,
         borderRadius: BorderRadius.circular(borderRadius),
@@ -57,21 +57,32 @@ class AppDropdown<T> extends StatelessWidget {
           width: 2,
         )
       ),
-      child: InkWell(
-        onTap: isLoading ? null : () => _openDropdownSheet(context),
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: Row(
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            if (isExpanded) Expanded(child: displayChild) else Flexible(child: displayChild),
-            const SizedBox(width: 8),
-            SvgPicture.asset(
-              'assets/images/home/arrow_down.svg',
-              width: 20,
-              height: 20,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => _openDropdownSheet(context),
+            borderRadius: BorderRadius.circular(borderRadius),
+            child: Row(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                if (isExpanded) Expanded(child: displayChild) else Flexible(child: displayChild),
+                const SizedBox(width: 8),
+                SvgPicture.asset(
+                  'assets/images/home/arrow_down.svg',
+                  width: 20,
+                  height: 20,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          if (isLoading)
+            LinearProgressIndicator(
+              minHeight: 2,
+              color: AppColors.brandGreen,
+              backgroundColor: AppColors.borderLightGray,
+            ),
+        ],
       ),
     );
   }
@@ -97,17 +108,17 @@ class AppDropdown<T> extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
+      useRootNavigator: false,
+      enableDrag: true,
+      isDismissible: true,
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) {
         String query = '';
-        return AnimatedPadding(
+        return Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
           child: SafeArea(
             child: StatefulBuilder(
               builder: (context, setState) {

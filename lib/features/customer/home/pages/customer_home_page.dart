@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
+import 'package:recycler_app_mobile/core/utils/double_back_to_exit_mixin.dart';
+import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import '../../widgets/customer_bottom_navigation.dart';
 import 'home_content.dart';
 import '../../rewards/pages/redeem_page.dart';
 import '../../recycle/pages/recycle_page.dart';
+import '../../recycle/presentation/providers/submission_cart_provider.dart';
 import '../../history/pages/history_page.dart';
 import '../../profile/pages/profile_page.dart';
 
@@ -19,10 +22,11 @@ class CustomerHomePage extends StatefulWidget {
   State<CustomerHomePage> createState() => _CustomerHomePageState();
 }
 
-class _CustomerHomePageState extends State<CustomerHomePage> {
+class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToExitMixin {
   int _currentIndex = 0; // Default to Home tab
   final GlobalKey<CustomerHomeContentState> _homeContentKey = GlobalKey<CustomerHomeContentState>();
   final GlobalKey _historyPageKey = GlobalKey();
+  final GlobalKey<NavigatorState> _recycleNavigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
@@ -63,7 +67,20 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
         }
       },
     ),    // Redeem tab
-    RecyclePage(onBack: () => _onTabTapped(0)),   // Recycle tab (center button)
+    Navigator(
+      key: _recycleNavigatorKey,
+      onGenerateRoute: (settings) {
+        // Handle initial route for Recycle tab
+        if (settings.name == null || settings.name == '/') {
+          return MaterialPageRoute(
+            builder: (context) => RecyclePage(onBack: () => _onTabTapped(0)),
+            settings: settings,
+          );
+        }
+        // Use app's route generator for all other routes
+        return AppRoutes.onGenerateRoute(settings);
+      },
+    ),   // Recycle tab (center button) wrapped in Navigator for isolated navigation stack
     HistoryPage(key: _historyPageKey),   // History tab
     const ProfilePage(),   // Profile tab
   ];
@@ -71,6 +88,17 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   /// Handle bottom navigation tab selection and update current tab index.
   void _onTabTapped(int index) {
     final previousIndex = _currentIndex;
+    
+    // Clear recycle navigation stack when switching away from recycle tab
+    if (previousIndex == 2 && index != 2) {
+      final recycleNavigator = _recycleNavigatorKey.currentState;
+      if (recycleNavigator != null && recycleNavigator.canPop()) {
+        recycleNavigator.popUntil((route) => route.isFirst);
+      }
+      // Clear cart state when leaving recycle tab
+      context.read<SubmissionCartProvider>().clear();
+    }
+    
     setState(() {
       _currentIndex = index;
     });
@@ -85,18 +113,26 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.screenBody,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _getPages(),
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (bool didPop) {
+        if (!didPop) {
+          handleBackPress();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.screenBody,
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _getPages(),
+        ),
+        bottomNavigationBar: _currentIndex == 2 
+          ? null 
+          : CustomerBottomNavigation(
+              currentIndex: _currentIndex,
+              onTap: _onTabTapped,
+            ),
       ),
-      bottomNavigationBar: _currentIndex == 2 
-        ? null 
-        : CustomerBottomNavigation(
-            currentIndex: _currentIndex,
-            onTap: _onTabTapped,
-          ),
     );
   }
 }

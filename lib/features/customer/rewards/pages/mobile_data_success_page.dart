@@ -4,6 +4,7 @@ import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
 import '../data/models/mobile_data_payment_summary.dart';
 
 /// Success page displayed after successful mobile data purchase.
@@ -12,7 +13,10 @@ import '../data/models/mobile_data_payment_summary.dart';
 /// Side effects: None.
 class MobileDataSuccessPage extends StatelessWidget {
   final MobileDataPaymentSummary summary;
-  const MobileDataSuccessPage({super.key, required this.summary});
+  MobileDataSuccessPage({super.key, required this.summary});
+
+  // GlobalKey for capturing the receipt widget
+  final GlobalKey _receiptKey = GlobalKey();
 
   // Simple formatters (no intl dependency)
   String _formatAmount(double amt) => '₦${amt.toStringAsFixed(0)}';
@@ -133,13 +137,15 @@ class MobileDataSuccessPage extends StatelessWidget {
     // Card padding (top) + header height + spacing above dashed divider
     final double notchCenterY = 30 + headerMeasure.height + 8;
 
-    return ClipPath(
-      clipper: TicketClipper(
-        cornerRadius: 16,
-        notchRadius: 20,
-        notchCenterY: notchCenterY,
-      ),
-      child: Container(
+    return RepaintBoundary(
+      key: _receiptKey,
+      child: ClipPath(
+        clipper: TicketClipper(
+          cornerRadius: 16,
+          notchRadius: 20,
+          notchCenterY: notchCenterY,
+        ),
+        child: Container(
         decoration: _cardDecoration(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
@@ -223,14 +229,15 @@ class MobileDataSuccessPage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _circleIcon('assets/images/submissions/document-download.svg',
-                    onTap: _onDownloadTap),
+                    onTap: () => _onDownloadTap(context)),
                 const SizedBox(width: 24),
                 _circleIcon('assets/images/submissions/export.svg',
-                    onTap: _onExportTap),
+                    onTap: () => _onExportTap(context)),
               ],
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -278,14 +285,23 @@ class MobileDataSuccessPage extends StatelessWidget {
     );
   }
 
-  /// Handle download action
-  void _onDownloadTap() {
-    debugPrint('Download tapped');
+  /// Handle download action - saves receipt to gallery
+  void _onDownloadTap(BuildContext context) {
+    ReceiptCaptureHelper.captureAndSave(
+      _receiptKey,
+      context,
+      filename: 'mobile_data_receipt',
+    );
   }
 
-  /// Handle export action
-  void _onExportTap() {
-    debugPrint('Export tapped');
+  /// Handle export action - shares receipt as image
+  void _onExportTap(BuildContext context) {
+    ReceiptCaptureHelper.captureAndShare(
+      _receiptKey,
+      context,
+      filename: 'mobile_data_receipt',
+      text: 'My Mobile Data Purchase Receipt',
+    );
   }
 
   // Map network names to telco logos used in dropdown; default to data icon

@@ -4,11 +4,15 @@ import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
 import '../data/models/electricity_payment_summary.dart';
 
 class ElectricitySuccessPage extends StatelessWidget {
   final ElectricityPaymentSummary summary;
-  const ElectricitySuccessPage({super.key, required this.summary});
+  ElectricitySuccessPage({super.key, required this.summary});
+
+  // GlobalKey for capturing the receipt widget
+  final GlobalKey _receiptKey = GlobalKey();
 
   String _formatAmount(double amt) => '₦${amt.toStringAsFixed(0)}';
   String _formatDate(DateTime dt) {
@@ -124,13 +128,15 @@ class ElectricitySuccessPage extends StatelessWidget {
 
     final double notchCenterY = 30 + headerMeasure.height + 8;
 
-    return ClipPath(
-      clipper: TicketClipper(
-        cornerRadius: 16,
-        notchRadius: 20,
-        notchCenterY: notchCenterY,
-      ),
-      child: Container(
+    return RepaintBoundary(
+      key: _receiptKey,
+      child: ClipPath(
+        clipper: TicketClipper(
+          cornerRadius: 16,
+          notchRadius: 20,
+          notchCenterY: notchCenterY,
+        ),
+        child: Container(
         decoration: _cardDecoration(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
@@ -212,13 +218,14 @@ class ElectricitySuccessPage extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _circleIcon('assets/images/submissions/document-download.svg', onTap: _onDownloadTap),
+                _circleIcon('assets/images/submissions/document-download.svg', onTap: () => _onDownloadTap(context)),
                 const SizedBox(width: 24),
-                _circleIcon('assets/images/submissions/export.svg', onTap: _onExportTap),
+                _circleIcon('assets/images/submissions/export.svg', onTap: () => _onExportTap(context)),
               ],
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -263,8 +270,24 @@ class ElectricitySuccessPage extends StatelessWidget {
     );
   }
 
-  void _onDownloadTap() {}
-  void _onExportTap() {}
+  /// Handle download action - saves receipt to gallery
+  void _onDownloadTap(BuildContext context) {
+    ReceiptCaptureHelper.captureAndSave(
+      _receiptKey,
+      context,
+      filename: 'electricity_receipt',
+    );
+  }
+
+  /// Handle export action - shares receipt as image
+  void _onExportTap(BuildContext context) {
+    ReceiptCaptureHelper.captureAndShare(
+      _receiptKey,
+      context,
+      filename: 'electricity_receipt',
+      text: 'My Electricity Bill Payment Receipt',
+    );
+  }
 }
 
 class TicketClipper extends CustomClipper<Path> {
