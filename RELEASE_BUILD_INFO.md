@@ -1,7 +1,8 @@
 # Release Build Information - Recycler App Mobile
 
-**Generated:** October 30, 2025  
-**App Version:** 1.0.0+1
+**Generated:** October 30, 2025 at 14:43  
+**App Version:** 1.0.0+1  
+**Flutter:** 3.35.6 | **Dart:** 3.9.2
 
 ---
 
@@ -12,13 +13,30 @@
 - **Size:** 53 MB
 - **Status:** ✅ Successfully signed with release keystore
 - **Application ID:** com.covidox.recyclerewards
+- **Built:** October 30, 2025 at 14:41
 
 ### iOS IPA (Signed for App Store)
 - **Location:** `build/ios/ipa/Recycler App.ipa`
-- **Size:** 21 MB
+- **Size:** 24 MB
 - **Status:** ✅ Successfully signed with development team: 6589ZP4P38
 - **Bundle ID:** com.covidox.recyclerewards
 - **Deployment Target:** iOS 13.0
+- **Built:** October 30, 2025 at 14:43 (Rebuilt with BGTaskSchedulerPermittedIdentifiers fix)
+
+---
+
+## 🔧 Build Issues Resolved
+
+### iOS Validation Error - BGTaskSchedulerPermittedIdentifiers
+**Issue:** Initial IPA upload failed with error 409: "Missing Info.plist value. The Info.plist key 'BGTaskSchedulerPermittedIdentifiers' must contain a list of identifiers..."
+
+**Cause:** The app had `UIBackgroundModes` with `processing` enabled for background tasks, but didn't declare the permitted background task identifiers.
+
+**Fix Applied:** Added `BGTaskSchedulerPermittedIdentifiers` to `ios/Runner/Info.plist` with the following identifiers:
+- `com.covidox.recyclerewards.refresh`
+- `com.covidox.recyclerewards.processing`
+
+**Status:** ✅ Resolved - IPA rebuilt and ready for upload
 
 ---
 

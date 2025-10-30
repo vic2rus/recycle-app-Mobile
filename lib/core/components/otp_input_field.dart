@@ -49,19 +49,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
     super.dispose();
   }
 
-  /// _updateOtp
-  ///
-  /// Intent:
-  /// - Update the current OTP value and trigger callbacks.
-  ///
-  /// Inputs:
-  /// - None. Reads from controllers.
-  ///
-  /// Outputs:
-  /// - None. Updates state and triggers callbacks.
-  ///
-  /// Side effects:
-  /// - Calls onChanged and onCompleted callbacks.
+  /// Updates the current OTP value and triggers callbacks.
   void _updateOtp() {
     final otp = _controllers.map((controller) => controller.text).join();
     
@@ -72,22 +60,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
     }
   }
 
-  /// _onChanged
-  ///
-  /// Intent:
-  /// - Handles text input changes for individual OTP fields.
-  /// - Manages auto-focus progression and paste detection.
-  ///
-  /// Inputs:
-  /// - value: New text value.
-  /// - index: Field index (0-5).
-  ///
-  /// Outputs:
-  /// - None. Updates controllers and focus.
-  ///
-  /// Side effects:
-  /// - Moves focus to next/previous field.
-  /// - Handles paste operations.
+  /// Handles text input changes with auto-focus progression and paste detection.
   void _onChanged(String value, int index) {
     if (value.isNotEmpty && value.length > 1) {
       // Handle paste operation
@@ -107,21 +80,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
     _updateOtp();
   }
 
-  /// _onKeyEvent
-  ///
-  /// Intent:
-  /// - Handles backspace key events for proper field navigation.
-  /// - Moves focus to previous field when current field is empty.
-  ///
-  /// Inputs:
-  /// - event: Key event.
-  /// - index: Field index.
-  ///
-  /// Outputs:
-  /// - KeyEventResult indicating if event was handled.
-  ///
-  /// Side effects:
-  /// - May move focus to previous field.
+  /// Handles backspace key events for proper field navigation.
   KeyEventResult _onKeyEvent(KeyEvent event, int index) {
     if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
       if (_controllers[index].text.isEmpty && index > 0) {
@@ -132,21 +91,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
     return KeyEventResult.ignored;
   }
 
-  /// _handlePaste
-  ///
-  /// Intent:
-  /// - Handles paste operations by distributing digits across fields.
-  /// - Validates pasted content and fills appropriate fields.
-  ///
-  /// Inputs:
-  /// - pastedText: The pasted text content.
-  /// - startIndex: Starting field index.
-  ///
-  /// Outputs:
-  /// - None. Updates controllers.
-  ///
-  /// Side effects:
-  /// - Fills multiple OTP fields with pasted digits.
+  /// Handles paste operations by distributing digits across fields.
   void _handlePaste(String pastedText, int startIndex) {
     // Extract only digits from pasted text
     final digits = pastedText.replaceAll(RegExp(r'[^0-9]'), '');
@@ -172,20 +117,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
     _updateOtp();
   }
 
-  /// _buildOtpField
-  ///
-  /// Intent:
-  /// - Builds individual OTP input field with proper styling.
-  /// - Applies error states and focus handling.
-  ///
-  /// Inputs:
-  /// - index: Field index (0-5).
-  ///
-  /// Outputs:
-  /// - Widget representing single OTP input field.
-  ///
-  /// Side effects:
-  /// - None. Pure UI building function.
+  /// Builds individual OTP input field with proper styling and error states.
   Widget _buildOtpField(int index) {
     final cs = Theme.of(context).colorScheme;
     final hasError = widget.errorMessage != null && widget.errorMessage!.isNotEmpty;

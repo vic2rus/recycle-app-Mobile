@@ -128,6 +128,9 @@ class ReceiptCaptureHelper {
       final File file = File(filePath);
       await file.writeAsBytes(imageBytes);
 
+      // Check if context is still mounted after async operation
+      if (!context.mounted) return false;
+
       // Get the position for iOS share dialog
       final RenderBox? box = context.findRenderObject() as RenderBox?;
       final Rect? sharePositionOrigin = box != null
@@ -234,6 +237,9 @@ class ReceiptCaptureHelper {
       }
       return;
     }
+
+    // Check if context is still mounted after async operation
+    if (!context.mounted) return;
 
     // Share image
     final bool success =

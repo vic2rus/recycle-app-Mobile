@@ -115,7 +115,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvoked: (bool didPop) {
+      onPopInvokedWithResult: (bool didPop, dynamic result) {
         if (!didPop) {
           handleBackPress();
         }

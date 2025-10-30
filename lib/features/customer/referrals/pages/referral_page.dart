@@ -87,7 +87,7 @@ class _ReferralPageState extends State<ReferralPage> {
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 30),
 
                 // Main card
                 Expanded(
@@ -167,16 +167,24 @@ class _ReferralPageState extends State<ReferralPage> {
                                   const SizedBox(width: 8),
                                   InkWell(
                                     onTap: () {
-                                      final text = referralController.text.trim();
+                                      final text =
+                                          referralController.text.trim();
                                       if (text.isEmpty) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('Referral code not available yet')),
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                              content: Text(
+                                                  'Referral code not available yet')),
                                         );
                                         return;
                                       }
-                                      Clipboard.setData(ClipboardData(text: text));
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Referral code copied')),
+                                      Clipboard.setData(
+                                          ClipboardData(text: text));
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                            content:
+                                                Text('Referral code copied')),
                                       );
                                     },
                                     child: Image.asset(
@@ -191,36 +199,50 @@ class _ReferralPageState extends State<ReferralPage> {
                               const SizedBox(height: 20),
 
                               // Invite Friends button
-                               MyButton(
+                              MyButton(
                                 key: _inviteButtonKey,
-                                 buttonText: 'Invite Friends',
-                                 fullWidth: true,
-                                 backgroundColor: AppColors.accent,
-                                 foregroundColor: AppColors.black,
-                                 isDisabled: code.isEmpty,
+                                buttonText: 'Invite Friends',
+                                fullWidth: true,
+                                backgroundColor: AppColors.accent,
+                                foregroundColor: AppColors.black,
+                                isDisabled: code.isEmpty,
                                 onTap: () {
-                                  final String shareText = _buildInviteText(code: code, link: link);
+                                  final String shareText =
+                                      _buildInviteText(code: code, link: link);
                                   try {
-                                    final BuildContext ctx = _inviteButtonKey.currentContext ?? context;
-                                    final RenderBox? box = ctx.findRenderObject() as RenderBox?;
-                                    final RenderBox? overlayBox = Overlay.of(ctx).context.findRenderObject() as RenderBox?;
+                                    final BuildContext ctx =
+                                        _inviteButtonKey.currentContext ??
+                                            context;
+                                    final RenderBox? box =
+                                        ctx.findRenderObject() as RenderBox?;
+                                    final RenderBox? overlayBox =
+                                        Overlay.of(ctx)
+                                            .context
+                                            .findRenderObject() as RenderBox?;
                                     Rect origin;
                                     if (box != null && overlayBox != null) {
-                                      origin = box.localToGlobal(Offset.zero, ancestor: overlayBox) & box.size;
+                                      origin = box.localToGlobal(Offset.zero,
+                                              ancestor: overlayBox) &
+                                          box.size;
                                     } else if (box != null) {
-                                      origin = box.localToGlobal(Offset.zero) & box.size;
+                                      origin = box.localToGlobal(Offset.zero) &
+                                          box.size;
                                     } else {
                                       final size = MediaQuery.of(ctx).size;
-                                      origin = Rect.fromLTWH(0, 0, size.width, size.height);
+                                      origin = Rect.fromLTWH(
+                                          0, 0, size.width, size.height);
                                     }
-                                    Share.share(shareText, sharePositionOrigin: origin);
+                                    Share.share(shareText,
+                                        sharePositionOrigin: origin);
                                   } catch (e) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Unable to open share sheet: $e')),
+                                      SnackBar(
+                                          content: Text(
+                                              'Unable to open share sheet: $e')),
                                     );
                                   }
                                 },
-                               ),
+                              ),
                             ],
                           ),
                         ),
@@ -270,7 +292,8 @@ class _ReferralPageState extends State<ReferralPage> {
   }
 
   String _buildInviteText({required String code, required String link}) {
-    final String msg = 'Hey! Use my referral code $code to sign up for Recycler Rewards.';
+    final String msg =
+        'Hey! Use my referral code $code to sign up for Recycler Rewards.';
     if (link.isNotEmpty) {
       return '$msg\nJoin using this link: $link';
     }

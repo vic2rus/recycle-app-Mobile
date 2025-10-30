@@ -30,36 +30,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  /// _validateEmail
-  ///
-  /// Intent:
-  /// - Validate email format using shared validation utility.
-  ///
-  /// Inputs:
-  /// - email: String to validate.
-  ///
-  /// Outputs:
-  /// - Returns null if valid, error message string if invalid.
-  ///
-  /// Side effects:
-  /// - None. Pure validation function.
+  /// Validates email format using shared validation utility.
   String? _validateEmail(String email) {
     return ValidationUtils.validateEmail(email);
   }
 
-  /// _isFormValid
-  ///
-  /// Intent:
-  /// - Check if the email field is valid for submission.
-  ///
-  /// Inputs:
-  /// - None. Uses current form state.
-  ///
-  /// Outputs:
-  /// - Returns true if form is valid, false otherwise.
-  ///
-  /// Side effects:
-  /// - Updates email error state.
+  /// Checks if the email field is valid for submission.
   bool _isFormValid() {
     final emailError = _validateEmail(_emailController.text);
 
@@ -70,46 +46,18 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     return emailError == null;
   }
 
-  /// _onFieldChanged
-  ///
-  /// Intent:
-  /// - Handle real-time validation when email field value changes.
-  ///
-  /// Inputs:
-  /// - value: String current value of the email field.
-  ///
-  /// Outputs:
-  /// - None. Updates error state.
-  ///
-  /// Side effects:
-  /// - Updates email error state.
+  /// Handles real-time validation when email field value changes.
   void _onFieldChanged(String value) {
     setState(() {
       _emailError = _validateEmail(value);
     });
   }
 
-  /// _handleResetPassword
-  ///
-  /// Intent:
-  /// - Handle forgot password request by calling the API.
-  /// - Navigate to OTP verification page on success.
-  /// - Show error messages on failure.
-  /// - Handle EMAIL_ALREADY_VERIFIED error without navigating to OTP.
-  ///
-  /// Inputs:
-  /// - None (uses form state and email controller).
-  ///
-  /// Outputs:
-  /// - None (side effects only).
-  ///
-  /// Side effects:
-  /// - Calls forgot password API.
-  /// - Shows loading state and error messages.
-  /// - Navigates to OTP verification on success only.
+  /// Handles forgot password request and navigates to reset password page on success.
   Future<void> _handleResetPassword() async {
     if (!_isFormValid()) return;
 
+FocusScope.of(context).unfocus();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     
     setState(() {
@@ -178,49 +126,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
   }
 
-  /// _showSuccessDialog
-  ///
-  /// Intent:
-  /// - Display success dialog after password reset request.
-  /// - Inform user that OTP has been sent to their email.
-  ///
-  /// Inputs: None.
-  /// Outputs: None.
-  /// Side effects: Shows dialog with success message.
-  // void _showSuccessDialog() {
-  //   showDialog(
-  //     context: context,
-  //     barrierDismissible: false,
-  //     builder: (BuildContext context) {
-  //       return AlertDialog(
-  //         shape: RoundedRectangleBorder(
-  //           borderRadius: BorderRadius.circular(16),
-  //         ),
-  //         title: const Text(
-  //           'Check Your Email',
-  //           style: TextStyle(
-  //             fontWeight: FontWeight.bold,
-  //           ),
-  //         ),
-  //         content: Text(
-  //           'We have sent an OTP to ${_emailController.text}. Please check your email and enter the code to reset your password.',
-  //           style: const TextStyle(
-  //             fontSize: 14,
-  //           ),
-  //         ),
-  //         actions: [
-  //           TextButton(
-  //             onPressed: () {
-  //               Navigator.of(context).pop();
-  //               Navigator.of(context).pop(); // Go back to login
-  //             },
-  //             child: const Text('OK'),
-  //           ),
-  //         ],
-  //       );
-  //     },
-  //   );
-  // }
 
   @override
   Widget build(BuildContext context) {
@@ -252,20 +157,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
   }
 
-  /// _buildForgotPasswordCard
-  ///
-  /// Intent:
-  /// - Build the main forgot password sheet that overlaps the header and extends to the bottom edge of the screen.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for theming and layout.
-  /// - cs: ColorScheme to keep colors consistent with the app theme.
-  ///
-  /// Outputs:
-  /// - Returns a Container widget styled as a card/sheet.
-  ///
-  /// Side effects:
-  /// - None. Pure UI composition.
+  /// Builds the main forgot password card that overlaps the header.
   Widget _buildForgotPasswordCard(BuildContext context, ColorScheme cs) {
     return Container(
       decoration: BoxDecoration(
