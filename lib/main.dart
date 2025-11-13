@@ -112,6 +112,9 @@ void main() async {
   final submissionsRemoteDataSource = SubmissionsRemoteDataSourceImpl(apiClient);
   final submissionsRepository = SubmissionsRepositoryImpl(submissionsRemoteDataSource);
 
+  // Initialize push notifications service as singleton
+  final pushNotificationsService = PushNotificationsService(apiClient, sharedPreferences);
+
   runApp(MyApp(
     authRepository: authRepository,
     dashboardRemoteDataSource: dashboardRemoteDataSource,
@@ -119,6 +122,7 @@ void main() async {
     apiClient: apiClient,
     submissionsRepository: submissionsRepository,
     sharedPreferences: sharedPreferences,
+    pushNotificationsService: pushNotificationsService,
   ));
 }
 
@@ -129,6 +133,7 @@ class MyApp extends StatefulWidget {
   final DashboardLocalDataSourceImpl dashboardLocalDataSource;
   final SubmissionsRepositoryImpl submissionsRepository;
   final SharedPreferences sharedPreferences;
+  final PushNotificationsService pushNotificationsService;
 
   const MyApp({
     super.key,
@@ -138,6 +143,7 @@ class MyApp extends StatefulWidget {
     required this.dashboardLocalDataSource,
     required this.submissionsRepository,
     required this.sharedPreferences,
+    required this.pushNotificationsService,
   });
 
   @override
@@ -313,12 +319,9 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Push notifications service provider
-        Provider<PushNotificationsService>(
-          create: (_) => PushNotificationsService(
-            widget.apiClient,
-            widget.sharedPreferences,
-          ),
+        // Push notifications service provider (singleton instance)
+        Provider<PushNotificationsService>.value(
+          value: widget.pushNotificationsService,
         ),
         ChangeNotifierProvider<AuthProvider>(
           create: (context) => AuthProvider(

@@ -27,6 +27,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
   final GlobalKey<CustomerHomeContentState> _homeContentKey = GlobalKey<CustomerHomeContentState>();
   final GlobalKey _historyPageKey = GlobalKey();
   final GlobalKey<NavigatorState> _recycleNavigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ProfilePageState> _profilePageKey = GlobalKey<ProfilePageState>();
 
   @override
   void initState() {
@@ -35,11 +36,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
     if (kDebugMode) {
       print('CustomerHomePage: Initialized - user successfully navigated to home screen');
     }
-    // Request permission and register push token via service after first frame
+    // Reconcile push token state right after login without unnecessary prompts
     if (!kIsWeb) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         final service = context.read<PushNotificationsService>();
-        service.requestPermissionAndRegisterIfNeeded();
+        service.reconcileWithServerAfterLogin();
       });
     }
   }
@@ -82,7 +84,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
       },
     ),   // Recycle tab (center button) wrapped in Navigator for isolated navigation stack
     HistoryPage(key: _historyPageKey),   // History tab
-    const ProfilePage(),   // Profile tab
+    ProfilePage(key: _profilePageKey),   // Profile tab
   ];
 
   /// Handle bottom navigation tab selection and update current tab index.
@@ -108,6 +110,13 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
       _homeContentKey.currentState?.onVisibilityChanged(true);
     } else if (previousIndex == 0 && index != 0) {
       _homeContentKey.currentState?.onVisibilityChanged(false);
+    }
+    
+    // Notify profile page when it becomes visible to refresh push toggle state
+    if (index == 4 && previousIndex != 4) {
+      _profilePageKey.currentState?.onVisibilityChanged(true);
+    } else if (previousIndex == 4 && index != 4) {
+      _profilePageKey.currentState?.onVisibilityChanged(false);
     }
   }
 

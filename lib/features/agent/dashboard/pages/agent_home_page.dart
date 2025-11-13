@@ -19,10 +19,11 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
     if (kDebugMode) {
       print('AgentHomePage: Initialized - agent successfully navigated to home screen');
     }
-    // Request permission and register push token via service after first frame
+    // Reconcile push token state right after login without unnecessary prompts
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final service = context.read<PushNotificationsService>();
-      service.requestPermissionAndRegisterIfNeeded();
+      service.reconcileWithServerAfterLogin();
     });
   }
 

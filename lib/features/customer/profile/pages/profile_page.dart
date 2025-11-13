@@ -17,26 +17,38 @@ class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  State<ProfilePage> createState() => ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
-  bool _pushEnabled = true;
+class ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
   bool _isTogglingPush = false;
   String? _appVersion;
 
   @override
   void initState() {
     super.initState();
-    // Initialize push toggle from persisted state
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final service = context.read<PushNotificationsService>();
-      final enabled = service.isEnabled;
-      if (mounted) {
-        setState(() => _pushEnabled = enabled);
-      }
-    });
+    WidgetsBinding.instance.addObserver(this);
     _loadAppVersion();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // UI automatically reflects the latest state via ValueListenableBuilder
+      // No need to manually sync here
+    }
+  }
+
+  /// Called when the visibility state of this widget changes (when tab is switched).
+  void onVisibilityChanged(bool isVisible) {
+    // UI automatically reflects the latest state via ValueListenableBuilder
+    // No need to manually sync here
   }
 
   Future<void> _loadAppVersion() async {
@@ -344,68 +356,52 @@ class _ProfilePageState extends State<ProfilePage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Switch.adaptive(
-                value: _pushEnabled,
-                activeThumbColor: AppColors.brandGreen,
-                onChanged: _isTogglingPush
-                    ? null
-                    : (v) async {
-                        final service = context.read<PushNotificationsService>();
-                        
-                        // If turning ON, check permission status first
-                        if (v) {
-                          setState(() {
-                            _isTogglingPush = true;
-                          });
-
-                          final status = await service.requestPermissionWithStatusCheck();
-
-                          if (!mounted) return;
-
-                          if (status == PushPermissionStatus.permanentlyDenied) {
-                            // Show dialog to guide user to settings
-                            setState(() {
-                              _isTogglingPush = false;
-                            });
-                            _showPermissionDeniedDialog();
-                            return;
-                          } else if (status == PushPermissionStatus.granted || 
-                                     status == PushPermissionStatus.provisional) {
-                            // Permission granted, update UI
-                            final enabled = service.isEnabled;
-                            setState(() {
-                              _pushEnabled = enabled;
-                              _isTogglingPush = false;
-                            });
-                          } else {
-                            // Permission denied but not permanently
-                            setState(() {
-                              _pushEnabled = false;
-                              _isTogglingPush = false;
-                            });
-                            // Show error message inline without using BuildContext after async
-                            debugPrint('ProfilePage: Notification permission is required but was denied');
-                          }
-                        } else {
-                          // Turning OFF
-                          setState(() {
-                            _pushEnabled = v;
-                            _isTogglingPush = false;
-                          });
-
-                          await service.setEnabled(v);
-
-                          if (!mounted) return;
-                          final enabled = service.isEnabled;
-
-                          if (mounted) {
-                            setState(() {
-                              _pushEnabled = enabled;
-                              _isTogglingPush = false;
-                            });
-                          }
-                        }
-                      },
+              Builder(
+                builder: (context) {
+                  final service = context.read<PushNotificationsService>();
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: service.pushEnabled,
+                    builder: (context, enabled, _) {
+                      return Switch.adaptive(
+                        value: enabled,
+                        activeThumbColor: AppColors.brandGreen,
+                        onChanged: _isTogglingPush
+                            ? null
+                            : (v) async {
+                                // If turning ON, request permission first
+                                if (v) {
+                                  setState(() {
+                                    _isTogglingPush = true;
+                                  });
+                                  final status = await service.requestPermissionWithStatusCheck();
+                                  if (!mounted) return;
+                                  if (status == PushPermissionStatus.permanentlyDenied) {
+                                    setState(() {
+                                      _isTogglingPush = false;
+                                    });
+                                    _showPermissionDeniedDialog();
+                                    return;
+                                  }
+                                  // For granted/provisional/other, the service will update pushEnabled
+                                  setState(() {
+                                    _isTogglingPush = false;
+                                  });
+                                } else {
+                                  // Turning OFF
+                                  setState(() {
+                                    _isTogglingPush = true;
+                                  });
+                                  await service.setEnabled(false);
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _isTogglingPush = false;
+                                  });
+                                }
+                              },
+                      );
+                    },
+                  );
+                },
               ),
               const SizedBox(width: 8),
               if (_isTogglingPush)
