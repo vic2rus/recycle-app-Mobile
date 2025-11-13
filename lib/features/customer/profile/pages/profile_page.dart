@@ -1,40 +1,54 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:app_settings/app_settings.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
-import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  State<ProfilePage> createState() => ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
-  bool _pushEnabled = true;
+class ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
   bool _isTogglingPush = false;
   String? _appVersion;
 
   @override
   void initState() {
     super.initState();
-    // Initialize push toggle from persisted state
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final service = context.read<PushNotificationsService>();
-      final enabled = service.isEnabled;
-      if (mounted) {
-        setState(() => _pushEnabled = enabled);
-      }
-    });
+    WidgetsBinding.instance.addObserver(this);
     _loadAppVersion();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // UI automatically reflects the latest state via ValueListenableBuilder
+      // No need to manually sync here
+    }
+  }
+
+  /// Called when the visibility state of this widget changes (when tab is switched).
+  void onVisibilityChanged(bool isVisible) {
+    // UI automatically reflects the latest state via ValueListenableBuilder
+    // No need to manually sync here
   }
 
   Future<void> _loadAppVersion() async {
@@ -43,6 +57,71 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() {
       _appVersion = '${info.version}+${info.buildNumber}';
     });
+  }
+
+  /// Shows a dialog informing the user that notification permission is permanently denied
+  /// and guides them to device settings.
+  void _showPermissionDeniedDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Notification Permission Required',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.black,
+          ),
+        ),
+        content: Text(
+          'To receive push notifications, you need to enable notification permissions in your device settings.\n\n'
+          'Go to Settings > ${Platform.isIOS ? 'Notifications > Recycler App' : 'Apps > Recycler App > Permissions > Notifications'} and enable notifications.',
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.darkText,
+          ),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppColors.greyText,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final navigator = Navigator.of(ctx);
+              navigator.pop();
+              // Open app settings
+              try {
+                await AppSettings.openAppSettings(type: AppSettingsType.notification);
+              } catch (_) {
+                // Fallback: try opening general app settings
+                try {
+                  await AppSettings.openAppSettings();
+                } catch (_) {
+                  // Silently fail - user can manually open settings
+                }
+              }
+            },
+            child: const Text(
+              'Open Settings',
+              style: TextStyle(
+                color: AppColors.brandGreen,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -277,35 +356,52 @@ class _ProfilePageState extends State<ProfilePage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Switch.adaptive(
-                value: _pushEnabled,
-                activeThumbColor: AppColors.brandGreen,
-                onChanged: _isTogglingPush
-                    ? null
-                    : (v) async {
-                        final service = context.read<PushNotificationsService>();
-                        // If turning ON, show toast and loader
-                        if (v) {
-                          ToastService.showInfo(context, 'Enabling notifications...');
-                        }
-
-                        setState(() {
-                          _pushEnabled = v;
-                          _isTogglingPush = v; // show loader only when enabling
-                        });
-
-                        await service.setEnabled(v);
-
-                        if (!mounted) return;
-                        final enabled = service.isEnabled;
-
-                        if (mounted) {
-                          setState(() {
-                            _pushEnabled = enabled;
-                            _isTogglingPush = false;
-                          });
-                        }
-                      },
+              Builder(
+                builder: (context) {
+                  final service = context.read<PushNotificationsService>();
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: service.pushEnabled,
+                    builder: (context, enabled, _) {
+                      return Switch.adaptive(
+                        value: enabled,
+                        activeThumbColor: AppColors.brandGreen,
+                        onChanged: _isTogglingPush
+                            ? null
+                            : (v) async {
+                                // If turning ON, request permission first
+                                if (v) {
+                                  setState(() {
+                                    _isTogglingPush = true;
+                                  });
+                                  final status = await service.requestPermissionWithStatusCheck();
+                                  if (!mounted) return;
+                                  if (status == PushPermissionStatus.permanentlyDenied) {
+                                    setState(() {
+                                      _isTogglingPush = false;
+                                    });
+                                    _showPermissionDeniedDialog();
+                                    return;
+                                  }
+                                  // For granted/provisional/other, the service will update pushEnabled
+                                  setState(() {
+                                    _isTogglingPush = false;
+                                  });
+                                } else {
+                                  // Turning OFF
+                                  setState(() {
+                                    _isTogglingPush = true;
+                                  });
+                                  await service.setEnabled(false);
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _isTogglingPush = false;
+                                  });
+                                }
+                              },
+                      );
+                    },
+                  );
+                },
               ),
               const SizedBox(width: 8),
               if (_isTogglingPush)

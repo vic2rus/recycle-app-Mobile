@@ -335,12 +335,24 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              'Add Item',
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.black),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Add Item',
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.black),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppColors.black87),
+                  onPressed: () => Navigator.pop(context),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  iconSize: 24,
+                ),
+              ],
             ),
             const SizedBox(height: 12),
 

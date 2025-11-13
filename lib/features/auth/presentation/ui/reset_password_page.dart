@@ -87,23 +87,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   //   return null;
   // }
 
-  /// _handleResetPassword
-  ///
-  /// Intent:
-  /// - Handle password reset by calling the API with new password and OTP.
-  /// - Navigate to login page on success.
-  /// - Show error messages on failure.
-  ///
-  /// Inputs:
-  /// - None (uses form state and controllers).
-  ///
-  /// Outputs:
-  /// - None (side effects only).
-  ///
-  /// Side effects:
-  /// - Calls reset password API.
-  /// - Shows loading state and error messages.
-  /// - Navigates to login on success.
+  /// Handles password reset by calling the API and navigating to login on success.
   Future<void> _handleResetPassword() async {
     FocusScope.of(context).unfocus();
     // Manual validation since MyTextField doesn't have validator
@@ -207,20 +191,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     );
   }
 
-  /// _buildResetPasswordCard
-  ///
-  /// Intent:
-  /// - Build the main reset password sheet that overlaps the header and extends to the bottom edge of the screen.
-  ///
-  /// Inputs:
-  /// - context: BuildContext for theming and layout.
-  /// - cs: ColorScheme to keep colors consistent with the app theme.
-  ///
-  /// Outputs:
-  /// - Returns a Container widget styled as a card/sheet.
-  ///
-  /// Side effects:
-  /// - None. Pure UI composition.
+  /// Builds the main reset password card that overlaps the header.
   Widget _buildResetPasswordCard(BuildContext context, ColorScheme cs) {
     return Container(
       decoration: BoxDecoration(
@@ -322,6 +293,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   onTap: _isLoading ? () {} : () => _handleResetPassword(),
                   buttonText: _isLoading ? 'Resetting...' : 'Reset Password',
                   isDisabled: _isLoading,
+                  fullWidth: true,
                 ),
                 
                 const SizedBox(height: 40),

@@ -37,7 +37,7 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<LocationsProvider>().prefetchLocations();
+      context.read<LocationsProvider>().refreshLocations();
     });
   }
 
@@ -84,12 +84,12 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
       debugPrint('[SubmissionEntry] openAddItemSheet editIndex=${editIndex?.toString() ?? 'null'}');
     }
     if (kDebugMode && Platform.isIOS) {
-      debugPrint('[SubmissionEntry] bottomSheet config useRootNavigator=false, isDismissible=false, enableDrag=false');
+      debugPrint('[SubmissionEntry] bottomSheet config useRootNavigator=true, isDismissible=false (iOS), enableDrag=false (iOS)');
     }
     final future = showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useRootNavigator: Platform.isIOS ? false : false,
+      useRootNavigator: true,
       isDismissible: Platform.isIOS ? false : true,
       enableDrag: Platform.isIOS ? false : true,
       backgroundColor: Colors.white,

@@ -6,6 +6,7 @@ import 'package:recycler_app_mobile/core/components/app_top_bar.dart';
 import 'package:provider/provider.dart';
 import '../data/models/material_item.dart';
 import '../presentation/providers/materials_provider.dart';
+import '../presentation/providers/locations_provider.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 
 /// Recycle tab: material selection carousel to kick off submissions.
@@ -29,6 +30,10 @@ class _RecyclePageState extends State<RecyclePage> {
   void initState() {
     super.initState();
     _pageController = PageController(viewportFraction: 0.85);
+    // Prefetch locations early so they're ready when user navigates to submission entry
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<LocationsProvider>().prefetchLocations();
+    });
   }
 
   @override
