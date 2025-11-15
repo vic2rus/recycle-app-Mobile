@@ -43,6 +43,11 @@ import 'package:recycler_app_mobile/features/customer/referrals/presentation/pro
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/presentation/providers/agent_dashboard_provider.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/agent_submissions_repository_impl.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/agent_submissions_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/deals_repository_impl.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/deals_remote_datasource.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -112,6 +117,14 @@ void main() async {
   final submissionsRemoteDataSource = SubmissionsRemoteDataSourceImpl(apiClient);
   final submissionsRepository = SubmissionsRepositoryImpl(submissionsRemoteDataSource);
 
+  // Initialize agent submissions dependencies
+  final agentSubmissionsRemoteDataSource = AgentSubmissionsRemoteDataSourceImpl(apiClient);
+  final agentSubmissionsRepository = AgentSubmissionsRepositoryImpl(agentSubmissionsRemoteDataSource);
+
+  // Initialize deals dependencies
+  final dealsRemoteDataSource = DealsRemoteDataSourceImpl(apiClient);
+  final dealsRepository = DealsRepositoryImpl(dealsRemoteDataSource);
+
   // Initialize push notifications service as singleton
   final pushNotificationsService = PushNotificationsService(apiClient, sharedPreferences);
 
@@ -121,6 +134,8 @@ void main() async {
     dashboardLocalDataSource: dashboardLocalDataSource,
     apiClient: apiClient,
     submissionsRepository: submissionsRepository,
+    agentSubmissionsRepository: agentSubmissionsRepository,
+    dealsRepository: dealsRepository,
     sharedPreferences: sharedPreferences,
     pushNotificationsService: pushNotificationsService,
   ));
@@ -132,6 +147,8 @@ class MyApp extends StatefulWidget {
   final DashboardRemoteDataSourceImpl dashboardRemoteDataSource;
   final DashboardLocalDataSourceImpl dashboardLocalDataSource;
   final SubmissionsRepositoryImpl submissionsRepository;
+  final AgentSubmissionsRepositoryImpl agentSubmissionsRepository;
+  final DealsRepositoryImpl dealsRepository;
   final SharedPreferences sharedPreferences;
   final PushNotificationsService pushNotificationsService;
 
@@ -142,6 +159,8 @@ class MyApp extends StatefulWidget {
     required this.dashboardRemoteDataSource,
     required this.dashboardLocalDataSource,
     required this.submissionsRepository,
+    required this.agentSubmissionsRepository,
+    required this.dealsRepository,
     required this.sharedPreferences,
     required this.pushNotificationsService,
   });
@@ -395,6 +414,13 @@ class _MyAppState extends State<MyApp> {
         ),
         ChangeNotifierProvider<SubmissionCartProvider>(
           create: (_) => SubmissionCartProvider(),
+        ),
+        // Agent dashboard provider
+        ChangeNotifierProvider<AgentDashboardProvider>(
+          create: (context) => AgentDashboardProvider(
+            submissionsRepository: widget.agentSubmissionsRepository,
+            dealsRepository: widget.dealsRepository,
+          ),
         ),
       ],
       child: MaterialApp(

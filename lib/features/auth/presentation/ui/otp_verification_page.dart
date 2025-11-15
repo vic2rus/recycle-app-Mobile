@@ -109,17 +109,14 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
       if (!mounted) return;
 
       if (success) {
-        ToastService.showSuccess(context, 'OTP verified successfully!');
+        ToastService.showSuccess(context, 'OTP verified successfully! Please login to continue.');
         
         if (widget.isFromForgotPassword) {
           // Navigate to reset password page
           AppRoutes.navigateToResetPassword(context, email: widget.email);
         } else {
-          // Complete registration and navigate to appropriate home, clearing auth stack
-          final targetRoute = widget.userType == UserType.customer
-              ? AppRoutes.customerHome
-              : AppRoutes.agentHome;
-          Navigator.pushNamedAndRemoveUntil(context, targetRoute, (route) => false);
+          // Navigate to login screen after successful OTP verification
+          AppRoutes.navigateToLogin(context);
         }
       } else {
         final errorMessage = authProvider.errorMessage ?? 'Invalid OTP code. Please try again.';

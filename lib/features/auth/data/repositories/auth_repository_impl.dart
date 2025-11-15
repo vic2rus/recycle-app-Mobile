@@ -1,5 +1,6 @@
 import 'package:recycler_app_mobile/features/auth/data/models/otp_verification_request_model.dart';
 import 'package:recycler_app_mobile/features/auth/data/models/sign_up_request_model.dart';
+import 'package:recycler_app_mobile/features/auth/data/models/agent_sign_up_request_model.dart';
 import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
 import '../models/forgot_password_request_model.dart';
@@ -88,7 +89,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<User> signUp({
+  Future<void> signUp({
     required String firstName,
     required String lastName,
     required String email,
@@ -107,18 +108,33 @@ class AuthRepositoryImpl implements AuthRepository {
       referralCode: referralCode,
     );
 
-    // Register with remote API
-    final userModel = await _remoteDataSource.signUp(signUpRequest);
-
-    // Store user data locally
-    await _localDataSource.saveUser(userModel);
-
-    // Return domain entity
-    return userModel.toDomain();
+    // Register with remote API - no user data returned
+    await _remoteDataSource.signUp(signUpRequest);
+    // User must verify OTP and then login to get authenticated
   }
 
   @override
-  Future<User> verifyOtp({
+  Future<void> signUpAgent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required int locationId,
+  }) async {
+    final agentSignUpRequest = AgentSignUpRequestModel(
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+      phone: phone,
+      locationId: locationId,
+    );
+
+    // Register agent with remote API - no user data returned (pending approval)
+    await _remoteDataSource.signUpAgent(agentSignUpRequest);
+  }
+
+  @override
+  Future<void> verifyOtp({
     required String email,
     required String otpCode,
   }) async {
@@ -127,14 +143,9 @@ class AuthRepositoryImpl implements AuthRepository {
       otpCode: otpCode,
     );
 
-    // Verify OTP with remote API
-    final userModel = await _remoteDataSource.verifyOtp(otpRequest);
-
-    // Update stored user data
-    await _localDataSource.saveUser(userModel);
-
-    // Return updated domain entity
-    return userModel.toDomain();
+    // Verify OTP with remote API - no user data returned
+    await _remoteDataSource.verifyOtp(otpRequest);
+    // User must login to get authenticated
   }
 
   /// Resend OTP code to user's email address.
@@ -146,10 +157,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Initiate forgot password flow by sending OTP to user's email.
   @override
-  Future<void> forgotPassword(String email, String userType) async {
+  Future<void> forgotPassword(String email) async {
     final forgotPasswordRequest = ForgotPasswordRequestModel(
       email: email,
-      type: userType,
     );
     await _remoteDataSource.forgotPassword(forgotPasswordRequest);
   }

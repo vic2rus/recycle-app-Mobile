@@ -1,14 +1,12 @@
 /// Data model for forgot password API request payload.
-/// Inputs: email: User's email address for password reset. type: User type (customer, agent, admin).
+/// Inputs: email: User's email address for password reset.
 /// Outputs: Model with JSON serialization capabilities.
 /// Side effects: None.
 class ForgotPasswordRequestModel {
   final String email;
-  final String type;
 
   const ForgotPasswordRequestModel({
     required this.email,
-    required this.type,
   });
 
   /// toJson
@@ -19,7 +17,6 @@ class ForgotPasswordRequestModel {
   Map<String, dynamic> toJson() {
     return {
       'email': email,
-      'type': type,
     };
   }
 
@@ -27,16 +24,15 @@ class ForgotPasswordRequestModel {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is ForgotPasswordRequestModel &&
-        other.email == email &&
-        other.type == type;
+        other.email == email;
   }
 
   @override
-  int get hashCode => Object.hash(email, type);
+  int get hashCode => email.hashCode;
 
   @override
   String toString() {
-    return 'ForgotPasswordRequestModel(email: $email, type: $type)';
+    return 'ForgotPasswordRequestModel(email: $email)';
   }
 }
 

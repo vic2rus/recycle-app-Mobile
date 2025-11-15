@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../models/login_request_model.dart';
 import '../models/sign_up_request_model.dart';
+import '../models/agent_sign_up_request_model.dart';
 import '../models/otp_verification_request_model.dart';
 import '../models/forgot_password_request_model.dart';
 import '../models/user_model.dart';
@@ -26,10 +27,13 @@ abstract class AuthRemoteDataSource {
   });
 
   /// Register a new customer account with provided details and send OTP to user's email for verification.
-  Future<UserModel> signUp(SignUpRequestModel signUpRequest);
+  Future<void> signUp(SignUpRequestModel signUpRequest);
+
+  /// Register a new agent account with provided details for admin approval.
+  Future<void> signUpAgent(AgentSignUpRequestModel agentSignUpRequest);
 
   /// Verify OTP code for account activation or password reset.
-  Future<UserModel> verifyOtp(OtpVerificationRequestModel otpRequest);
+  Future<void> verifyOtp(OtpVerificationRequestModel otpRequest);
 
   /// Resend OTP code to user's email address.
   Future<void> resendOtp(ResendOtpRequestModel resendRequest);
@@ -84,23 +88,30 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel> signUp(SignUpRequestModel signUpRequest) async {
-    final response = await _apiClient.post(
+  Future<void> signUp(SignUpRequestModel signUpRequest) async {
+    await _apiClient.post(
       ApiEndpoints.customerRegister,
       data: signUpRequest.toJson(),
     );
-
-    return UserModel.fromJson(response, UserType.customer);
+    // No user data returned - only customer_id and email
   }
 
   @override
-  Future<UserModel> verifyOtp(OtpVerificationRequestModel otpRequest) async {
-    final response = await _apiClient.post(
+  Future<void> signUpAgent(AgentSignUpRequestModel agentSignUpRequest) async {
+    await _apiClient.post(
+      ApiEndpoints.agentRegister,
+      data: agentSignUpRequest.toJson(),
+    );
+    // No user data returned - agent account pending admin approval
+  }
+
+  @override
+  Future<void> verifyOtp(OtpVerificationRequestModel otpRequest) async {
+    await _apiClient.post(
       ApiEndpoints.customerVerifyOtp,
       data: otpRequest.toJson(),
     );
-
-    return UserModel.fromJson(response, UserType.customer);
+    // No user data returned - user must login to get tokens
   }
 
   @override

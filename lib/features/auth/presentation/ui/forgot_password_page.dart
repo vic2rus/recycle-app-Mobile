@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/components/my_text_field.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
+import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
 import '../providers/auth_provider.dart';
@@ -57,7 +58,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Future<void> _handleResetPassword() async {
     if (!_isFormValid()) return;
 
-FocusScope.of(context).unfocus();
+    FocusScope.of(context).unfocus();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     
     setState(() {
@@ -65,7 +66,7 @@ FocusScope.of(context).unfocus();
     });
     
     try {
-       await authProvider.forgotPassword(_emailController.text.trim(), 'customer');
+       await authProvider.forgotPassword(_emailController.text.trim());
        
        if (mounted) {
         setState(() {
@@ -87,40 +88,32 @@ FocusScope.of(context).unfocus();
         // Handle EMAIL_ALREADY_VERIFIED error specifically
         if (e.errorCode == 'EMAIL_ALREADY_VERIFIED' || 
             e.message.toLowerCase().contains('already verified')) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Your email is already verified. You can proceed to login with your existing password.'),
-              backgroundColor: Colors.orange,
-              action: SnackBarAction(
-                label: 'Login',
-                textColor: Colors.white,
-                onPressed: () {
-                  Navigator.of(context).pop(); // Go back to login
-                },
-              ),
-            ),
+          ToastService.showWarning(
+            context,
+            'Your email is already verified. You can proceed to login with your existing password.',
+            actionText: 'Login',
+            onActionPressed: () {
+              Navigator.of(context).pop(); // Go back to login
+            },
           );
         } else {
           // Show other network errors with user-friendly message
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to send reset code: ${e.message}'),
-              backgroundColor: Colors.red,
-            ),
+          ToastService.showError(
+            context,
+            'Failed to send reset code: ${e.message}',
           );
         }
       }
     } catch (e) {
+      debugPrint('🔍 Exception Details: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('An unexpected error occurred. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
+        ToastService.showError(
+          context,
+          'An unexpected error occurred. Please try again.',
         );
       }
     }

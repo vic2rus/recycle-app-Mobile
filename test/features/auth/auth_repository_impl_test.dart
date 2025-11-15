@@ -8,6 +8,7 @@ import 'package:recycler_app_mobile/features/auth/data/repositories/auth_reposit
 import 'package:recycler_app_mobile/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:recycler_app_mobile/features/auth/data/models/otp_verification_request_model.dart';
 import 'package:recycler_app_mobile/features/auth/data/models/sign_up_request_model.dart';
+import 'package:recycler_app_mobile/features/auth/data/models/agent_sign_up_request_model.dart';
 import 'package:recycler_app_mobile/features/auth/data/models/change_password_request_model.dart';
 
 class FakeLocal implements AuthLocalDataSource {
@@ -66,6 +67,9 @@ class FakeRemote implements AuthRemoteDataSource {
       throw UnimplementedError();
   @override
   Future<UserModel> signUp(SignUpRequestModel signUpRequest) async =>
+      throw UnimplementedError();
+  @override
+  Future<void> signUpAgent(AgentSignUpRequestModel agentSignUpRequest) async =>
       throw UnimplementedError();
   @override
   Future<UserModel> verifyOtp(OtpVerificationRequestModel otpRequest) async =>

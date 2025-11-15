@@ -223,7 +223,7 @@ class AuthProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      final user = await _authRepository.signUp(
+      await _authRepository.signUp(
         firstName: firstName,
         lastName: lastName,
         email: email,
@@ -233,8 +233,7 @@ class AuthProvider extends ChangeNotifier {
         referralCode: referralCode,
       );
       
-      _currentUser = user;
-      _setState(AuthState.authenticated);
+      _setState(AuthState.initial);
       return true;
     } on NetworkException catch (e) {
       _setError(e.message);
@@ -251,6 +250,43 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Register a new agent account for admin approval
+  Future<bool> signUpAgent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required int locationId,
+  }) async {
+    _setState(AuthState.loading);
+    _clearError();
+
+    try {
+      await _authRepository.signUpAgent(
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        phone: phone,
+        locationId: locationId,
+      );
+      
+      _setState(AuthState.initial);
+      return true;
+    } on NetworkException catch (e) {
+      _setError(e.message);
+      _setState(AuthState.error);
+      return false;
+    } on ArgumentError catch (e) {
+      _setError(e.message);
+      _setState(AuthState.error);
+      return false;
+    } catch (e) {
+      _setError('An unexpected error occurred during agent registration. Please try again.');
+      _setState(AuthState.error);
+      return false;
+    }
+  }
+
   // Verify OTP code for account activation
   Future<bool> verifyOtp({
     required String email,
@@ -260,13 +296,12 @@ class AuthProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      final user = await _authRepository.verifyOtp(
+      await _authRepository.verifyOtp(
         email: email,
         otpCode: otpCode,
       );
       
-      _currentUser = user;
-      _setState(AuthState.authenticated);
+      _setState(AuthState.initial);
       return true;
     } on NetworkException catch (e) {
       _setError(e.message);
@@ -306,11 +341,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // Initiate forgot password flow by sending OTP to user's email
-  Future<void> forgotPassword(String email, String userType) async {
+  Future<void> forgotPassword(String email) async {
     _setState(AuthState.loading);
     _clearError();
     try {
-      await _authRepository.forgotPassword(email, userType);
+      await _authRepository.forgotPassword(email);
       _setState(AuthState.initial);
     } on NetworkException catch (e) {
       _setError(e.message);
