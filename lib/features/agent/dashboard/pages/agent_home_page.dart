@@ -3,19 +3,31 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
 import 'package:recycler_app_mobile/core/utils/double_back_to_exit_mixin.dart';
+import '../../widgets/agent_bottom_navigation.dart';
+import 'agent_home_content.dart';
+import 'agent_pickups_page.dart';
+import 'agent_history_page.dart';
+import 'agent_profile_page.dart';
 
-/// Home page for agent users with dashboard functionality.
+/// Home page for agent users with bottom navigation managing tab navigation between Home, History, Pickups, and Profile.
 class AgentHomePage extends StatefulWidget {
-  const AgentHomePage({super.key});
+  final int initialIndex;
+  const AgentHomePage({super.key, this.initialIndex = 0});
 
   @override
   State<AgentHomePage> createState() => _AgentHomePageState();
 }
 
 class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixin {
+  late int _currentIndex;
+  late PageController _pageController;
+
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: _currentIndex);
+
     if (kDebugMode) {
       print('AgentHomePage: Initialized - agent successfully navigated to home screen');
     }
@@ -27,7 +39,26 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
     });
   }
 
-  /// FCM permissions are handled by PushNotificationsService
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  /// Handle tab changes from bottom navigation.
+  void _onTabTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    _pageController.jumpToPage(index);
+  }
+
+  /// Handle page changes from swipe gestures.
+  void _onPageChanged(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,37 +70,20 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Agent Home'),
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        body: PageView(
+          controller: _pageController,
+          onPageChanged: _onPageChanged,
+          physics: const NeverScrollableScrollPhysics(),
+          children: const [
+            AgentHomeContent(),
+            AgentPickupsPage(),
+            AgentHistoryPage(),
+            AgentProfilePage(),
+          ],
         ),
-        body: const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.work,
-                size: 100,
-                color: Colors.blue,
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Welcome to Agent Home',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Agent features coming soon...',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey,
-                ),
-              ),
-            ],
-          ),
+        bottomNavigationBar: AgentBottomNavigation(
+          currentIndex: _currentIndex,
+          onTap: _onTabTapped,
         ),
       ),
     );

@@ -25,7 +25,7 @@ abstract class AuthRepository {
   Future<bool> isAuthenticated();
 
   /// Register a new customer account and initiate OTP verification.
-  Future<User> signUp({
+  Future<void> signUp({
     required String firstName,
     required String lastName,
     required String email,
@@ -35,8 +35,17 @@ abstract class AuthRepository {
     String? referralCode,
   });
 
+  /// Register a new agent account for admin approval.
+  Future<void> signUpAgent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required int locationId,
+  });
+
   /// Verify OTP code for account activation.
-  Future<User> verifyOtp({
+  Future<void> verifyOtp({
     required String email,
     required String otpCode,
   });
@@ -45,7 +54,7 @@ abstract class AuthRepository {
   Future<void> resendOtp(String email);
 
   /// Initiate forgot password flow by sending OTP to user's email.
-  Future<void> forgotPassword(String email, String userType);
+  Future<void> forgotPassword(String email);
 
   /// Reset user's password using OTP verification.
   Future<void> resetPassword(String email, String otp, String password, String passwordConfirmation);

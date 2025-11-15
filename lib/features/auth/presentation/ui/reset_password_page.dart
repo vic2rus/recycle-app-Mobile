@@ -6,6 +6,7 @@ import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/components/my_text_field.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
+import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
 import '../providers/auth_provider.dart';
 import '../../../../core/routes/app_routes.dart';
 
@@ -156,7 +157,29 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           _isLoading = false;
         });
         
-        ToastService.showError(context, 'Failed to reset password: ${e.toString()}');
+        // Handle error messages to show clean user-friendly messages
+        String errorMessage;
+        if (e is NetworkException) {
+          // Direct NetworkException - show only the clean message
+          errorMessage = e.message;
+        } else {
+          // The exception might be wrapped, try to extract the NetworkException message
+          final exceptionString = e.toString();
+          
+          // Pattern: "Exception: Failed to reset password: NetworkException: [MESSAGE] (Type: NetworkExceptionType.server, Status: XXX)"
+          // We want to extract just [MESSAGE]
+          final networkExceptionMatch = RegExp(r'NetworkException:\s*([^(]+?)\s*\(Type:', dotAll: false).firstMatch(exceptionString);
+          
+          if (networkExceptionMatch != null && networkExceptionMatch.groupCount >= 1) {
+            // Extract the clean message between "NetworkException:" and "(Type:"
+            errorMessage = networkExceptionMatch.group(1)!.trim();
+          } else {
+            // Fallback: show generic error message
+            errorMessage = 'Failed to reset password. Please try again.';
+          }
+        }
+        
+        ToastService.showError(context, errorMessage);
       }
     }
   }
@@ -262,7 +285,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   hintText: 'New Password',
                   prefixImage: 'assets/images/auth/lock_icon.svg',
                   obscureText: _obscurePassword,
-                  suffixImage: _obscurePassword ? 'assets/images/auth/eye_closed.svg' : 'assets/images/auth/eye_open.svg',
+                  suffixImage: 'assets/images/auth/eye_icon.svg',
                   onSuffixImageTap: () {
                     setState(() {
                       _obscurePassword = !_obscurePassword;
@@ -278,7 +301,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   hintText: 'Confirm New Password',
                   prefixImage: 'assets/images/auth/lock_icon.svg',
                   obscureText: _obscureConfirmPassword,
-                  suffixImage: _obscureConfirmPassword ? 'assets/images/auth/eye_closed.svg' : 'assets/images/auth/eye_open.svg',
+                  suffixImage: 'assets/images/auth/eye_icon.svg',
                   onSuffixImageTap: () {
                     setState(() {
                       _obscureConfirmPassword = !_obscureConfirmPassword;
