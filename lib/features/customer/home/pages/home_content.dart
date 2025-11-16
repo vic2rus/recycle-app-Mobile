@@ -1078,7 +1078,6 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        
       ),
       child: Row(
         children: [

@@ -45,6 +45,7 @@ import 'package:recycler_app_mobile/core/services/push_notifications_service.dar
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/presentation/providers/agent_dashboard_provider.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/presentation/providers/agent_history_provider.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/agent_submissions_repository_impl.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/agent_submissions_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/deals_repository_impl.dart';
@@ -445,6 +446,12 @@ class _MyAppState extends State<MyApp> {
           create: (context) => AgentDashboardProvider(
             submissionsRepository: widget.agentSubmissionsRepository,
             dealsRepository: widget.dealsRepository,
+          ),
+        ),
+        // Agent history provider
+        ChangeNotifierProvider<AgentHistoryProvider>(
+          create: (context) => AgentHistoryProvider(
+            repository: widget.agentSubmissionsRepository,
           ),
         ),
       ],

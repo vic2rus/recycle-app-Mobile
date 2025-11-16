@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
+import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../presentation/providers/agent_dashboard_provider.dart';
 import '../data/models/agent_submission_model.dart';
@@ -13,7 +14,9 @@ import '../../../customer/home/data/models/top_deal_model.dart';
 
 /// Home content widget displaying agent dashboard data with balance card, top deals, and approved submissions.
 class AgentHomeContent extends StatefulWidget {
-  const AgentHomeContent({super.key});
+  final VoidCallback? onNavigateToHistory;
+  
+  const AgentHomeContent({super.key, this.onNavigateToHistory});
 
   @override
   AgentHomeContentState createState() => AgentHomeContentState();
@@ -426,7 +429,7 @@ class AgentHomeContentState extends State<AgentHomeContent>
 
   /// Build approved submissions section with list of approved submissions.
   Widget _buildApprovedSubmissionsSection(AgentDashboardProvider dashboardProvider) {
-    final approvedSubmissions = dashboardProvider.approvedSubmissions;
+    final allSubmissions = dashboardProvider.allSubmissions;
     final isLoading = dashboardProvider.isLoading;
 
     return Padding(
@@ -447,10 +450,7 @@ class AgentHomeContentState extends State<AgentHomeContent>
                 ),
               ),
               GestureDetector(
-                onTap: () {
-                  // TODO: Navigate to agent history/submissions page when available
-                  // For now, this is a placeholder
-                },
+                onTap: widget.onNavigateToHistory,
                 child: const Text(
                   'See All',
                   style: TextStyle(
@@ -466,10 +466,10 @@ class AgentHomeContentState extends State<AgentHomeContent>
           // Submissions list or loading/empty state
           if (isLoading)
             _buildSubmissionsLoadingState()
-          else if (approvedSubmissions.isEmpty)
+          else if (allSubmissions.isEmpty)
             _buildEmptySubmissionsState()
           else
-            _buildSubmissionsList(approvedSubmissions),
+            _buildSubmissionsList(allSubmissions),
         ],
       ),
     );
@@ -524,7 +524,7 @@ class AgentHomeContentState extends State<AgentHomeContent>
           ),
           const SizedBox(height: 24),
           const Text(
-            'No approved submissions yet',
+            'No submissions yet',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -534,7 +534,7 @@ class AgentHomeContentState extends State<AgentHomeContent>
           ),
           const SizedBox(height: 8),
           const Text(
-            'Approved submissions will appear here',
+            'Submissions will appear here',
             style: TextStyle(
               fontSize: 14,
               color: AppColors.greyText,
@@ -554,7 +554,14 @@ class AgentHomeContentState extends State<AgentHomeContent>
           padding: EdgeInsets.only(
             bottom: submissions.indexOf(submission) < submissions.length - 1 && submissions.indexOf(submission) < 9 ? 16 : 0
           ),
-          child: _buildSubmissionItem(submission),
+          child: GestureDetector(
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.agentSubmissionDetail,
+              arguments: submission,
+            ),
+            child: _buildSubmissionItem(submission),
+          ),
         ),
       ).toList(),
     );
@@ -567,14 +574,6 @@ class AgentHomeContentState extends State<AgentHomeContent>
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowBlack04,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-            spreadRadius: 0,
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -584,7 +583,7 @@ class AgentHomeContentState extends State<AgentHomeContent>
             height: 48,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              color: AppColors.greyText.withValues(alpha: 0.1),
+              border: Border.all(color: AppColors.borderLightGray),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),

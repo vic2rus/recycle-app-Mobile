@@ -39,7 +39,7 @@ class AgentBottomNavigation extends StatelessWidget {
               index: 1,
               iconPath: 'assets/images/bottom_nav/outline/currency.svg',
               activeIconPath: 'assets/images/bottom_nav/filled/currency.svg',
-              label: 'Pickup',
+              label: 'Review',
             ),
             // History tab
             _buildNavItem(

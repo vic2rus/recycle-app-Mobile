@@ -81,11 +81,13 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
           controller: _pageController,
           onPageChanged: _onPageChanged,
           physics: const NeverScrollableScrollPhysics(),
-          children: const [
-            AgentHomeContent(),
-            AgentPickupsPage(),
-            AgentHistoryPage(),
-            AgentProfilePage(),
+          children: [
+            AgentHomeContent(
+              onNavigateToHistory: () => _onTabTapped(2),
+            ),
+            const AgentPickupsPage(),
+            const AgentHistoryPage(),
+            const AgentProfilePage(),
           ],
         ),
         bottomNavigationBar: AgentBottomNavigation(
