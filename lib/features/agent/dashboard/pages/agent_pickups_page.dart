@@ -8,7 +8,7 @@ class AgentPickupsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.screenBody,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

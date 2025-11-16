@@ -28,6 +28,7 @@ class AgentSubmissionsRemoteDataSourceImpl implements AgentSubmissionsRemoteData
       final queryParameters = <String, dynamic>{
         'per_page': perPage,
         'page': page,
+        'include_items': true, // Include items and location data
       };
       
       if (status != null && status.isNotEmpty) {

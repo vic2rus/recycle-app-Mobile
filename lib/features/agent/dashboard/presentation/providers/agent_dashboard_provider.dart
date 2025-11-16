@@ -28,6 +28,7 @@ class AgentDashboardProvider extends ChangeNotifier {
   AgentDashboardState _state = AgentDashboardState.initial;
   int _totalConfirmedPoints = 0;
   List<AgentSubmissionModel> _approvedSubmissions = [];
+  List<AgentSubmissionModel> _allSubmissions = [];
   List<TopDealModel> _topDeals = [];
   String? _errorMessage;
 
@@ -35,6 +36,7 @@ class AgentDashboardProvider extends ChangeNotifier {
   AgentDashboardState get state => _state;
   int get totalConfirmedPoints => _totalConfirmedPoints;
   List<AgentSubmissionModel> get approvedSubmissions => _approvedSubmissions;
+  List<AgentSubmissionModel> get allSubmissions => _allSubmissions;
   List<TopDealModel> get topDeals => _topDeals;
   String? get errorMessage => _errorMessage;
   bool get isLoading => _state == AgentDashboardState.loading;
@@ -48,10 +50,11 @@ class AgentDashboardProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      // Fetch total confirmed points, approved submissions, and deals concurrently
+      // Fetch total confirmed points, approved submissions (for balance card), all submissions (for list), and deals concurrently
       final results = await Future.wait([
         _submissionsRepository.getTotalConfirmedPoints(),
         _submissionsRepository.getApprovedSubmissions(perPage: 10, page: 1),
+        _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1),
         _dealsRepository.getDeals(),
       ]);
 
@@ -59,7 +62,8 @@ class AgentDashboardProvider extends ChangeNotifier {
 
       _totalConfirmedPoints = results[0] as int;
       _approvedSubmissions = results[1] as List<AgentSubmissionModel>;
-      _topDeals = results[2] as List<TopDealModel>;
+      _allSubmissions = results[2] as List<AgentSubmissionModel>;
+      _topDeals = results[3] as List<TopDealModel>;
 
       _setState(AgentDashboardState.loaded);
     } catch (e) {
@@ -85,10 +89,11 @@ class AgentDashboardProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      // Fetch total confirmed points, approved submissions, and deals concurrently
+      // Fetch total confirmed points, approved submissions (for balance card), all submissions (for list), and deals concurrently
       final results = await Future.wait([
         _submissionsRepository.getTotalConfirmedPoints(),
         _submissionsRepository.getApprovedSubmissions(perPage: 10, page: 1),
+        _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1),
         _dealsRepository.getDeals(),
       ]);
 
@@ -96,7 +101,8 @@ class AgentDashboardProvider extends ChangeNotifier {
 
       _totalConfirmedPoints = results[0] as int;
       _approvedSubmissions = results[1] as List<AgentSubmissionModel>;
-      _topDeals = results[2] as List<TopDealModel>;
+      _allSubmissions = results[2] as List<AgentSubmissionModel>;
+      _topDeals = results[3] as List<TopDealModel>;
       
       // Only notify listeners without changing state to loading
       if (!_disposed) {

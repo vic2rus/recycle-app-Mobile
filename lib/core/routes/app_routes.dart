@@ -36,6 +36,9 @@ import 'package:recycler_app_mobile/features/customer/profile/pages/change_passw
 import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_page.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_list_page.dart';
 import 'package:recycler_app_mobile/features/agent/profile/pages/agent_profile_edit_page.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_history_page.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_submission_detail_page.dart';
+import 'package:recycler_app_mobile/features/agent/dashboard/data/models/agent_submission_model.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -67,6 +70,8 @@ class AppRoutes {
   static const String withdrawSuccess = '/withdraw-success';
   static const String referrals = '/referrals';
   static const String referralsList = '/referrals-list';
+  static const String agentHistory = '/agent-history';
+  static const String agentSubmissionDetail = '/agent-submission-detail';
 
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -317,6 +322,19 @@ class AppRoutes {
       case AppRoutes.agentChangePassword:
         return PageTransitions.slideFromRight<dynamic>(
           const ChangePasswordPage(),
+          settings: settings,
+        );
+
+      case AppRoutes.agentHistory:
+        return PageTransitions.slideFromRight<dynamic>(
+          const AgentHistoryPage(),
+          settings: settings,
+        );
+
+      case AppRoutes.agentSubmissionDetail:
+        final submission = settings.arguments as AgentSubmissionModel;
+        return PageTransitions.slideFromRight<dynamic>(
+          AgentSubmissionDetailPage(submission: submission),
           settings: settings,
         );
 

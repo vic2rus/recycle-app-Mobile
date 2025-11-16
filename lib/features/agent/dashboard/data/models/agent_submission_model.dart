@@ -1,3 +1,175 @@
+/// Data model for material information in submission items.
+class SubmissionMaterial {
+  final int id;
+  final String name;
+
+  const SubmissionMaterial({
+    required this.id,
+    required this.name,
+  });
+
+  /// Create SubmissionMaterial from JSON response.
+  factory SubmissionMaterial.fromJson(Map<String, dynamic> json) {
+    return SubmissionMaterial(
+      id: json['id'] ?? 0,
+      name: json['name'] ?? '',
+    );
+  }
+
+  /// Convert SubmissionMaterial to JSON format.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+    };
+  }
+}
+
+/// Data model for individual item in agent submission.
+class SubmissionItem {
+  final int id;
+  final int materialId;
+  final int quantity;
+  final int bundleQuantity;
+  final int pointsPerUnit;
+  final int computedPoints;
+  final String? imageUrl;
+  final String? notes;
+  final SubmissionMaterial material;
+
+  const SubmissionItem({
+    required this.id,
+    required this.materialId,
+    required this.quantity,
+    required this.bundleQuantity,
+    required this.pointsPerUnit,
+    required this.computedPoints,
+    this.imageUrl,
+    this.notes,
+    required this.material,
+  });
+
+  /// Create SubmissionItem from JSON response.
+  factory SubmissionItem.fromJson(Map<String, dynamic> json) {
+    return SubmissionItem(
+      id: json['id'] ?? 0,
+      materialId: json['material_id'] ?? 0,
+      quantity: json['quantity'] ?? 0,
+      bundleQuantity: json['bundle_quantity'] ?? 0,
+      pointsPerUnit: json['points_per_unit'] ?? 0,
+      computedPoints: json['computed_points'] ?? 0,
+      imageUrl: json['image_url'],
+      notes: json['notes'],
+      material: SubmissionMaterial.fromJson(json['material'] ?? {}),
+    );
+  }
+
+  /// Convert SubmissionItem to JSON format.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'material_id': materialId,
+      'quantity': quantity,
+      'bundle_quantity': bundleQuantity,
+      'points_per_unit': pointsPerUnit,
+      'computed_points': computedPoints,
+      'image_url': imageUrl,
+      'notes': notes,
+      'material': material.toJson(),
+    };
+  }
+}
+
+/// Data model for location information in agent submissions.
+class SubmissionLocation {
+  final int id;
+  final String name;
+  final String address;
+  final String latitude;
+  final String longitude;
+  final int stateId;
+  final int lgaId;
+
+  const SubmissionLocation({
+    required this.id,
+    required this.name,
+    required this.address,
+    required this.latitude,
+    required this.longitude,
+    required this.stateId,
+    required this.lgaId,
+  });
+
+  /// Create SubmissionLocation from JSON response.
+  factory SubmissionLocation.fromJson(Map<String, dynamic> json) {
+    return SubmissionLocation(
+      id: json['id'] ?? 0,
+      name: json['name'] ?? '',
+      address: json['address'] ?? '',
+      latitude: json['latitude']?.toString() ?? '0',
+      longitude: json['longitude']?.toString() ?? '0',
+      stateId: json['state_id'] ?? 0,
+      lgaId: json['lga_id'] ?? 0,
+    );
+  }
+
+  /// Convert SubmissionLocation to JSON format.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+      'state_id': stateId,
+      'lga_id': lgaId,
+    };
+  }
+}
+
+/// Data model for pickup location in agent submissions.
+class PickupLocation {
+  final String addressLine;
+  final String latitude;
+  final String longitude;
+  final String? notes;
+  final int? customerAddressId;
+  final String address;
+
+  const PickupLocation({
+    required this.addressLine,
+    required this.latitude,
+    required this.longitude,
+    this.notes,
+    this.customerAddressId,
+    required this.address,
+  });
+
+  /// Create PickupLocation from JSON response.
+  factory PickupLocation.fromJson(Map<String, dynamic> json) {
+    return PickupLocation(
+      addressLine: json['address_line'] ?? '',
+      latitude: json['latitude']?.toString() ?? '0',
+      longitude: json['longitude']?.toString() ?? '0',
+      notes: json['notes'],
+      customerAddressId: json['customer_address_id'],
+      address: json['address'] ?? '',
+    );
+  }
+
+  /// Convert PickupLocation to JSON format.
+  Map<String, dynamic> toJson() {
+    return {
+      'address_line': addressLine,
+      'latitude': latitude,
+      'longitude': longitude,
+      if (notes != null) 'notes': notes,
+      if (customerAddressId != null) 'customer_address_id': customerAddressId,
+      'address': address,
+    };
+  }
+}
+
 /// Data model for customer information in agent submissions.
 class SubmissionCustomer {
   final int id;
@@ -43,6 +215,10 @@ class AgentSubmissionModel {
   final int? cappedTotalPoints;
   final SubmissionCustomer customer;
   final String? imagePath;
+  final SubmissionLocation? location;
+  final List<SubmissionItem>? items;
+  final String type; // "dropoff" or "pickup"
+  final PickupLocation? pickupLocation;
 
   const AgentSubmissionModel({
     required this.id,
@@ -54,6 +230,10 @@ class AgentSubmissionModel {
     this.cappedTotalPoints,
     required this.customer,
     this.imagePath,
+    this.location,
+    this.items,
+    this.type = 'dropoff', // Default to dropoff for backward compatibility
+    this.pickupLocation,
   });
 
   /// Create AgentSubmissionModel from JSON response.
@@ -68,6 +248,18 @@ class AgentSubmissionModel {
       cappedTotalPoints: json['capped_total_points'],
       customer: SubmissionCustomer.fromJson(json['customer'] ?? {}),
       imagePath: json['image_path'],
+      location: json['location'] != null 
+          ? SubmissionLocation.fromJson(json['location'] as Map<String, dynamic>)
+          : null,
+      items: json['items'] != null
+          ? (json['items'] as List<dynamic>)
+              .map((item) => SubmissionItem.fromJson(item as Map<String, dynamic>))
+              .toList()
+          : null,
+      type: json['type'] ?? 'dropoff',
+      pickupLocation: json['pickup_location'] != null
+          ? PickupLocation.fromJson(json['pickup_location'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -83,6 +275,10 @@ class AgentSubmissionModel {
       'capped_total_points': cappedTotalPoints,
       'customer': customer.toJson(),
       'image_path': imagePath,
+      if (location != null) 'location': location!.toJson(),
+      if (items != null) 'items': items!.map((item) => item.toJson()).toList(),
+      'type': type,
+      if (pickupLocation != null) 'pickup_location': pickupLocation!.toJson(),
     };
   }
 

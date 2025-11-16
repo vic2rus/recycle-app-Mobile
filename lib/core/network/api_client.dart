@@ -9,6 +9,7 @@ class ApiClient {
   late final Dio _dio;
   Function()? _onUnauthorized;
   String Function()? _authTokenProvider;
+  bool _isHandlingUnauthorized = false;
   
   ApiClient() {
     _dio = Dio(BaseOptions(
@@ -74,15 +75,20 @@ class ApiClient {
       InterceptorsWrapper(
         onError: (DioException error, ErrorInterceptorHandler handler) {
           // Check if this is a 401 unauthorized error and not from login endpoints
-          if (error.response?.statusCode == 401 && _onUnauthorized != null) {
+          if (error.response?.statusCode == 401 && _onUnauthorized != null && !_isHandlingUnauthorized) {
             final path = error.requestOptions.path;
             final isLoginRoute = path == ApiEndpoints.customerLogin ||
                 path == ApiEndpoints.agentLogin ||
                 path == ApiEndpoints.adminLogin ||
                 path == ApiEndpoints.changePassword;
             if (!isLoginRoute) {
-              // Trigger logout/refresh callback for non-auth endpoints
+              // Trigger logout/refresh callback for non-auth endpoints (only once)
+              _isHandlingUnauthorized = true;
               _onUnauthorized!();
+              // Reset flag after a delay to allow new sessions
+              Future.delayed(const Duration(seconds: 2), () {
+                _isHandlingUnauthorized = false;
+              });
             }
           }
           // Continue with normal error handling
