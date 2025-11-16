@@ -21,6 +21,9 @@ class ApiEndpoints {
   // Add customer profile update endpoint (versioned path per API contract)
   static const String customerProfile = '/v1/customer/profile';
 
+  // Agent profile endpoints
+  static const String agentProfile = '/v1/agent/profile';
+
   // Customer dashboard endpoints
   static const String customerDashboard = '/v1/customer/dashboard';
   
@@ -57,6 +60,10 @@ class ApiEndpoints {
   // Push notification device tokens (scoped to customer)
   static const String pushTokens = '/v1/customer/push/tokens';
   static String pushTokenDelete(String token) => '/v1/customer/push/tokens/$token';
+
+  // Agent push notification device tokens
+  static const String agentPushTokens = '/v1/agent/push/tokens';
+  static String agentPushTokenDelete(String token) => '/v1/agent/push/tokens/$token';
 
   // Agent submissions endpoints
   static const String agentSubmissions = '/v1/agent/submissions/pending';

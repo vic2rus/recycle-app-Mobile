@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
+import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
 import 'package:recycler_app_mobile/main.dart' show navigatorKey;
@@ -29,6 +31,7 @@ class AuthProvider extends ChangeNotifier {
   User? _currentUser;
   String? _errorMessage;
   bool _isCheckingAuth = false;
+  bool _biometricPromptShownThisSession = false;
 
   // Public getters
   AuthState get state => _state;
@@ -70,6 +73,12 @@ class AuthProvider extends ChangeNotifier {
         print('AuthProvider: Login successful for ${user.userType.name} user: ${user.email}');
       }
       notifyListeners();
+      
+      // Validate biometric user type (clears if mismatch)
+      await validateBiometricUserType(user.userType);
+      
+      // Biometric auto-prompt will be handled by home screen
+      
       return true;
     } on NetworkException catch (e) {
       _state = AuthState.error;
@@ -93,16 +102,19 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     try {
       await _authRepository.logout();
+      // Do NOT clear biometric credentials on logout - they persist for next login
       _currentUser = null;
       _setState(AuthState.unauthenticated);
       _clearError();
       _resetUserScopedProviders();
+      _biometricPromptShownThisSession = false; // Reset for next login
     } catch (e) {
       // Even if logout fails, clear local state
       _currentUser = null;
       _setState(AuthState.unauthenticated);
       _clearError();
       _resetUserScopedProviders();
+      _biometricPromptShownThisSession = false; // Reset for next login
     }
   }
 
@@ -432,7 +444,7 @@ class AuthProvider extends ChangeNotifier {
 
 
 
-  // Update customer's profile information
+  // Update user's profile information (customer or agent)
   Future<bool> updateProfile({
     required String firstName,
     required String lastName,
@@ -440,6 +452,11 @@ class AuthProvider extends ChangeNotifier {
     String? avatarBase64,
     String? gender,
   }) async {
+    if (_currentUser == null) {
+      _setError('No user logged in');
+      return false;
+    }
+
     _setState(AuthState.loading);
     _clearError();
 
@@ -450,14 +467,18 @@ class AuthProvider extends ChangeNotifier {
         phone: phone,
         avatarBase64: avatarBase64,
         gender: gender,
+        userType: _currentUser!.userType,
       );
 
       _currentUser = updatedUser;
       _setState(AuthState.authenticated);
       return true;
     } on NetworkException catch (e) {
+      final endpoint = _currentUser!.userType == UserType.customer 
+          ? ApiEndpoints.customerProfile 
+          : ApiEndpoints.agentProfile;
       final msg = e.statusCode != null
-          ? '${e.message} (code: ${e.statusCode}, endpoint: ${ApiEndpoints.customerProfile})'
+          ? '${e.message} (code: ${e.statusCode}, endpoint: $endpoint)'
           : e.message;
       _setError(msg);
       _setState(AuthState.error);
@@ -470,6 +491,186 @@ class AuthProvider extends ChangeNotifier {
       _setError('An unexpected error occurred while updating profile. Please try again.');
       _setState(AuthState.error);
       return false;
+    }
+  }
+
+  // Fetch the latest profile data from the server for the current user
+  Future<bool> fetchProfile() async {
+    if (_currentUser == null) {
+      _setError('No user logged in');
+      return false;
+    }
+
+    try {
+      final updatedUser = await _authRepository.fetchProfile(
+        userType: _currentUser!.userType,
+      );
+
+      _currentUser = updatedUser;
+      notifyListeners();
+      return true;
+    } on NetworkException catch (e) {
+      final endpoint = _currentUser!.userType == UserType.customer 
+          ? ApiEndpoints.customerProfile 
+          : ApiEndpoints.agentProfile;
+      final msg = e.statusCode != null
+          ? '${e.message} (code: ${e.statusCode}, endpoint: $endpoint)'
+          : e.message;
+      _setError(msg);
+      return false;
+    } on ArgumentError catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (e) {
+      _setError('An unexpected error occurred while fetching profile. Please try again.');
+      return false;
+    }
+  }
+
+  // Validate password by attempting login
+  // Enable biometric authentication for the current user
+  Future<bool> enableBiometricAuth() async {
+    if (_currentUser == null) {
+      _setError('No user logged in');
+      return false;
+    }
+
+    _clearError();
+
+    try {
+      final success = await _authRepository.enableBiometric(
+        email: _currentUser!.email,
+        userType: _currentUser!.userType,
+        refreshToken: _currentUser!.refreshToken,
+      );
+      return success;
+    } catch (e) {
+      _setError('Failed to enable biometric authentication. Please try again.');
+      return false;
+    }
+  }
+
+  // Login using biometric authentication
+  Future<bool> loginWithBiometric() async {
+    _setState(AuthState.loading);
+    _clearError();
+
+    try {
+      final user = await _authRepository.loginWithBiometric();
+      
+      if (user == null) {
+        _setState(AuthState.unauthenticated);
+        _setError('Biometric authentication failed');
+        return false;
+      }
+
+      _currentUser = user;
+      
+      // Fetch fresh profile data after successful biometric login
+      try {
+        final freshProfile = await _authRepository.fetchProfile(userType: user.userType);
+        _currentUser = freshProfile;
+      } catch (e) {
+        // Continue with login even if profile fetch fails
+      }
+      
+      _setState(AuthState.authenticated);
+      _clearError();
+      
+      return true;
+    } catch (e) {
+      _setState(AuthState.error);
+      _setError('Biometric authentication failed. Please try again.');
+      return false;
+    }
+  }
+
+  // Validate biometric user type and clear if mismatch
+  Future<void> validateBiometricUserType(UserType userType) async {
+    try {
+      await _authRepository.validateBiometricUserType(userType);
+    } catch (e) {
+      if (kDebugMode) {
+        print('AuthProvider: Biometric user type validation error: $e');
+      }
+    }
+  }
+
+  // Disable biometric authentication
+  Future<void> disableBiometric() async {
+    try {
+      await _authRepository.disableBiometric();
+    } catch (e) {
+      if (kDebugMode) {
+        print('AuthProvider: Disable biometric error: $e');
+      }
+    }
+  }
+
+  // Show confirmation dialog before enabling biometric
+  Future<bool> _showBiometricEnableDialog(BiometricService service) async {
+    final typeName = await service.getBiometricTypeName();
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return false;
+    
+    final result = await showDialog<bool>(
+      context: ctx,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('Enable $typeName?'),
+        content: Text('Do you want to enable $typeName to log in faster next time?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not Now'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Enable'),
+          ),
+        ],
+      ),
+    );
+    
+    return result ?? false;
+  }
+
+  // Auto-prompt biometric on home screen (first time after login)
+  Future<void> maybePromptBiometricOnHome(BiometricService biometricService) async {
+    // Only prompt if user is logged in
+    if (_currentUser == null) return;
+    // Prevent duplicate prompts in same session
+    if (_biometricPromptShownThisSession) return;
+    _biometricPromptShownThisSession = true;
+    
+    try {
+      // Check if biometric is available and enrolled
+      final isAvailable = await biometricService.isAvailable();
+      final isEnrolled = await biometricService.isEnrolled();
+      final isEnabled = biometricService.isEnabled();
+      
+      // Only prompt if available, enrolled, but not yet enabled
+      if (isAvailable && isEnrolled && !isEnabled) {
+        // Show confirmation dialog first
+        final confirmed = await _showBiometricEnableDialog(biometricService);
+        if (!confirmed) return;
+        
+        // Then show device biometric prompt
+        final authenticated = await biometricService.authenticate(
+          reason: 'Enable biometric login for faster access',
+        );
+        
+        if (authenticated) {
+          // Save credentials directly (already authenticated, skip second prompt)
+          await biometricService.saveCredentials(
+            email: _currentUser!.email,
+            userType: _currentUser!.userType,
+            refreshToken: _currentUser!.refreshToken,
+          );
+        }
+      }
+    } catch (e) {
+      // Silently fail - auto-prompt is optional
     }
   }
 

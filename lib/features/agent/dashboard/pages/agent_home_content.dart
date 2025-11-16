@@ -83,7 +83,10 @@ class AgentHomeContentState extends State<AgentHomeContent>
                   return RefreshIndicator(
                     onRefresh: () async {
                       if (authProvider.isAuthenticated && authProvider.currentUser != null) {
-                        await dashboardProvider.refreshDashboardData();
+                        await Future.wait([
+                          dashboardProvider.refreshDashboardData(),
+                          authProvider.fetchProfile(),
+                        ]);
                       }
                     },
                     child: SingleChildScrollView(

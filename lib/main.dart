@@ -10,6 +10,7 @@ import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/auth/auth_wrapper.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_home_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:recycler_app_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/auth/data/datasources/auth_local_datasource.dart';
@@ -48,6 +49,9 @@ import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/a
 import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/agent_submissions_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/deals_repository_impl.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/deals_remote_datasource.dart';
+import 'package:recycler_app_mobile/core/services/biometric_service.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -104,9 +108,16 @@ void main() async {
   });
   final authLocalDataSource = AuthLocalDataSourceImpl(sharedPreferences);
   final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient);
+  
+  // Initialize biometric service
+  final localAuth = LocalAuthentication();
+  const secureStorage = FlutterSecureStorage();
+  final biometricService = BiometricService(localAuth, sharedPreferences, secureStorage);
+  
   final authRepository = AuthRepositoryImpl(
     remoteDataSource: authRemoteDataSource,
     localDataSource: authLocalDataSource,
+    biometricService: biometricService,
   );
 
   // Initialize dashboard dependencies
@@ -138,6 +149,7 @@ void main() async {
     dealsRepository: dealsRepository,
     sharedPreferences: sharedPreferences,
     pushNotificationsService: pushNotificationsService,
+    biometricService: biometricService,
   ));
 }
 
@@ -151,6 +163,7 @@ class MyApp extends StatefulWidget {
   final DealsRepositoryImpl dealsRepository;
   final SharedPreferences sharedPreferences;
   final PushNotificationsService pushNotificationsService;
+  final BiometricService biometricService;
 
   const MyApp({
     super.key,
@@ -163,6 +176,7 @@ class MyApp extends StatefulWidget {
     required this.dealsRepository,
     required this.sharedPreferences,
     required this.pushNotificationsService,
+    required this.biometricService,
   });
 
   @override
@@ -342,10 +356,21 @@ class _MyAppState extends State<MyApp> {
         Provider<PushNotificationsService>.value(
           value: widget.pushNotificationsService,
         ),
+        // Biometric service provider
+        Provider<BiometricService>(
+          create: (context) => widget.biometricService,
+        ),
         ChangeNotifierProvider<AuthProvider>(
-          create: (context) => AuthProvider(
-            authRepository: widget.authRepository,
-          ),
+          create: (context) {
+            final authProvider = AuthProvider(
+              authRepository: widget.authRepository,
+            );
+            // Set up user type provider for push notifications service
+            widget.pushNotificationsService.setUserTypeProvider(
+              () => authProvider.currentUser?.userType ?? UserType.customer,
+            );
+            return authProvider;
+          },
         ),
         ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
           create: (context) => DashboardProvider(

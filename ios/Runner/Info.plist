@@ -39,6 +39,8 @@
 	<string>This app may save captured photos to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app requires photo library access to attach waste photos.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>This app uses Face ID for secure and convenient login.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>
