@@ -9,7 +9,6 @@ import '../models/forgot_password_request_model.dart';
 import '../models/user_model.dart';
 import '../models/update_profile_request_model.dart';
 import '../models/change_password_request_model.dart';
-import 'package:flutter/foundation.dart';
 
 /// Handle all authentication-related API calls and abstract API communication details from repository layer.
 abstract class AuthRemoteDataSource {
@@ -47,8 +46,11 @@ abstract class AuthRemoteDataSource {
   /// Change user's password while authenticated.
   Future<UserModel> changePassword(ChangePasswordRequestModel request);
 
-  /// Update customer's profile information.
-  Future<UserModel> updateProfile(UpdateProfileRequestModel request);
+  /// Update user's profile information (customer or agent).
+  Future<UserModel> updateProfile(UpdateProfileRequestModel request, UserType userType);
+
+  /// Fetch the latest profile data from the server for the current user.
+  Future<UserModel> fetchProfile(UserType userType);
 }
 
 /// Concrete implementation of AuthRemoteDataSource using ApiClient for HTTP operations.
@@ -172,8 +174,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     final response = await _apiClient.post(
       endpoint,
-      data: {
-        'refresh_token': refreshToken,
+      headers: {
+        'Authorization': 'Bearer $refreshToken',
       },
     );
 
@@ -181,12 +183,27 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel> updateProfile(UpdateProfileRequestModel request) async {
-    debugPrint('Profile update endpoint: ${ApiEndpoints.baseUrl}${ApiEndpoints.customerProfile}');
+  Future<UserModel> updateProfile(UpdateProfileRequestModel request, UserType userType) async {
+    // Select appropriate endpoint based on user type
+    final endpoint = userType == UserType.customer
+        ? ApiEndpoints.customerProfile
+        : ApiEndpoints.agentProfile;
+    
     final response = await _apiClient.put(
-      ApiEndpoints.customerProfile,
+      endpoint,
       data: request.toJson(),
     );
-    return UserModel.fromJson(response, UserType.customer);
+    return UserModel.fromJson(response, userType);
+  }
+
+  @override
+  Future<UserModel> fetchProfile(UserType userType) async {
+    // Select appropriate endpoint based on user type
+    final endpoint = userType == UserType.customer
+        ? ApiEndpoints.customerProfile
+        : ApiEndpoints.agentProfile;
+    
+    final response = await _apiClient.get(endpoint);
+    return UserModel.fromJson(response, userType);
   }
 }

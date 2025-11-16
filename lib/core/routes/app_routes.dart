@@ -35,6 +35,7 @@ import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation
 import 'package:recycler_app_mobile/features/customer/profile/pages/change_password_page.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_page.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_list_page.dart';
+import 'package:recycler_app_mobile/features/agent/profile/pages/agent_profile_edit_page.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -60,6 +61,8 @@ class AppRoutes {
   static const String profileEdit = '/profile-edit';
   static const String bankAccounts = '/bank-accounts';
   static const String changePassword = '/change-password';
+  static const String agentProfileEdit = '/agent-profile-edit';
+  static const String agentChangePassword = '/agent-change-password';
   static const String withdraw = '/withdraw';
   static const String withdrawSuccess = '/withdraw-success';
   static const String referrals = '/referrals';
@@ -305,6 +308,18 @@ class AppRoutes {
           settings: settings,
         );
 
+      case AppRoutes.agentProfileEdit:
+        return PageTransitions.slideFromRight<dynamic>(
+          const AgentProfileEditPage(),
+          settings: settings,
+        );
+
+      case AppRoutes.agentChangePassword:
+        return PageTransitions.slideFromRight<dynamic>(
+          const ChangePasswordPage(),
+          settings: settings,
+        );
+
       case AppRoutes.withdraw:
         return PageTransitions.slideFromRight<dynamic>(
           const WithdrawPage(),
@@ -431,6 +446,26 @@ class AppRoutes {
           context, login, (route) => false);
     }
     return Navigator.pushNamed(context, changePassword);
+  }
+
+  /// Navigate to agent profile edit page.
+  static Future<void> navigateToAgentProfileEdit(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
+    return Navigator.pushNamed(context, agentProfileEdit);
+  }
+
+  /// Navigate to agent change password page.
+  static Future<void> navigateToAgentChangePassword(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
+    return Navigator.pushNamed(context, agentChangePassword);
   }
 
   /// Navigate to withdraw page.

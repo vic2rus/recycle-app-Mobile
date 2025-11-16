@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
+import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/double_back_to_exit_mixin.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
+import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 import '../../widgets/customer_bottom_navigation.dart';
 import 'home_content.dart';
 import '../../rewards/pages/redeem_page.dart';
@@ -42,6 +44,11 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
         if (!mounted) return;
         final service = context.read<PushNotificationsService>();
         service.reconcileWithServerAfterLogin();
+        
+        // Auto-prompt biometric if available and not enabled
+        final authProvider = context.read<AuthProvider>();
+        final biometricService = context.read<BiometricService>();
+        authProvider.maybePromptBiometricOnHome(biometricService);
       });
     }
   }

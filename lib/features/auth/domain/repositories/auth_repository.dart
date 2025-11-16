@@ -66,12 +66,34 @@ abstract class AuthRepository {
     required String passwordConfirmation,
   });
 
-  /// Update the current customer's profile.
+  /// Update the current user's profile (customer or agent).
   Future<User> updateProfile({
     required String firstName,
     required String lastName,
     required String phone,
     String? avatarBase64,
     String? gender,
+    required UserType userType,
   });
+
+  /// Fetch the latest profile data from the server for the current user.
+  Future<User> fetchProfile({
+    required UserType userType,
+  });
+
+  /// Enable biometric authentication for the current user.
+  Future<bool> enableBiometric({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  });
+
+  /// Login using biometric authentication.
+  Future<User?> loginWithBiometric();
+
+  /// Validate biometric user type matches current login type.
+  Future<bool> validateBiometricUserType(UserType userType);
+
+  /// Disable biometric authentication.
+  Future<void> disableBiometric();
 }

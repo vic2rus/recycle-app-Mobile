@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
@@ -42,29 +41,16 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<UserModel?> getUser() async {
-    if (kDebugMode) {
-      print('AuthLocalDataSource: Getting user from SharedPreferences...');
-    }
     // Try to get user JSON first
     final userJson = _prefs.getString(_userKey);
-    
-    if (kDebugMode) {
-      print('AuthLocalDataSource: userJson = ${userJson != null ? 'found' : 'null'}');
-    }
     
     if (userJson != null) {
       // Parse user from JSON
       try {
         final userMap = jsonDecode(userJson) as Map<String, dynamic>;
         final user = UserModel.fromJson(userMap, UserType.customer);
-        if (kDebugMode) {
-          print('AuthLocalDataSource: Successfully parsed user, token length: ${user.accessToken.length}');
-        }
         return user;
       } catch (e) {
-        if (kDebugMode) {
-          print('AuthLocalDataSource: Error parsing user data: $e');
-        }
         // Clear corrupted data
         await clearUser();
         return null;
@@ -73,10 +59,6 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     
     // Fallback: check for legacy token
     final legacyToken = _prefs.getString(_tokenKey);
-    
-    if (kDebugMode) {
-      print('AuthLocalDataSource: Legacy token = ${legacyToken != null ? 'found' : 'null'}');
-    }
     
     if (legacyToken != null && legacyToken.isNotEmpty) {
       // Create minimal user with legacy token
@@ -90,9 +72,6 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       return minimalUser;
     }
     
-    if (kDebugMode) {
-      print('AuthLocalDataSource: No user data found');
-    }
     return null;
   }
 

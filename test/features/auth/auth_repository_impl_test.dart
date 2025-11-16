@@ -10,6 +10,10 @@ import 'package:recycler_app_mobile/features/auth/data/models/otp_verification_r
 import 'package:recycler_app_mobile/features/auth/data/models/sign_up_request_model.dart';
 import 'package:recycler_app_mobile/features/auth/data/models/agent_sign_up_request_model.dart';
 import 'package:recycler_app_mobile/features/auth/data/models/change_password_request_model.dart';
+import 'package:recycler_app_mobile/core/services/biometric_service.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class FakeLocal implements AuthLocalDataSource {
   UserModel? _user;
@@ -38,17 +42,32 @@ class FakeLocal implements AuthLocalDataSource {
 class FakeRemote implements AuthRemoteDataSource {
   // Only updateProfile is used in this test
   @override
-  Future<UserModel> updateProfile(UpdateProfileRequestModel request) async {
+  Future<UserModel> updateProfile(UpdateProfileRequestModel request, UserType userType) async {
     // Simulate backend response for profile update without tokens
     return UserModel(
       id: '1',
       email: 'updated@example.com',
       accessToken: '',
       refreshToken: '',
-      userType: UserType.customer,
+      userType: userType,
       firstName: request.firstName,
       lastName: request.lastName,
       phone: request.phone,
+    );
+  }
+
+  @override
+  Future<UserModel> fetchProfile(UserType userType) async {
+    // Simulate backend response for profile fetch
+    return UserModel(
+      id: '1',
+      email: 'user@example.com',
+      accessToken: '',
+      refreshToken: '',
+      userType: userType,
+      firstName: 'Test',
+      lastName: 'User',
+      phone: '123456789',
     );
   }
 
@@ -87,7 +106,15 @@ void main() {
   test('updateProfile preserves tokens when remote response lacks tokens', () async {
     final local = FakeLocal();
     final remote = FakeRemote();
-    final repo = AuthRepositoryImpl(remoteDataSource: remote, localDataSource: local);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    const secureStorage = FlutterSecureStorage();
+    final biometricService = BiometricService(LocalAuthentication(), prefs, secureStorage);
+    final repo = AuthRepositoryImpl(
+      remoteDataSource: remote,
+      localDataSource: local,
+      biometricService: biometricService,
+    );
 
     // Seed local user with valid tokens
     final existing = UserModel(
@@ -107,6 +134,7 @@ void main() {
       firstName: 'New',
       lastName: 'Name',
       phone: '456',
+      userType: UserType.customer,
     );
 
     // Returned domain user keeps updated profile fields and preserves tokens

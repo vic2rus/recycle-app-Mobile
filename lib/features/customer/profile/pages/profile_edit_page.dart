@@ -87,18 +87,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
 
     if (ok) {
       ToastService.showSuccess(context, 'Profile updated successfully');
-      // Do not navigate away on success per request
-      // Refresh fields from updated user and clear local avatar base64
-      final u = auth.currentUser;
+      // Navigate back to profile screen
       if (mounted) {
-        setState(() {
-          _firstNameController.text = u?.firstName ?? _firstNameController.text;
-          _lastNameController.text = u?.lastName ?? _lastNameController.text;
-          _emailController.text = u?.email ?? _emailController.text;
-          _phoneController.text = u?.phone ?? _phoneController.text;
-          _gender = u?.gender;
-          _avatarBase64 = null;
-        });
+        Navigator.pop(context);
+        // Fetch fresh profile data from server
+        auth.fetchProfile();
       }
     } else {
       final err = auth.errorMessage ?? 'Failed to update profile';
@@ -228,7 +221,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 child: Form(
                   key: _formKey,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildAvatar(user),
                       const SizedBox(height: 24),

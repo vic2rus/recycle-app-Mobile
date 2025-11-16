@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../network/api_client.dart';
 import '../network/api_endpoints.dart';
+import '../entities/user.dart';
 
 /// Enum representing the permission status for push notifications.
 enum PushPermissionStatus {
@@ -25,6 +26,7 @@ class PushNotificationsService {
   final SharedPreferences _prefs;
   StreamSubscription<String>? _tokenRefreshSub;
   bool _isReconciling = false;
+  UserType Function()? _userTypeProvider;
   
   /// Reactive notifier that mirrors the current push enabled state for UI binding.
   final ValueNotifier<bool> pushEnabled = ValueNotifier<bool>(false);
@@ -36,6 +38,27 @@ class PushNotificationsService {
   PushNotificationsService(this._apiClient, this._prefs) {
     // Always start with toggle OFF; reconcile will set correct state after login
     pushEnabled.value = false;
+  }
+
+  /// Set a provider function to supply the current user type for endpoint routing
+  void setUserTypeProvider(UserType Function() provider) {
+    _userTypeProvider = provider;
+  }
+
+  /// Get appropriate push token endpoint based on user type
+  String _getPushTokensEndpoint() {
+    final userType = _userTypeProvider?.call() ?? UserType.customer;
+    return userType == UserType.customer 
+        ? ApiEndpoints.pushTokens 
+        : ApiEndpoints.agentPushTokens;
+  }
+
+  /// Get appropriate push token delete endpoint based on user type
+  String _getPushTokenDeleteEndpoint(String token) {
+    final userType = _userTypeProvider?.call() ?? UserType.customer;
+    return userType == UserType.customer 
+        ? ApiEndpoints.pushTokenDelete(token) 
+        : ApiEndpoints.agentPushTokenDelete(token);
   }
 
   bool get isEnabled => _prefs.getBool(_kPushEnabledKey) ?? false;
@@ -203,7 +226,7 @@ class PushNotificationsService {
         'platform': platform,
       };
 
-      await _apiClient.post(ApiEndpoints.pushTokens, data: payload);
+      await _apiClient.post(_getPushTokensEndpoint(), data: payload);
       debugPrint('PushNotificationsService: ✓ Token registered with backend successfully');
 
       await _prefs.setString(_kPushTokenKey, token);
@@ -234,7 +257,7 @@ class PushNotificationsService {
         return;
       }
 
-      await _apiClient.delete(ApiEndpoints.pushTokenDelete(token));
+      await _apiClient.delete(_getPushTokenDeleteEndpoint(token));
       await _prefs.remove(_kPushTokenKey);
       await _prefs.setBool(_kPushEnabledKey, false);
       pushEnabled.value = false;
@@ -379,7 +402,7 @@ class PushNotificationsService {
           if (token != null && token.isNotEmpty) {
             debugPrint('PushNotificationsService: → Registering new user token with server...');
             final platform = kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android');
-            await _apiClient.post(ApiEndpoints.pushTokens, data: {
+            await _apiClient.post(_getPushTokensEndpoint(), data: {
               'token': token,
               'platform': platform,
             });
@@ -459,7 +482,7 @@ class PushNotificationsService {
             // Different token: register new one
             debugPrint('PushNotificationsService: ⚠️ EXISTING USER: Tokens DIFFER; registering new token...');
             final platform = kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android');
-            await _apiClient.post(ApiEndpoints.pushTokens, data: {
+            await _apiClient.post(_getPushTokensEndpoint(), data: {
               'token': deviceToken,
               'platform': platform,
             });
@@ -504,7 +527,7 @@ class PushNotificationsService {
           'token': token,
           'platform': platform,
         };
-        await _apiClient.post(ApiEndpoints.pushTokens, data: payload);
+        await _apiClient.post(_getPushTokensEndpoint(), data: payload);
         await _prefs.setString(_kPushTokenKey, token);
         await _prefs.setBool(_kPushEnabledKey, true);
         pushEnabled.value = true;

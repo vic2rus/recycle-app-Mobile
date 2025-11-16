@@ -8,19 +8,22 @@ import 'package:recycler_app_mobile/core/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/update_profile_request_model.dart';
 import '../models/user_model.dart';
-import 'package:flutter/foundation.dart';
 import '../models/change_password_request_model.dart';
+import '../../../../core/services/biometric_service.dart';
 
 /// Concrete implementation of AuthRepository interface coordinating remote API and local storage.
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final AuthLocalDataSource _localDataSource;
+  final BiometricService _biometricService;
 
   const AuthRepositoryImpl({
     required AuthRemoteDataSource remoteDataSource,
     required AuthLocalDataSource localDataSource,
+    required BiometricService biometricService,
   })  : _remoteDataSource = remoteDataSource,
-        _localDataSource = localDataSource;
+        _localDataSource = localDataSource,
+        _biometricService = biometricService;
 
   @override
   Future<User> login({
@@ -211,7 +214,7 @@ class AuthRepositoryImpl implements AuthRepository {
     return mergedUser.toDomain();
   }
 
-  /// Update the current customer's profile and persist changes locally.
+  /// Update the current user's profile (customer or agent) and persist changes locally.
   @override
   Future<User> updateProfile({
     required String firstName,
@@ -219,6 +222,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phone,
     String? avatarBase64,
     String? gender,
+    required UserType userType,
   }) async {
     final request = UpdateProfileRequestModel(
       firstName: firstName,
@@ -228,7 +232,7 @@ class AuthRepositoryImpl implements AuthRepository {
       gender: gender,
     );
 
-    final remoteUser = await _remoteDataSource.updateProfile(request);
+    final remoteUser = await _remoteDataSource.updateProfile(request, userType);
 
     // Preserve existing tokens if backend omits them in profile update response
     final existingUser = await _localDataSource.getUser();
@@ -248,11 +252,130 @@ class AuthRepositoryImpl implements AuthRepository {
             gender: remoteUser.gender ?? existingUser.gender,
           );
 
-    debugPrint('mergedUser: $mergedUser');
+    // Save updated user locally
+    await _localDataSource.saveUser(mergedUser);
+
+    return mergedUser.toDomain();
+  }
+
+  /// Fetch the latest profile data from the server for the current user and persist changes locally.
+  @override
+  Future<User> fetchProfile({
+    required UserType userType,
+  }) async {
+    final remoteUser = await _remoteDataSource.fetchProfile(userType);
+
+    // Preserve existing tokens if backend omits them in profile fetch response
+    final existingUser = await _localDataSource.getUser();
+
+    final mergedUser = existingUser == null
+        ? remoteUser
+        : UserModel(
+            id: remoteUser.id.isNotEmpty ? remoteUser.id : existingUser.id,
+            email: remoteUser.email.isNotEmpty ? remoteUser.email : existingUser.email,
+            accessToken: remoteUser.accessToken.isNotEmpty ? remoteUser.accessToken : existingUser.accessToken,
+            refreshToken: remoteUser.refreshToken.isNotEmpty ? remoteUser.refreshToken : existingUser.refreshToken,
+            userType: remoteUser.userType,
+            firstName: remoteUser.firstName ?? existingUser.firstName,
+            lastName: remoteUser.lastName ?? existingUser.lastName,
+            phone: remoteUser.phone ?? existingUser.phone,
+            avatarUrl: remoteUser.avatarUrl ?? existingUser.avatarUrl,
+            gender: remoteUser.gender ?? existingUser.gender,
+          );
 
     // Save updated user locally
     await _localDataSource.saveUser(mergedUser);
 
     return mergedUser.toDomain();
+  }
+
+  /// Enable biometric authentication for the current user.
+  @override
+  Future<bool> enableBiometric({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
+    try {
+      final success = await _biometricService.enableBiometric(
+        email: email,
+        userType: userType,
+        refreshToken: refreshToken,
+      );
+      return success;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Login using stored biometric credentials with refresh token.
+  /// Refresh token is stored encrypted and used to get a new access token.
+  @override
+  Future<User?> loginWithBiometric() async {
+    try {
+      // Get stored credentials including refresh token
+      final credentials = await _biometricService.getStoredCredentials();
+      if (credentials == null) {
+        return null;
+      }
+
+      // Check if needs revalidation (30 days)
+      final needsRevalidation = await _biometricService.needsRevalidation();
+      if (needsRevalidation) {
+        await _biometricService.clearCredentials();
+        return null;
+      }
+
+      // Authenticate with biometric
+      final authenticated = await _biometricService.authenticate(
+        reason: 'Authenticate to login to your account',
+      );
+
+      if (!authenticated) {
+        return null;
+      }
+
+      // Use refresh token to get new access token
+      try {
+        final refreshedUser = await _remoteDataSource.refreshToken(
+          refreshToken: credentials.refreshToken!,
+          userType: credentials.userType!,
+        );
+
+        // Persist refreshed user data locally
+        await _localDataSource.saveUser(refreshedUser);
+
+        // Update last validated timestamp
+        await _biometricService.updateLastValidated();
+
+        return refreshedUser.toDomain();
+      } catch (e) {
+        // Keep credentials but return null - user can try again
+        // Only clear if refresh token is truly invalid
+        return null;
+      }
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Validate that stored biometric user type matches current login user type.
+  @override
+  Future<bool> validateBiometricUserType(UserType userType) async {
+    try {
+      return await _biometricService.validateUserType(userType);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Disable biometric authentication.
+  @override
+  Future<void> disableBiometric() async {
+    try {
+      await _biometricService.disableBiometric();
+    } catch (e) {
+      // Silently fail
+    }
   }
 }

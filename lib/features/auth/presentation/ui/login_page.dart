@@ -11,6 +11,7 @@ import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
 import 'package:recycler_app_mobile/main.dart' show navigatorKey;
 import '../providers/auth_provider.dart';
+import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -91,6 +92,36 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  /// Handle biometric login
+  Future<void> _handleBiometricLogin() async {
+    FocusScope.of(context).unfocus();
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    // Attempt biometric login
+    final success = await authProvider.loginWithBiometric();
+
+    if (!mounted) return;
+
+    if (success && authProvider.isAuthenticated) {
+      _handleSuccessfulLogin();
+    } else {
+      // Check if error message indicates user needs to login with password first
+      final errorMsg = authProvider.errorMessage;
+      if (errorMsg != null && errorMsg.contains('login with password')) {
+        ToastService.showError(
+          context,
+          'Please login with your password first to enable biometric authentication.',
+        );
+      } else {
+        ToastService.showError(
+          context,
+          'Biometric authentication failed. Please use password to login.',
+        );
+      }
+    }
+  }
+
   /// Handle successful login navigation and toast
   void _handleSuccessfulLogin() {
     // Show success toast using global navigator context
@@ -106,10 +137,12 @@ class _LoginPageState extends State<LoginPage> {
       final userType = authProvider.currentUser?.userType;
       switch (userType) {
         case UserType.customer:
-          Navigator.pushNamedAndRemoveUntil(navCtx, AppRoutes.customerHome, (route) => false);
+          Navigator.pushNamedAndRemoveUntil(
+              navCtx, AppRoutes.customerHome, (route) => false);
           break;
         case UserType.agent:
-          Navigator.pushNamedAndRemoveUntil(navCtx, AppRoutes.agentHome, (route) => false);
+          Navigator.pushNamedAndRemoveUntil(
+              navCtx, AppRoutes.agentHome, (route) => false);
           break;
         case null:
           // Handle case where user type is not available
@@ -244,18 +277,88 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 8),
 
-                // Login button
+                // Login button row with biometric option
                 Selector<AuthProvider, bool>(
                   selector: (context, p) => p.isLoading,
                   builder: (context, isLoading, _) {
-                    return SizedBox(
-                      width: double.infinity,
-                      child: MyButton(
-                        buttonText: isLoading ? 'Signing in...' : 'Continue',
-                        onTap: () => _handleLogin(),
-                        isDisabled: !_isFormValid() || isLoading,
-                        isLoading: isLoading,
-                      ),
+                    final biometricService = context.read<BiometricService>();
+
+                    return FutureBuilder<
+                        ({
+                          String? email,
+                          UserType? userType,
+                          String? refreshToken
+                        })?>(
+                      future: biometricService.getStoredCredentials(),
+                      builder: (context, credentialsSnapshot) {
+                        // Show biometric only if enabled AND credentials exist
+                        final showBiometric = biometricService.isEnabled() &&
+                            credentialsSnapshot.hasData &&
+                            credentialsSnapshot.data != null;
+
+                        if (!showBiometric) {
+                          // No biometric - show full-width login button
+                          return SizedBox(
+                            width: double.infinity,
+                            child: MyButton(
+                              buttonText:
+                                  isLoading ? 'Signing in...' : 'Continue',
+                              onTap: () => _handleLogin(),
+                              isDisabled: !_isFormValid() || isLoading,
+                              isLoading: isLoading,
+                            ),
+                          );
+                        }
+
+                        // Biometric enabled - show row with both buttons
+                        return Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: MyButton(
+                                buttonText:
+                                    isLoading ? 'Signing in...' : 'Continue',
+                                onTap: () => _handleLogin(),
+                                isDisabled: !_isFormValid() || isLoading,
+                                isLoading: isLoading,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            FutureBuilder<bool>(
+                              future: biometricService.hasFaceId(),
+                              builder: (context, snapshot) {
+                                final hasFaceId = snapshot.data ?? false;
+                                final icon = hasFaceId
+                                    ? 'assets/images/auth/face_id_icon.svg'
+                                    : 'assets/images/auth/fingerprint.svg';
+
+                                return Material(
+                                  color: AppColors.brandGreen,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: isLoading
+                                        ? null
+                                        : () => _handleBiometricLogin(),
+                                    child: Container(
+                                      width: 67,
+                                      height: 67,
+                                      padding: const EdgeInsets.all(16),
+                                      child: SvgPicture.asset(
+                                        icon,
+                                        colorFilter: const ColorFilter.mode(
+                                          Colors.white,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                      },
                     );
                   },
                 ),
