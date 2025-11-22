@@ -32,6 +32,7 @@ import 'package:recycler_app_mobile/features/customer/history/pages/redemption_d
 import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
 import 'package:recycler_app_mobile/features/customer/profile/pages/profile_edit_page.dart';
 import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation/pages/bank_accounts_page.dart';
+import 'package:recycler_app_mobile/features/customer/addresses/presentation/pages/customer_addresses_page.dart';
 import 'package:recycler_app_mobile/features/customer/profile/pages/change_password_page.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_page.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/pages/referral_list_page.dart';
@@ -66,6 +67,7 @@ class AppRoutes {
   static const String redemptionDetail = '/redemption-detail';
   static const String profileEdit = '/profile-edit';
   static const String bankAccounts = '/bank-accounts';
+  static const String customerAddresses = '/customer-addresses';
   static const String changePassword = '/change-password';
   static const String agentProfileEdit = '/agent-profile-edit';
   static const String agentChangePassword = '/agent-change-password';
@@ -310,6 +312,12 @@ class AppRoutes {
       case AppRoutes.bankAccounts:
         return PageTransitions.slideFromRight<dynamic>(
           const BankAccountsPage(),
+          settings: settings,
+        );
+
+      case AppRoutes.customerAddresses:
+        return PageTransitions.slideFromRight<dynamic>(
+          const CustomerAddressesPage(),
           settings: settings,
         );
 

@@ -28,7 +28,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
   int _currentIndex = 0; // Default to Home tab
   final GlobalKey<CustomerHomeContentState> _homeContentKey = GlobalKey<CustomerHomeContentState>();
   final GlobalKey _historyPageKey = GlobalKey();
-  final GlobalKey<NavigatorState> _recycleNavigatorKey = GlobalKey<NavigatorState>();
+  GlobalKey<NavigatorState> _recycleNavigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<ProfilePageState> _profilePageKey = GlobalKey<ProfilePageState>();
 
   @override
@@ -98,14 +98,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
   void _onTabTapped(int index) {
     final previousIndex = _currentIndex;
     
-    // Clear recycle navigation stack when switching away from recycle tab
+    // Clear recycle navigation stack and reset Navigator when switching away from recycle tab
     if (previousIndex == 2 && index != 2) {
-      final recycleNavigator = _recycleNavigatorKey.currentState;
-      if (recycleNavigator != null && recycleNavigator.canPop()) {
-        recycleNavigator.popUntil((route) => route.isFirst);
-      }
       // Clear cart state when leaving recycle tab
       context.read<SubmissionCartProvider>().clear();
+      // Force recreation of recycle Navigator with a new key to ensure clean state
+      _recycleNavigatorKey = GlobalKey<NavigatorState>();
     }
     
     setState(() {

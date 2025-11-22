@@ -62,12 +62,24 @@ class SubmissionsRepositoryImpl implements SubmissionsRepository {
 
   @override
   Future<RecentSubmissionModel> createSubmission({
-    required int locationId,
+    required String type,
+    int? locationId,
     required List<Map<String, dynamic>> items,
+    int? customerAddressId,
+    String? pickupAddressLine,
+    String? pickupLatitude,
+    String? pickupLongitude,
+    String? pickupNotes,
   }) async {
     return await _remoteDataSource.createSubmission(
+      type: type,
       locationId: locationId,
       items: items,
+      customerAddressId: customerAddressId,
+      pickupAddressLine: pickupAddressLine,
+      pickupLatitude: pickupLatitude,
+      pickupLongitude: pickupLongitude,
+      pickupNotes: pickupNotes,
     );
   }
 }

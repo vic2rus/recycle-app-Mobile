@@ -35,6 +35,9 @@ import 'package:recycler_app_mobile/features/customer/rewards/presentation/provi
 import 'package:recycler_app_mobile/features/customer/rewards/data/datasources/billers_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/bank_accounts/presentation/providers/bank_accounts_provider.dart';
 import 'package:recycler_app_mobile/features/customer/bank_accounts/data/datasources/bank_accounts_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/addresses/presentation/providers/addresses_provider.dart';
+import 'package:recycler_app_mobile/features/customer/addresses/data/datasources/addresses_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/addresses/data/repositories/addresses_repository_impl.dart';
 import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/datasources/transactions_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/referrals/presentation/providers/referrals_provider.dart';
@@ -440,6 +443,13 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider<BankAccountsProvider>(
           create: (context) => BankAccountsProvider(
             remote: BankAccountsRemoteDataSourceImpl(widget.apiClient),
+          ),
+        ),
+        ChangeNotifierProvider<AddressesProvider>(
+          create: (context) => AddressesProvider(
+            repository: AddressesRepositoryImpl(
+              AddressesRemoteDataSourceImpl(widget.apiClient),
+            ),
           ),
         ),
         ChangeNotifierProvider<ReferralsProvider>(
