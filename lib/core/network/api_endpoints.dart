@@ -1,8 +1,9 @@
 /// Centralized configuration for all API endpoints and base URL.
 /// Side effects: None.
 class ApiEndpoints {
-  static const String baseUrl = 'http://recycler-app-backend.test/api';
+  // static const String baseUrl = 'http://recycler-app-backend.test/api';
   // static const String baseUrl = 'https://recycler-app.axetechinnovations.com/api';
+  static const String baseUrl = 'https://bug-yamaha-keyboards-walt.trycloudflare.com/api';
 
   // Authentication endpoints
   static const String customerLogin = '/v1/customer/auth/login';
@@ -18,7 +19,6 @@ class ApiEndpoints {
   static const String agentRegister = '/v1/agent/auth/register';
   static const String adminLogin = '/v1/admin/auth/login';
   static const String adminRefresh = '/v1/admin/auth/refresh';
-  // Add customer profile update endpoint (versioned path per API contract)
   static const String customerProfile = '/v1/customer/profile';
 
   // Agent profile endpoints
@@ -67,6 +67,13 @@ class ApiEndpoints {
 
   // Agent submissions endpoints
   static const String agentSubmissions = '/v1/agent/submissions/pending';
+  static const String agentSubmissionsLookup = '/v1/agent/submissions/lookup';
+  static String agentSubmissionAccept(int id) => '/v1/agent/submissions/$id/accept';
+  static String agentSubmissionReject(int id) => '/v1/agent/submissions/$id/reject';
+  static String agentSubmissionApprove(int id) => '/v1/agent/submissions/$id/approve';
+  static String agentSubmissionUpdate(int id) => '/v1/agent/submissions/$id/items';
+  static String agentSubmissionGenerateOtp(int id) => '/v1/agent/submissions/$id/generate-otp';
+  static String agentSubmissionVerifyOtp(int id) => '/v1/agent/submissions/$id/verify-otp';
 
   // Deals endpoints
   static const String deals = '/v1/deals';

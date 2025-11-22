@@ -52,8 +52,53 @@ class NetworkException implements Exception {
         );
       
       case DioExceptionType.connectionError:
+        // Log detailed error information for debugging
+        debugPrint('🔴 Connection Error Details:');
+        debugPrint('📍 URL: ${dioException.requestOptions.uri}');
+        debugPrint('🔍 Error: ${dioException.error}');
+        debugPrint('💬 Message: ${dioException.message}');
+        
+        // Inspect the actual error to provide specific guidance
+        final errorMessage = dioException.error?.toString().toLowerCase() ?? '';
+        final dioMessage = dioException.message?.toLowerCase() ?? '';
+        
+        // Check for SSL/Certificate errors
+        if (errorMessage.contains('certificate') || 
+            errorMessage.contains('ssl') ||
+            errorMessage.contains('handshake') ||
+            errorMessage.contains('trust anchor')) {
+          debugPrint('⚠️ Detected SSL/Certificate issue');
+          return const NetworkException(
+            message: 'Unable to establish a secure connection. Please check your network or try again later.',
+            type: NetworkExceptionType.noInternet,
+          );
+        }
+        
+        // Check for DNS resolution failures
+        if (errorMessage.contains('failed host lookup') ||
+            errorMessage.contains('nodename nor servname provided') ||
+            dioMessage.contains('failed host lookup')) {
+          debugPrint('⚠️ Detected DNS resolution failure');
+          return const NetworkException(
+            message: 'Unable to reach the server. Please check your internet connection.',
+            type: NetworkExceptionType.noInternet,
+          );
+        }
+        
+        // Check for connection refused
+        if (errorMessage.contains('connection refused') ||
+            errorMessage.contains('econnrefused')) {
+          debugPrint('⚠️ Detected connection refused');
+          return const NetworkException(
+            message: 'Unable to connect to the server. Please try again later.',
+            type: NetworkExceptionType.noInternet,
+          );
+        }
+        
+        // Generic connection error with detailed logging
+        debugPrint('⚠️ Generic connection error');
         return const NetworkException(
-          message: 'No internet connection. Please check your network settings.',
+          message: 'Unable to connect. Please check your internet connection and try again.',
           type: NetworkExceptionType.noInternet,
         );
       

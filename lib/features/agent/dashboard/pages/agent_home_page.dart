@@ -7,14 +7,15 @@ import 'package:recycler_app_mobile/core/utils/double_back_to_exit_mixin.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 import '../../widgets/agent_bottom_navigation.dart';
 import 'agent_home_content.dart';
-import 'agent_pickups_page.dart';
+import '../../review/pages/agent_review_page.dart';
 import 'agent_history_page.dart';
 import 'agent_profile_page.dart';
 
 /// Home page for agent users with bottom navigation managing tab navigation between Home, History, Pickups, and Profile.
 class AgentHomePage extends StatefulWidget {
   final int initialIndex;
-  const AgentHomePage({super.key, this.initialIndex = 0});
+  final int historyTabIndex;
+  const AgentHomePage({super.key, this.initialIndex = 0, this.historyTabIndex = 0});
 
   @override
   State<AgentHomePage> createState() => _AgentHomePageState();
@@ -23,6 +24,7 @@ class AgentHomePage extends StatefulWidget {
 class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixin {
   late int _currentIndex;
   late PageController _pageController;
+  final GlobalKey<AgentHistoryPageState> _historyPageKey = GlobalKey<AgentHistoryPageState>();
 
   @override
   void initState() {
@@ -43,6 +45,11 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
       final authProvider = context.read<AuthProvider>();
       final biometricService = context.read<BiometricService>();
       authProvider.maybePromptBiometricOnHome(biometricService);
+      
+      // Set history tab if specified
+      if (widget.historyTabIndex != 0 && _currentIndex == 2) {
+        _historyPageKey.currentState?.setActiveTab(widget.historyTabIndex);
+      }
     });
   }
 
@@ -85,8 +92,11 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
             AgentHomeContent(
               onNavigateToHistory: () => _onTabTapped(2),
             ),
-            const AgentPickupsPage(),
-            const AgentHistoryPage(),
+            const AgentReviewPage(),
+            AgentHistoryPage(
+              key: _historyPageKey,
+              initialTabIndex: widget.historyTabIndex,
+            ),
             const AgentProfilePage(),
           ],
         ),

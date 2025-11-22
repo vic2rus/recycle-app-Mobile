@@ -219,6 +219,12 @@ class AgentSubmissionModel {
   final List<SubmissionItem>? items;
   final String type; // "dropoff" or "pickup"
   final PickupLocation? pickupLocation;
+  final String? pickupAddressLine;
+  final String? pickupLatitude;
+  final String? pickupLongitude;
+  final String? pickupNotes;
+  final int? assignedAgentId;
+  final String? assignedAgentName;
 
   const AgentSubmissionModel({
     required this.id,
@@ -234,7 +240,26 @@ class AgentSubmissionModel {
     this.items,
     this.type = 'dropoff', // Default to dropoff for backward compatibility
     this.pickupLocation,
+    this.pickupAddressLine,
+    this.pickupLatitude,
+    this.pickupLongitude,
+    this.pickupNotes,
+    this.assignedAgentId,
+    this.assignedAgentName,
   });
+
+  /// Extract agent full name from reviewed_by_agent or reviewing_agent object.
+  static String? _extractAgentNameFromObject(dynamic agentObject) {
+    if (agentObject == null || agentObject is! Map<String, dynamic>) {
+      return null;
+    }
+    final firstName = agentObject['first_name']?.toString() ?? '';
+    final lastName = agentObject['last_name']?.toString() ?? '';
+    if (firstName.isEmpty && lastName.isEmpty) {
+      return null;
+    }
+    return '$firstName $lastName'.trim();
+  }
 
   /// Create AgentSubmissionModel from JSON response.
   factory AgentSubmissionModel.fromJson(Map<String, dynamic> json) {
@@ -260,6 +285,15 @@ class AgentSubmissionModel {
       pickupLocation: json['pickup_location'] != null
           ? PickupLocation.fromJson(json['pickup_location'] as Map<String, dynamic>)
           : null,
+      pickupAddressLine: json['pickup_address_line'],
+      pickupLatitude: json['pickup_latitude']?.toString(),
+      pickupLongitude: json['pickup_longitude']?.toString(),
+      pickupNotes: json['pickup_notes'],
+      assignedAgentId: json['assigned_agent_id'] ?? json['agent_id'] ?? json['reviewed_by_agent_id'],
+      assignedAgentName: json['assigned_agent_name'] ?? 
+          json['agent_name'] ?? 
+          _extractAgentNameFromObject(json['reviewed_by_agent']) ??
+          _extractAgentNameFromObject(json['reviewing_agent']),
     );
   }
 
@@ -279,6 +313,12 @@ class AgentSubmissionModel {
       if (items != null) 'items': items!.map((item) => item.toJson()).toList(),
       'type': type,
       if (pickupLocation != null) 'pickup_location': pickupLocation!.toJson(),
+      if (pickupAddressLine != null) 'pickup_address_line': pickupAddressLine,
+      if (pickupLatitude != null) 'pickup_latitude': pickupLatitude,
+      if (pickupLongitude != null) 'pickup_longitude': pickupLongitude,
+      if (pickupNotes != null) 'pickup_notes': pickupNotes,
+      if (assignedAgentId != null) 'assigned_agent_id': assignedAgentId,
+      if (assignedAgentName != null) 'assigned_agent_name': assignedAgentName,
     };
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -47,13 +48,28 @@ class AgentHomeContentState extends State<AgentHomeContent>
   }
 
   /// Load dashboard data.
-  void _loadData() {
-    if (mounted) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final dashboardProvider = Provider.of<AgentDashboardProvider>(context, listen: false);
-      
-      if (authProvider.isAuthenticated && authProvider.currentUser != null) {
-        dashboardProvider.fetchDashboardData();
+  void _loadData() async {
+    if (!mounted) return;
+    
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final dashboardProvider = Provider.of<AgentDashboardProvider>(context, listen: false);
+    
+    // Check authentication status first to ensure token is valid
+    if (!authProvider.isAuthenticated || authProvider.currentUser == null) {
+      // If not authenticated, navigate to login immediately
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+      }
+      return;
+    }
+    
+    try {
+      await dashboardProvider.fetchDashboardData();
+    } catch (e) {
+      // If dashboard fetch fails due to auth error, the API client will trigger logout
+      // No need to handle it here as the interceptor handles it
+      if (kDebugMode) {
+        print('Dashboard data load failed: $e');
       }
     }
   }
