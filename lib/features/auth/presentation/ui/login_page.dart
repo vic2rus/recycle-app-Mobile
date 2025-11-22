@@ -363,38 +363,38 @@ class _LoginPageState extends State<LoginPage> {
                   },
                 ),
 
-                const SizedBox(height: 20),
+                // const SizedBox(height: 20),
 
-                // Divider with "Or login with"
-                Row(
-                  children: [
-                    const Expanded(child: Divider(thickness: 1)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                      child: Text(
-                        'Or login with',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.grey600,
-                            ),
-                      ),
-                    ),
-                    const Expanded(child: Divider(thickness: 1)),
-                  ],
-                ),
+                // // Divider with "Or login with"
+                // Row(
+                //   children: [
+                //     const Expanded(child: Divider(thickness: 1)),
+                //     Padding(
+                //       padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                //       child: Text(
+                //         'Or login with',
+                //         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                //               color: AppColors.grey600,
+                //             ),
+                //       ),
+                //     ),
+                //     const Expanded(child: Divider(thickness: 1)),
+                //   ],
+                // ),
 
-                const SizedBox(height: 16),
+                // const SizedBox(height: 16),
 
-                // Social row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: const [
-                    _SocialIconButton(
-                        asset: 'assets/images/auth/google_icon.svg'),
-                    _SocialIconButton(asset: 'assets/images/auth/fb_icon.svg'),
-                    _SocialIconButton(
-                        asset: 'assets/images/auth/apple_icon.svg'),
-                  ],
-                ),
+                // // Social row
+                // Row(
+                //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                //   children: const [
+                //     _SocialIconButton(
+                //         asset: 'assets/images/auth/google_icon.svg'),
+                //     _SocialIconButton(asset: 'assets/images/auth/fb_icon.svg'),
+                //     _SocialIconButton(
+                //         asset: 'assets/images/auth/apple_icon.svg'),
+                //   ],
+                // ),
 
                 const SizedBox(height: 24),
 

@@ -592,46 +592,46 @@ class _SignUpPageState extends State<SignUpPage> {
               ),
               const SizedBox(height: 20),
 
-              // Divider with "Or signup with"
-              Row(
-                children: [
-                  const Flexible(child: Divider(color: AppColors.borderLightGray)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Text(
-                      'Or signup with',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.grey600,
-                          ),
-                    ),
-                  ),
-                  const Flexible(child: Divider(color: AppColors.borderLightGray)),
-                ],
-              ),
-              const SizedBox(height: 20),
+              // // Divider with "Or signup with"
+              // Row(
+              //   children: [
+              //     const Flexible(child: Divider(color: AppColors.borderLightGray)),
+              //     Padding(
+              //       padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              //       child: Text(
+              //         'Or signup with',
+              //         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              //               color: AppColors.grey600,
+              //             ),
+              //       ),
+              //     ),
+              //     const Flexible(child: Divider(color: AppColors.borderLightGray)),
+              //   ],
+              // ),
+              // const SizedBox(height: 20),
 
-              // Social login buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _SocialIconButton(
-                    asset: 'assets/images/auth/google_icon.svg',
-                    onPressed: () => _onSocialAuthPressed('Google'),
-                    isLoading: _isSocialLoading,
-                  ),
-                  _SocialIconButton(
-                    asset: 'assets/images/auth/fb_icon.svg',
-                    onPressed: () => _onSocialAuthPressed('Facebook'),
-                    isLoading: _isSocialLoading,
-                  ),
-                  _SocialIconButton(
-                    asset: 'assets/images/auth/apple_icon.svg',
-                    onPressed: () => _onSocialAuthPressed('Apple'),
-                    isLoading: _isSocialLoading,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+              // // Social login buttons
+              // Row(
+              //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              //   children: [
+              //     _SocialIconButton(
+              //       asset: 'assets/images/auth/google_icon.svg',
+              //       onPressed: () => _onSocialAuthPressed('Google'),
+              //       isLoading: _isSocialLoading,
+              //     ),
+              //     _SocialIconButton(
+              //       asset: 'assets/images/auth/fb_icon.svg',
+              //       onPressed: () => _onSocialAuthPressed('Facebook'),
+              //       isLoading: _isSocialLoading,
+              //     ),
+              //     _SocialIconButton(
+              //       asset: 'assets/images/auth/apple_icon.svg',
+              //       onPressed: () => _onSocialAuthPressed('Apple'),
+              //       isLoading: _isSocialLoading,
+              //     ),
+              //   ],
+              // ),
+              // const SizedBox(height: 24),
 
               // Login link
               Center(

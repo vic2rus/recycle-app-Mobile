@@ -91,8 +91,12 @@ abstract class AuthRepository {
   /// Login using biometric authentication.
   Future<User?> loginWithBiometric();
 
-  /// Validate biometric user type matches current login type.
-  Future<bool> validateBiometricUserType(UserType userType);
+  /// Validate biometric credentials (email, userType, refreshToken) match current login.
+  Future<bool> validateBiometricCredentials({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  });
 
   /// Disable biometric authentication.
   Future<void> disableBiometric();

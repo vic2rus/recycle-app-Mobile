@@ -147,17 +147,26 @@ class BiometricService {
     return (email: email, userType: userType, refreshToken: refreshToken);
   }
 
-  /// Validate that the stored user type matches the current login type.
-  /// If mismatch, clears all biometric data.
-  Future<bool> validateUserType(UserType currentUserType) async {
+  /// Validate that the stored user credentials match the current login details.
+  /// If mismatch (email, userType, or refreshToken), clears all biometric data.
+  Future<bool> validateSavedCredentials({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
     final credentials = await getStoredCredentials();
     
     if (credentials == null) {
-      // No stored credentials, validation passes
+      // No stored credentials, validation passes (nothing to invalidate)
       return true;
     }
 
-    if (credentials.userType != currentUserType) {
+    // Check if any credential component mismatches
+    final bool emailMismatch = credentials.email != email;
+    final bool userTypeMismatch = credentials.userType != userType;
+    final bool tokenMismatch = credentials.refreshToken != refreshToken;
+
+    if (emailMismatch || userTypeMismatch || tokenMismatch) {
       // Mismatch detected - clear all biometric data
       await clearCredentials();
       return false;

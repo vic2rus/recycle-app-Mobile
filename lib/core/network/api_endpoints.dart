@@ -26,6 +26,7 @@ class ApiEndpoints {
 
   // Customer dashboard endpoints
   static const String customerDashboard = '/v1/customer/dashboard';
+  static const String customerAchievements = '/v1/customer/achievements';
   
   // Customer referrals endpoints
   static const String customerReferralsCode = '/v1/customer/referrals/code';

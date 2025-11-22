@@ -43,6 +43,7 @@ import 'package:recycler_app_mobile/features/agent/dashboard/data/models/agent_s
 import 'package:recycler_app_mobile/features/agent/review/pages/agent_review_detail_page.dart';
 import 'package:recycler_app_mobile/features/agent/review/pages/agent_review_otp_page.dart';
 import 'package:recycler_app_mobile/features/agent/review/pages/agent_review_success_page.dart';
+import 'package:recycler_app_mobile/features/customer/achievements/presentation/pages/achievements_page.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -80,6 +81,7 @@ class AppRoutes {
   static const String agentReviewDetail = '/agent-review-detail';
   static const String agentReviewOtp = '/agent-review-otp';
   static const String agentReviewSuccess = '/agent-review-success';
+  static const String achievements = '/achievements';
 
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -380,6 +382,12 @@ class AppRoutes {
           settings: settings,
         );
 
+      case achievements:
+        return PageTransitions.slideFromRight<dynamic>(
+          const AchievementsPage(),
+          settings: settings,
+        );
+
       default:
         return null;
     }
@@ -550,5 +558,15 @@ class AppRoutes {
           context, login, (route) => false);
     }
     return Navigator.pushNamed(context, referralsList);
+  }
+
+  /// Navigate to achievements page.
+  static Future<void> navigateToAchievements(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      return Navigator.pushNamedAndRemoveUntil(
+          context, login, (route) => false);
+    }
+    return Navigator.pushNamed(context, achievements);
   }
 }
