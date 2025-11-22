@@ -359,11 +359,19 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  /// Validate that stored biometric user type matches current login user type.
+  /// Validate that stored biometric credentials match current login credentials.
   @override
-  Future<bool> validateBiometricUserType(UserType userType) async {
+  Future<bool> validateBiometricCredentials({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
     try {
-      return await _biometricService.validateUserType(userType);
+      return await _biometricService.validateSavedCredentials(
+        email: email,
+        userType: userType,
+        refreshToken: refreshToken,
+      );
     } catch (e) {
       return false;
     }

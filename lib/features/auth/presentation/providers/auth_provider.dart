@@ -74,8 +74,12 @@ class AuthProvider extends ChangeNotifier {
       }
       notifyListeners();
       
-      // Validate biometric user type (clears if mismatch)
-      await validateBiometricUserType(user.userType);
+      // Validate biometric credentials (clears if mismatch)
+      await validateBiometricCredentials(
+        email: user.email,
+        userType: user.userType,
+        refreshToken: user.refreshToken,
+      );
       
       // Biometric auto-prompt will be handled by home screen
       
@@ -625,13 +629,21 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Validate biometric user type and clear if mismatch
-  Future<void> validateBiometricUserType(UserType userType) async {
+  // Validate biometric credentials and clear if mismatch
+  Future<void> validateBiometricCredentials({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
     try {
-      await _authRepository.validateBiometricUserType(userType);
+      await _authRepository.validateBiometricCredentials(
+        email: email,
+        userType: userType,
+        refreshToken: refreshToken,
+      );
     } catch (e) {
       if (kDebugMode) {
-        print('AuthProvider: Biometric user type validation error: $e');
+        print('AuthProvider: Biometric validation error: $e');
       }
     }
   }

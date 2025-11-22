@@ -190,7 +190,9 @@ class ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
                 context,
                 label: 'Achievement',
                 leadingAsset: 'assets/images/settings/achievement.svg',
-                onTap: () {},
+                onTap: () {
+                  AppRoutes.navigateToAchievements(context);
+                },
               ),
               const SizedBox(height: 12),
               _settingsItem(
@@ -201,13 +203,13 @@ class ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
                   AppRoutes.navigateToChangePassword(context);
                 },
               ),
-              const SizedBox(height: 12),
-              _settingsItem(
-                context,
-                label: 'FAQs',
-                leadingAsset: 'assets/images/settings/faq.svg',
-                onTap: () {},
-              ),
+              // const SizedBox(height: 12),
+              // _settingsItem(
+              //   context,
+              //   label: 'FAQs',
+              //   leadingAsset: 'assets/images/settings/faq.svg',
+              //   onTap: () {},
+              // ),
               const SizedBox(height: 12),
               _pushTile(context),
               const SizedBox(height: 12),

@@ -56,6 +56,9 @@ import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/de
 import 'package:recycler_app_mobile/features/agent/review/presentation/providers/review_provider.dart';
 import 'package:recycler_app_mobile/features/agent/review/data/repositories/review_repository_impl.dart';
 import 'package:recycler_app_mobile/features/agent/review/data/datasources/review_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/achievements/data/datasources/achievements_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/achievements/data/repositories/achievements_repository_impl.dart';
+import 'package:recycler_app_mobile/features/customer/achievements/presentation/providers/achievements_provider.dart';
 import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -147,6 +150,10 @@ void main() async {
   final reviewRemoteDataSource = ReviewRemoteDataSourceImpl(apiClient);
   final reviewRepository = ReviewRepositoryImpl(reviewRemoteDataSource);
 
+  // Initialize achievements dependencies
+  final achievementsRemoteDataSource = AchievementsRemoteDataSourceImpl(apiClient);
+  final achievementsRepository = AchievementsRepositoryImpl(achievementsRemoteDataSource);
+
   // Initialize push notifications service as singleton
   final pushNotificationsService = PushNotificationsService(apiClient, sharedPreferences);
 
@@ -159,6 +166,7 @@ void main() async {
     agentSubmissionsRepository: agentSubmissionsRepository,
     dealsRepository: dealsRepository,
     reviewRepository: reviewRepository,
+    achievementsRepository: achievementsRepository,
     sharedPreferences: sharedPreferences,
     pushNotificationsService: pushNotificationsService,
     biometricService: biometricService,
@@ -174,6 +182,7 @@ class MyApp extends StatefulWidget {
   final AgentSubmissionsRepositoryImpl agentSubmissionsRepository;
   final DealsRepositoryImpl dealsRepository;
   final ReviewRepositoryImpl reviewRepository;
+  final AchievementsRepositoryImpl achievementsRepository;
   final SharedPreferences sharedPreferences;
   final PushNotificationsService pushNotificationsService;
   final BiometricService biometricService;
@@ -188,6 +197,7 @@ class MyApp extends StatefulWidget {
     required this.agentSubmissionsRepository,
     required this.dealsRepository,
     required this.reviewRepository,
+    required this.achievementsRepository,
     required this.sharedPreferences,
     required this.pushNotificationsService,
     required this.biometricService,
@@ -478,6 +488,11 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider<ReviewProvider>(
           create: (context) => ReviewProvider(
             repository: widget.reviewRepository,
+          ),
+        ),
+        ChangeNotifierProvider<AchievementsProvider>(
+          create: (context) => AchievementsProvider(
+            repository: widget.achievementsRepository,
           ),
         ),
       ],

@@ -4,6 +4,7 @@ class AchievementModel {
   final String name;
   final String description;
   final int submissionsRequired;
+  final bool isUnlocked;
   final String? unlockedAt;
 
   const AchievementModel({
@@ -11,6 +12,7 @@ class AchievementModel {
     required this.name,
     required this.description,
     required this.submissionsRequired,
+    this.isUnlocked = false,
     this.unlockedAt,
   });
 
@@ -21,6 +23,7 @@ class AchievementModel {
       name: json['name'] as String,
       description: json['description'] as String,
       submissionsRequired: json['submissions_required'] as int,
+      isUnlocked: json['is_unlocked'] as bool? ?? false,
       unlockedAt: json['unlocked_at'] as String?,
     );
   }
@@ -32,6 +35,7 @@ class AchievementModel {
       'name': name,
       'description': description,
       'submissions_required': submissionsRequired,
+      'is_unlocked': isUnlocked,
       'unlocked_at': unlockedAt,
     };
   }
@@ -44,6 +48,7 @@ class AchievementModel {
         other.name == name &&
         other.description == description &&
         other.submissionsRequired == submissionsRequired &&
+        other.isUnlocked == isUnlocked &&
         other.unlockedAt == unlockedAt;
   }
 
@@ -54,12 +59,13 @@ class AchievementModel {
       name,
       description,
       submissionsRequired,
+      isUnlocked,
       unlockedAt,
     );
   }
 
   @override
   String toString() {
-    return 'AchievementModel(id: $id, name: $name, description: $description, submissionsRequired: $submissionsRequired, unlockedAt: $unlockedAt)';
+    return 'AchievementModel(id: $id, name: $name, description: $description, submissionsRequired: $submissionsRequired, isUnlocked: $isUnlocked, unlockedAt: $unlockedAt)';
   }
 }
