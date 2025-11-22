@@ -21,8 +21,14 @@ abstract class SubmissionsRemoteDataSource {
 
   /// Create a submission request.
   Future<RecentSubmissionModel> createSubmission({
-    required int locationId,
+    required String type,
+    int? locationId,
     required List<Map<String, dynamic>> items,
+    int? customerAddressId,
+    String? pickupAddressLine,
+    String? pickupLatitude,
+    String? pickupLongitude,
+    String? pickupNotes,
   });
 }
 
@@ -82,16 +88,49 @@ class SubmissionsRemoteDataSourceImpl implements SubmissionsRemoteDataSource {
 
   @override
   Future<RecentSubmissionModel> createSubmission({
-    required int locationId,
+    required String type,
+    int? locationId,
     required List<Map<String, dynamic>> items,
+    int? customerAddressId,
+    String? pickupAddressLine,
+    String? pickupLatitude,
+    String? pickupLongitude,
+    String? pickupNotes,
   }) async {
-    debugPrint('Create Submission Request: $items');
+    final requestData = <String, dynamic>{
+      'type': type,
+      'items': items,
+    };
+    
+    // Only add location_id if provided (required for dropoff, not for pickup)
+    if (locationId != null) {
+      requestData['location_id'] = locationId;
+    }
+
+    // Add pickup address fields based on which format is used
+    if (type == 'pickup') {
+      if (customerAddressId != null) {
+        // Format 1: Using saved customer address
+        requestData['customer_address_id'] = customerAddressId;
+        if (pickupNotes != null) {
+          requestData['pickup_notes'] = pickupNotes;
+        }
+      } else if (pickupAddressLine != null && pickupLatitude != null && pickupLongitude != null) {
+        // Format 2: Using inline address fields
+        requestData['pickup_address_line'] = pickupAddressLine;
+        requestData['pickup_latitude'] = pickupLatitude;
+        requestData['pickup_longitude'] = pickupLongitude;
+        if (pickupNotes != null) {
+          requestData['pickup_notes'] = pickupNotes;
+        }
+      }
+    }
+
+    debugPrint('Create Submission Request: $requestData');
+    
     final response = await _apiClient.post(
       ApiEndpoints.customerSubmissions,
-      data: {
-        'location_id': locationId,
-        'items': items,
-      },
+      data: requestData,
     );
 
     debugPrint('Create Submission Response: $response');

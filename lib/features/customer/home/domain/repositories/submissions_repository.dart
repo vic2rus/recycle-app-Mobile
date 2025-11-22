@@ -17,7 +17,13 @@ abstract class SubmissionsRepository {
 
   /// Create a submission request.
   Future<RecentSubmissionModel> createSubmission({
-    required int locationId,
+    required String type,
+    int? locationId, // Optional for pickup, required for dropoff
     required List<Map<String, dynamic>> items,
+    int? customerAddressId,
+    String? pickupAddressLine,
+    String? pickupLatitude,
+    String? pickupLongitude,
+    String? pickupNotes,
   });
 }

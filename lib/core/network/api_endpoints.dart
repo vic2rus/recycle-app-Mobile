@@ -57,6 +57,10 @@ class ApiEndpoints {
   static const String customerBankAccounts = '/v1/customer/bank-accounts';
   static const String customerBankAccountsResolve = '/v1/customer/bank-accounts/resolve';
 
+  // Customer addresses endpoints
+  static const String customerAddresses = '/v1/customer/addresses';
+  static String customerAddressDefault(int id) => '/v1/customer/addresses/$id/default';
+
   // Push notification device tokens (scoped to customer)
   static const String pushTokens = '/v1/customer/push/tokens';
   static String pushTokenDelete(String token) => '/v1/customer/push/tokens/$token';
