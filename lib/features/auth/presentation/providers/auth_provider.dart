@@ -138,10 +138,50 @@ class AuthProvider extends ChangeNotifier {
           print('AuthProvider: getCurrentUser = ${user != null ? 'found' : 'null'}');
         }
         if (user != null) {
+          // Set current user BEFORE validation so token provider has access to it
           _currentUser = user;
-          _setState(AuthState.authenticated);
-          if (kDebugMode) {
-            print('AuthProvider: Set state to authenticated');
+          notifyListeners(); // Notify to update token provider
+          
+          // Verify token validity with server before setting authenticated state
+          try {
+            if (kDebugMode) {
+              print('AuthProvider: Validating token with server...');
+            }
+            // Attempt to fetch fresh profile - this verifies the token
+            final freshUser = await _authRepository.fetchProfile(userType: user.userType);
+            
+            // If successful, update local user with fresh data
+            _currentUser = freshUser;
+            _setState(AuthState.authenticated);
+            
+            if (kDebugMode) {
+              print('AuthProvider: Token valid. Set state to authenticated');
+            }
+          } on NetworkException catch (e) {
+            // If 401 Unauthorized, the token is invalid/expired
+            if (e.statusCode == 401) {
+              if (kDebugMode) {
+                print('AuthProvider: Token expired (401). Logging out.');
+              }
+              // Force logout to clear invalid token
+              await logout();
+              // State is already set to unauthenticated by logout()
+            } else {
+              // For other errors (e.g. no internet), allow access with cached user
+              // This ensures offline support works
+              if (kDebugMode) {
+                print('AuthProvider: Validation failed but not 401 (${e.message}). Allowing offline access.');
+              }
+              _currentUser = user;
+              _setState(AuthState.authenticated);
+            }
+          } catch (e) {
+            // For unexpected errors, also allow access to be safe (prevent lockout)
+            if (kDebugMode) {
+              print('AuthProvider: Unexpected validation error ($e). Allowing access.');
+            }
+            _currentUser = user;
+            _setState(AuthState.authenticated);
           }
         } else {
           _setState(AuthState.unauthenticated);

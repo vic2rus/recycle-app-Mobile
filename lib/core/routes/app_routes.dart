@@ -39,6 +39,9 @@ import 'package:recycler_app_mobile/features/agent/profile/pages/agent_profile_e
 import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_history_page.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_submission_detail_page.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/data/models/agent_submission_model.dart';
+import 'package:recycler_app_mobile/features/agent/review/pages/agent_review_detail_page.dart';
+import 'package:recycler_app_mobile/features/agent/review/pages/agent_review_otp_page.dart';
+import 'package:recycler_app_mobile/features/agent/review/pages/agent_review_success_page.dart';
 
 /// Centralized route management for the entire application.
 class AppRoutes {
@@ -72,6 +75,9 @@ class AppRoutes {
   static const String referralsList = '/referrals-list';
   static const String agentHistory = '/agent-history';
   static const String agentSubmissionDetail = '/agent-submission-detail';
+  static const String agentReviewDetail = '/agent-review-detail';
+  static const String agentReviewOtp = '/agent-review-otp';
+  static const String agentReviewSuccess = '/agent-review-success';
 
   // Route definitions (kept for backward compatibility)
   static Map<String, WidgetBuilder> get routes => {
@@ -335,6 +341,28 @@ class AppRoutes {
         final submission = settings.arguments as AgentSubmissionModel;
         return PageTransitions.slideFromRight<dynamic>(
           AgentSubmissionDetailPage(submission: submission),
+          settings: settings,
+        );
+
+      case AppRoutes.agentReviewDetail:
+        final submission = settings.arguments as AgentSubmissionModel;
+        return PageTransitions.slideFromRight<dynamic>(
+          AgentReviewDetailPage(submission: submission),
+          settings: settings,
+        );
+
+      case AppRoutes.agentReviewOtp:
+        final args = settings.arguments as Map<String, dynamic>;
+        final submissionId = args['submissionId'] as int;
+        return PageTransitions.slideFromRight<dynamic>(
+          AgentReviewOtpPage(submissionId: submissionId),
+          settings: settings,
+        );
+
+      case AppRoutes.agentReviewSuccess:
+        final submission = settings.arguments as AgentSubmissionModel;
+        return PageTransitions.slideFromRight<dynamic>(
+          AgentReviewSuccessPage(submission: submission),
           settings: settings,
         );
 

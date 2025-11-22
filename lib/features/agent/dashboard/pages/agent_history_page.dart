@@ -10,25 +10,37 @@ import '../data/models/agent_submission_model.dart';
 
 /// Agent history page displaying all submissions with pagination support.
 class AgentHistoryPage extends StatefulWidget {
-  const AgentHistoryPage({super.key});
+  final int initialTabIndex;
+  
+  const AgentHistoryPage({super.key, this.initialTabIndex = 0});
 
   @override
-  State<AgentHistoryPage> createState() => _AgentHistoryPageState();
+  State<AgentHistoryPage> createState() => AgentHistoryPageState();
 }
 
-class _AgentHistoryPageState extends State<AgentHistoryPage> {
+class AgentHistoryPageState extends State<AgentHistoryPage> {
   late final ScrollController _scrollController;
   int _activeTab = 0; // 0: Pickups, 1: Drop-offs
 
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialTabIndex;
     _scrollController = ScrollController()..addListener(_onScroll);
 
     // Load initial submissions
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AgentHistoryProvider>().loadInitialSubmissions();
     });
+  }
+  
+  /// Public method to set active tab programmatically (for navigation from other screens).
+  void setActiveTab(int index) {
+    if (mounted && index >= 0 && index <= 1) {
+      setState(() {
+        _activeTab = index;
+      });
+    }
   }
 
   @override
