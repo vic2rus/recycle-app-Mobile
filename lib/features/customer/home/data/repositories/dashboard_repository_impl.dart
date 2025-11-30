@@ -31,19 +31,12 @@ class DashboardRepositoryImpl implements DashboardRepository {
       final cachedData = await _localDataSource.getCachedDashboardData();
       
       if (cachedData != null) {
-        if (kDebugMode) {
-          print('DashboardRepository: Returning cached data');
-        }
-        
         // Return cached data immediately and refresh in background
         _refreshDataInBackground(accessToken);
         return cachedData;
       }
       
       // No valid cache, fetch from remote
-      if (kDebugMode) {
-        print('DashboardRepository: No valid cache, fetching from remote');
-      }
       
       final remoteData = await _remoteDataSource.getDashboardData(accessToken: accessToken);
       
@@ -55,9 +48,6 @@ class DashboardRepositoryImpl implements DashboardRepository {
       // If remote fetch fails, try to return any cached data (even if expired) as fallback
       final fallbackData = await _localDataSource.getCachedDashboardData();
       if (fallbackData != null) {
-        if (kDebugMode) {
-          print('DashboardRepository: Remote fetch failed, returning stale cached data as fallback');
-        }
         return fallbackData;
       }
       
@@ -83,20 +73,9 @@ class DashboardRepositoryImpl implements DashboardRepository {
   void _refreshDataInBackground(String accessToken) {
     Future.microtask(() async {
       try {
-        if (kDebugMode) {
-          print('DashboardRepository: Refreshing data in background');
-        }
-        
         final freshData = await _remoteDataSource.getDashboardData(accessToken: accessToken);
         await _localDataSource.saveDashboardData(freshData);
-        
-        if (kDebugMode) {
-          print('DashboardRepository: Background refresh completed');
-        }
       } catch (e) {
-        if (kDebugMode) {
-          print('DashboardRepository: Background refresh failed: $e');
-        }
         // Silently fail background refresh - user already has cached data
       }
     });

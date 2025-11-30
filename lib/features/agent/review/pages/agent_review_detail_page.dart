@@ -23,6 +23,9 @@ class AgentReviewDetailPage extends StatefulWidget {
 }
 
 class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
+  /// Local flag to prevent multiple button clicks during async operations.
+  bool _isProcessing = false;
+
   @override
   void initState() {
     super.initState();
@@ -33,10 +36,15 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
   }
 
   /// Handle accept submission button tap.
-  void _onAcceptSubmission() {
-    final provider = context.read<ReviewProvider>();
+  void _onAcceptSubmission() async {
+    if (_isProcessing) return;
     
-    provider.acceptSubmission().then((success) {
+    setState(() => _isProcessing = true);
+    
+    try {
+      final provider = context.read<ReviewProvider>();
+      final success = await provider.acceptSubmission();
+      
       if (!mounted) return;
       
       if (success) {
@@ -48,26 +56,40 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
           provider.errorMessage ?? 'Failed to accept submission',
         );
       }
-    });
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
   }
 
   /// Handle hijack submission button tap.
   void _onHijackSubmission() async {
-    final provider = context.read<ReviewProvider>();
+    if (_isProcessing) return;
     
-    final success = await provider.hijackSubmission();
-    if (!mounted) return;
+    setState(() => _isProcessing = true);
     
-    if (success) {
-      ToastService.showSuccess(context, 'Submission hijacked successfully');
-      // Reload submission with full details including items
-      provider.searchSubmission(widget.submission.dropoffId);
-      // UI will automatically update with refreshed data
-    } else {
-      ToastService.showError(
-        context,
-        provider.errorMessage ?? 'Failed to hijack submission',
-      );
+    try {
+      final provider = context.read<ReviewProvider>();
+      final success = await provider.hijackSubmission();
+      
+      if (!mounted) return;
+      
+      if (success) {
+        ToastService.showSuccess(context, 'Submission hijacked successfully');
+        // Reload submission with full details including items
+        provider.searchSubmission(widget.submission.dropoffId);
+        // UI will automatically update with refreshed data
+      } else {
+        ToastService.showError(
+          context,
+          provider.errorMessage ?? 'Failed to hijack submission',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
     }
   }
 
@@ -139,10 +161,15 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
   }
 
   /// Handle approve submission button tap (generates OTP and navigates to OTP page).
-  void _onApproveSubmission() {
-    final provider = context.read<ReviewProvider>();
+  void _onApproveSubmission() async {
+    if (_isProcessing) return;
     
-    provider.confirmSubmission().then((success) {
+    setState(() => _isProcessing = true);
+    
+    try {
+      final provider = context.read<ReviewProvider>();
+      final success = await provider.confirmSubmission();
+      
       if (!mounted) return;
       
       if (success) {
@@ -161,7 +188,11 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
           provider.errorMessage ?? 'Failed to generate OTP',
         );
       }
-    });
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
   }
 
   
@@ -590,12 +621,13 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
                         if (isPending) ...[
                           // Pending = not assigned to any agent, show Accept button
                           MyButton(
-                            buttonText: provider.isAccepting ? 'Accepting...' : 'Accept Submission',
+                            buttonText: 'Accept Submission',
                             onTap: _onAcceptSubmission,
                             backgroundColor: AppColors.brandGreen,
                             foregroundColor: AppColors.white,
                             fullWidth: true,
-                            isDisabled: provider.isAccepting,
+                            isLoading: provider.isAccepting || _isProcessing,
+                            isDisabled: provider.isAccepting || _isProcessing,
                           ),
                         ] else if (isInReview) ...[
                           if (isAssignedToCurrentAgent) ...[
@@ -604,23 +636,25 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
                               children: [
                                 Expanded(
                                   child: MyButton(
-                                    buttonText: provider.isRejecting ? 'Cancelling...' : 'Cancel',
+                                    buttonText: 'Cancel',
                                     onTap: _onRejectSubmission,
                                     backgroundColor: Colors.red,
                                     foregroundColor: AppColors.white,
                                     fullWidth: true,
-                                    isDisabled: provider.isRejecting || provider.isApproving,
+                                    isLoading: provider.isRejecting,
+                                    isDisabled: provider.isRejecting || provider.isApproving || _isProcessing,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: MyButton(
-                                    buttonText: provider.isApproving ? 'Approving...' : 'Approve',
+                                    buttonText: 'Approve',
                                     onTap: _onApproveSubmission,
                                     backgroundColor: AppColors.brandGreen,
                                     foregroundColor: AppColors.white,
                                     fullWidth: true,
-                                    isDisabled: provider.isRejecting || provider.isApproving,
+                                    isLoading: provider.isApproving || (provider.isGeneratingOtp && _isProcessing),
+                                    isDisabled: provider.isRejecting || provider.isApproving || _isProcessing,
                                   ),
                                 ),
                               ],
@@ -628,12 +662,13 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
                           ] else if (isAssignedToOtherAgent) ...[
                             // Show Hijack button if assigned to another agent
                             MyButton(
-                              buttonText: provider.isHijacking ? 'Hijacking...' : 'Hijack?',
+                              buttonText: 'Hijack?',
                               onTap: _onHijackSubmission,
                               backgroundColor: AppColors.brandGreen,
                               foregroundColor: AppColors.white,
                               fullWidth: true,
-                              isDisabled: provider.isHijacking,
+                              isLoading: provider.isHijacking || _isProcessing,
+                              isDisabled: provider.isHijacking || _isProcessing,
                             ),
                           ],
                         ] else ...[

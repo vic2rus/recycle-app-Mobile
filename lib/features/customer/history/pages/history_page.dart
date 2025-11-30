@@ -223,23 +223,13 @@ class _HistoryPageState extends State<HistoryPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Point Collection',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.black87,
-                ),
-              ),
-              SvgPicture.asset(
-                'assets/images/history/filter.svg',
-                width: 28,
-                height: 28,
-              ),
-            ],
+          const Text(
+            'Point Collection',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.black87,
+            ),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -302,23 +292,13 @@ class _HistoryPageState extends State<HistoryPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Point Redemption',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.black87,
-                    ),
-                  ),
-                  SvgPicture.asset(
-                    'assets/images/history/filter.svg',
-                    width: 28,
-                    height: 28,
-                  ),
-                ],
+              const Text(
+                'Point Redemption',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.black87,
+                ),
               ),
               const SizedBox(height: 12),
               Expanded(

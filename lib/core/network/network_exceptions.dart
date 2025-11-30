@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 /// Enumerate different types of network exceptions for better error categorization.
 /// Inputs: None (enum definition). Outputs: Enum values for exception types. Side effects: None.
@@ -10,6 +9,7 @@ enum NetworkExceptionType {
   unauthorized,
   forbidden,
   notFound,
+  rateLimited,
   parsing,
   unknown,
 }
@@ -52,12 +52,6 @@ class NetworkException implements Exception {
         );
       
       case DioExceptionType.connectionError:
-        // Log detailed error information for debugging
-        debugPrint('🔴 Connection Error Details:');
-        debugPrint('📍 URL: ${dioException.requestOptions.uri}');
-        debugPrint('🔍 Error: ${dioException.error}');
-        debugPrint('💬 Message: ${dioException.message}');
-        
         // Inspect the actual error to provide specific guidance
         final errorMessage = dioException.error?.toString().toLowerCase() ?? '';
         final dioMessage = dioException.message?.toLowerCase() ?? '';
@@ -67,7 +61,6 @@ class NetworkException implements Exception {
             errorMessage.contains('ssl') ||
             errorMessage.contains('handshake') ||
             errorMessage.contains('trust anchor')) {
-          debugPrint('⚠️ Detected SSL/Certificate issue');
           return const NetworkException(
             message: 'Unable to establish a secure connection. Please check your network or try again later.',
             type: NetworkExceptionType.noInternet,
@@ -78,7 +71,6 @@ class NetworkException implements Exception {
         if (errorMessage.contains('failed host lookup') ||
             errorMessage.contains('nodename nor servname provided') ||
             dioMessage.contains('failed host lookup')) {
-          debugPrint('⚠️ Detected DNS resolution failure');
           return const NetworkException(
             message: 'Unable to reach the server. Please check your internet connection.',
             type: NetworkExceptionType.noInternet,
@@ -88,15 +80,13 @@ class NetworkException implements Exception {
         // Check for connection refused
         if (errorMessage.contains('connection refused') ||
             errorMessage.contains('econnrefused')) {
-          debugPrint('⚠️ Detected connection refused');
           return const NetworkException(
             message: 'Unable to connect to the server. Please try again later.',
             type: NetworkExceptionType.noInternet,
           );
         }
         
-        // Generic connection error with detailed logging
-        debugPrint('⚠️ Generic connection error');
+        // Generic connection error
         return const NetworkException(
           message: 'Unable to connect. Please check your internet connection and try again.',
           type: NetworkExceptionType.noInternet,
@@ -123,15 +113,25 @@ class NetworkException implements Exception {
               type: NetworkExceptionType.notFound,
               statusCode: statusCode,
             );
+          case 429:
+            // Rate limit exceeded - extract retry info from response if available
+            final errorData = dioException.response?.data;
+            String message = 'Too many attempts. Please wait a moment and try again.';
+            
+            if (errorData is Map<String, dynamic>) {
+              if (errorData['message'] != null) {
+                message = errorData['message'] as String;
+              }
+            }
+            
+            return NetworkException(
+              message: message,
+              type: NetworkExceptionType.rateLimited,
+              statusCode: statusCode,
+            );
           case 422:
             // Handle validation errors from the API
             final errorData = dioException.response?.data;
-            
-            // Log the full error response for debugging
-            debugPrint('🔴 API Validation Error (422):');
-            debugPrint('📍 URL: ${dioException.requestOptions.uri}');
-            debugPrint('📤 Request Data: ${dioException.requestOptions.data}');
-            debugPrint('📥 Response Data: $errorData');
             
             if (errorData is Map<String, dynamic>) {
               // Try to extract detailed validation errors
@@ -163,7 +163,6 @@ class NetworkException implements Exception {
                 
                 if (errorMessages.isNotEmpty) {
                   final detailedMessage = errorMessages.join('\n');
-                  debugPrint('📋 Validation Errors: $detailedMessage');
                   
                   return NetworkException(
                     message: detailedMessage,
@@ -176,7 +175,6 @@ class NetworkException implements Exception {
               // Fallback to general message
               if (errorData['message'] != null) {
                 final message = errorData['message'] as String;
-                debugPrint('💬 API Message: $message');
                 
                 // Check for specific error codes that need special handling
                 final errorCode = errorData['code'] as String?;

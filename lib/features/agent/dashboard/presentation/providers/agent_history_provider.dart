@@ -2,6 +2,23 @@ import 'package:flutter/foundation.dart';
 import '../../data/models/agent_submission_model.dart';
 import '../../domain/repositories/agent_submissions_repository.dart';
 
+/// Enum representing date range filter options.
+enum DateRangeFilter {
+  today,
+  thisWeek,
+  thisMonth,
+  allTime,
+}
+
+/// Enum representing status filter options.
+enum StatusFilter {
+  all,
+  approved,
+  rejected,
+  pending,
+  inReview,
+}
+
 /// Provider for managing agent submissions history with pagination support.
 class AgentHistoryProvider extends ChangeNotifier {
   final AgentSubmissionsRepository _repository;
@@ -20,6 +37,10 @@ class AgentHistoryProvider extends ChangeNotifier {
   String? _errorMessage;
   static const int _perPage = 15;
 
+  // Filter state variables
+  DateRangeFilter _selectedDateRange = DateRangeFilter.allTime;
+  StatusFilter _selectedStatus = StatusFilter.all;
+
   // Public getters
   List<AgentSubmissionModel> get submissions => List.unmodifiable(_submissions);
   bool get isInitialLoading => _isInitialLoading;
@@ -28,6 +49,103 @@ class AgentHistoryProvider extends ChangeNotifier {
   int get currentPage => _currentPage;
   String? get errorMessage => _errorMessage;
   bool get hasData => _submissions.isNotEmpty;
+  
+  // Filter getters
+  DateRangeFilter get selectedDateRange => _selectedDateRange;
+  StatusFilter get selectedStatus => _selectedStatus;
+
+  /// Get filtered submissions based on current filter settings.
+  List<AgentSubmissionModel> get filteredSubmissions {
+    return _submissions.where((submission) {
+      // Apply date range filter
+      if (!_matchesDateRange(submission)) return false;
+      
+      // Apply status filter
+      if (!_matchesStatus(submission)) return false;
+      
+      return true;
+    }).toList();
+  }
+
+  /// Check if submission matches the selected date range filter.
+  bool _matchesDateRange(AgentSubmissionModel submission) {
+    if (_selectedDateRange == DateRangeFilter.allTime) return true;
+    
+    final now = DateTime.now();
+    final submissionDate = submission.createdAt;
+    
+    switch (_selectedDateRange) {
+      case DateRangeFilter.today:
+        return submissionDate.year == now.year &&
+            submissionDate.month == now.month &&
+            submissionDate.day == now.day;
+      case DateRangeFilter.thisWeek:
+        final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+        final startOfWeekDate = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+        return submissionDate.isAfter(startOfWeekDate) || 
+            (submissionDate.year == startOfWeekDate.year &&
+             submissionDate.month == startOfWeekDate.month &&
+             submissionDate.day == startOfWeekDate.day);
+      case DateRangeFilter.thisMonth:
+        return submissionDate.year == now.year && submissionDate.month == now.month;
+      case DateRangeFilter.allTime:
+        return true;
+    }
+  }
+
+  /// Check if submission matches the selected status filter.
+  bool _matchesStatus(AgentSubmissionModel submission) {
+    if (_selectedStatus == StatusFilter.all) return true;
+    
+    final status = submission.status.toLowerCase();
+    
+    switch (_selectedStatus) {
+      case StatusFilter.all:
+        return true;
+      case StatusFilter.approved:
+        return status == 'approved';
+      case StatusFilter.rejected:
+        return status == 'rejected';
+      case StatusFilter.pending:
+        return status == 'pending';
+      case StatusFilter.inReview:
+        return status == 'in_review';
+    }
+  }
+
+  /// Get total submissions count from filtered list.
+  int get totalSubmissions => filteredSubmissions.length;
+
+  /// Get total points from filtered submissions.
+  int get totalPoints {
+    return filteredSubmissions.fold<int>(
+      0,
+      (sum, submission) => sum + submission.proposedTotalPoints,
+    );
+  }
+
+  /// Set date range filter and notify listeners.
+  void setDateRange(DateRangeFilter range) {
+    if (_selectedDateRange != range) {
+      _selectedDateRange = range;
+      _notifyListeners();
+    }
+  }
+
+  /// Set status filter and notify listeners.
+  void setStatusFilter(StatusFilter status) {
+    if (_selectedStatus != status) {
+      _selectedStatus = status;
+      _notifyListeners();
+    }
+  }
+
+  /// Reset all filters to default values.
+  void resetFilters() {
+    _selectedDateRange = DateRangeFilter.allTime;
+    _selectedStatus = StatusFilter.all;
+    _notifyListeners();
+  }
 
   /// Load initial submissions (page 1) - shows all submissions regardless of status.
   Future<void> loadInitialSubmissions() async {

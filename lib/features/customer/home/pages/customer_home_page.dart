@@ -35,9 +35,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> with DoubleBackToEx
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    if (kDebugMode) {
-      print('CustomerHomePage: Initialized - user successfully navigated to home screen');
-    }
     // Reconcile push token state right after login without unnecessary prompts
     if (!kIsWeb) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
