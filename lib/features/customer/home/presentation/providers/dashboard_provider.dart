@@ -96,17 +96,10 @@ class DashboardProvider extends ChangeNotifier {
         _dashboardData = cachedData;
         _setState(DashboardState.loaded);
         
-        if (kDebugMode) {
-          print('DashboardProvider: Loaded cached data, refreshing in background');
-        }
-        
         // Refresh data silently in background
         await silentRefreshDashboardData();
       } else {
         // No cache available, fetch normally with loading state
-        if (kDebugMode) {
-          print('DashboardProvider: No cache found, fetching with loading state');
-        }
         await fetchDashboardData();
       }
     } catch (e) {

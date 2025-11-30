@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
@@ -69,9 +68,6 @@ class AuthProvider extends ChangeNotifier {
       _currentUser = user;
       _state = AuthState.authenticated;
       _errorMessage = null;
-      if (kDebugMode) {
-        print('AuthProvider: Login successful for ${user.userType.name} user: ${user.email}');
-      }
       notifyListeners();
       
       // Validate biometric credentials (clears if mismatch)
@@ -124,23 +120,14 @@ class AuthProvider extends ChangeNotifier {
 
   // Check if user is currently authenticated by examining stored data
   Future<void> checkAuthenticationStatus() async {
-    if (kDebugMode) {
-      print('AuthProvider: Starting authentication check...');
-    }
     _isCheckingAuth = true;
     _setState(AuthState.loading);
 
     try {
       final isAuth = await _authRepository.isAuthenticated();
-      if (kDebugMode) {
-        print('AuthProvider: isAuthenticated = $isAuth');
-      }
       
       if (isAuth) {
         final user = await _authRepository.getCurrentUser();
-        if (kDebugMode) {
-          print('AuthProvider: getCurrentUser = ${user != null ? 'found' : 'null'}');
-        }
         if (user != null) {
           // Set current user BEFORE validation so token provider has access to it
           _currentUser = user;
@@ -148,61 +135,36 @@ class AuthProvider extends ChangeNotifier {
           
           // Verify token validity with server before setting authenticated state
           try {
-            if (kDebugMode) {
-              print('AuthProvider: Validating token with server...');
-            }
             // Attempt to fetch fresh profile - this verifies the token
             final freshUser = await _authRepository.fetchProfile(userType: user.userType);
             
             // If successful, update local user with fresh data
             _currentUser = freshUser;
             _setState(AuthState.authenticated);
-            
-            if (kDebugMode) {
-              print('AuthProvider: Token valid. Set state to authenticated');
-            }
           } on NetworkException catch (e) {
             // If 401 Unauthorized, the token is invalid/expired
             if (e.statusCode == 401) {
-              if (kDebugMode) {
-                print('AuthProvider: Token expired (401). Logging out.');
-              }
               // Force logout to clear invalid token
               await logout();
               // State is already set to unauthenticated by logout()
             } else {
               // For other errors (e.g. no internet), allow access with cached user
               // This ensures offline support works
-              if (kDebugMode) {
-                print('AuthProvider: Validation failed but not 401 (${e.message}). Allowing offline access.');
-              }
               _currentUser = user;
               _setState(AuthState.authenticated);
             }
           } catch (e) {
             // For unexpected errors, also allow access to be safe (prevent lockout)
-            if (kDebugMode) {
-              print('AuthProvider: Unexpected validation error ($e). Allowing access.');
-            }
             _currentUser = user;
             _setState(AuthState.authenticated);
           }
         } else {
           _setState(AuthState.unauthenticated);
-          if (kDebugMode) {
-            print('AuthProvider: Set state to unauthenticated (user null)');
-          }
         }
       } else {
         _setState(AuthState.unauthenticated);
-        if (kDebugMode) {
-          print('AuthProvider: Set state to unauthenticated (not auth)');
-        }
       }
     } catch (e) {
-      if (kDebugMode) {
-        print('AuthProvider: Error during auth check: $e');
-      }
       _setState(AuthState.unauthenticated);
     } finally {
       _isCheckingAuth = false;
@@ -233,9 +195,6 @@ class AuthProvider extends ChangeNotifier {
       await prefs.remove('dashboard_cache_timestamp');
     } catch (e) {
       // Silently handle cache clearing errors
-      if (kDebugMode) {
-        print('Failed to clear dashboard cache: $e');
-      }
     }
   }
 
@@ -642,9 +601,7 @@ class AuthProvider extends ChangeNotifier {
         refreshToken: refreshToken,
       );
     } catch (e) {
-      if (kDebugMode) {
-        print('AuthProvider: Biometric validation error: $e');
-      }
+      // Silently handle biometric validation errors
     }
   }
 
@@ -653,9 +610,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _authRepository.disableBiometric();
     } catch (e) {
-      if (kDebugMode) {
-        print('AuthProvider: Disable biometric error: $e');
-      }
+      // Silently handle disable biometric errors
     }
   }
 

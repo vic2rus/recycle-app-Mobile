@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_endpoints.dart';
 import '../../../../agent/dashboard/data/models/agent_submission_model.dart';
@@ -71,24 +69,11 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         ApiEndpoints.agentSubmissionAccept(submissionId),
       );
 
-      if (kDebugMode) {
-        print('Accept submission raw response: $response');
-      }
-
       // Parse response - the API returns submission in data node
       final submissionData = response['data'] as Map<String, dynamic>;
       
-      if (kDebugMode) {
-        print('Accept submission data: $submissionData');
-        print('Items in response: ${submissionData['items']}');
-      }
-      
       // Transform the API response to match AgentSubmissionModel structure
       final transformedData = _transformLookupResponse(submissionData);
-      
-      if (kDebugMode) {
-        print('Transformed data items: ${transformedData['items']}');
-      }
       
       return AgentSubmissionModel.fromJson(transformedData);
     } catch (e) {

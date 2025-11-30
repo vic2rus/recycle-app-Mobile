@@ -174,17 +174,9 @@ class ReviewProvider extends ChangeNotifier {
 
       if (_disposed) return false;
 
-      if (kDebugMode) {
-        print('Accept submission response - ID: ${acceptedSubmission.id}, Status: ${acceptedSubmission.status}, Items count: ${acceptedSubmission.items?.length ?? 0}');
-      }
-
       // If the accept response doesn't include items (some APIs only return status updates),
       // preserve the items from the original submission
       if (acceptedSubmission.items == null || acceptedSubmission.items!.isEmpty) {
-        if (kDebugMode) {
-          print('Accept response has no items, preserving original items from cached submission');
-        }
-        
         // Keep the original submission but update it to show in_review status
         // This ensures all items and data are preserved
         _submission = AgentSubmissionModel(
@@ -355,10 +347,6 @@ class ReviewProvider extends ChangeNotifier {
       if (_quantityChanges.isNotEmpty && _submission!.items != null && _submission!.items!.isNotEmpty) {
         _setState(ReviewState.updating);
         
-        if (kDebugMode) {
-          print('Updating items with changes: $_quantityChanges');
-        }
-        
         // Build update payload with current quantities
         final itemsToUpdate = _submission!.items!.map((item) {
           final quantity = getQuantity(item.id);
@@ -373,14 +361,6 @@ class ReviewProvider extends ChangeNotifier {
           items: itemsToUpdate,
           forceTakeover: false,
         );
-        
-        if (kDebugMode) {
-          print('Items updated successfully');
-        }
-      } else {
-        if (kDebugMode) {
-          print('No item changes to update, proceeding to OTP generation');
-        }
       }
 
       // Generate OTP
@@ -443,10 +423,6 @@ class ReviewProvider extends ChangeNotifier {
           final quantity = getQuantity(item.id); // Get the actual quantity used
           calculatedPoints += (item.pointsPerUnit * quantity);
         }
-      }
-
-      if (kDebugMode) {
-        print('OTP verified - Calculated points: $calculatedPoints, API points: ${approvedSubmission.displayPoints}');
       }
 
       // Create updated items list with quantities from _quantityChanges

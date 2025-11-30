@@ -42,10 +42,6 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
       // Save dashboard JSON and current timestamp
       await _prefs.setString(_dashboardDataKey, dashboardJson);
       await _prefs.setInt(_cacheTimestampKey, DateTime.now().millisecondsSinceEpoch);
-      
-      if (kDebugMode) {
-        print('DashboardLocalDataSource: Dashboard data cached successfully');
-      }
     } catch (e) {
       if (kDebugMode) {
         print('DashboardLocalDataSource: Error saving dashboard data: $e');
@@ -58,15 +54,8 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
   @override
   Future<DashboardModel?> getCachedDashboardData() async {
     try {
-      if (kDebugMode) {
-        print('DashboardLocalDataSource: Getting cached dashboard data...');
-      }
-      
       // Check if cache exists and is not expired
       if (!await hasCachedData() || await isCacheExpired()) {
-        if (kDebugMode) {
-          print('DashboardLocalDataSource: No valid cached data found');
-        }
         return null;
       }
       
@@ -77,10 +66,6 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
         // Parse dashboard data from JSON
         final dashboardMap = jsonDecode(dashboardJson) as Map<String, dynamic>;
         final dashboardData = DashboardModel.fromJson(dashboardMap);
-        
-        if (kDebugMode) {
-          print('DashboardLocalDataSource: Successfully retrieved cached dashboard data');
-        }
         return dashboardData;
       }
       
@@ -118,10 +103,6 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
     
     final isExpired = difference.inMinutes >= _cacheDurationMinutes;
     
-    if (kDebugMode) {
-      print('DashboardLocalDataSource: Cache age: ${difference.inMinutes} minutes, expired: $isExpired');
-    }
-    
     return isExpired;
   }
 
@@ -129,9 +110,5 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
   Future<void> clearCache() async {
     await _prefs.remove(_dashboardDataKey);
     await _prefs.remove(_cacheTimestampKey);
-    
-    if (kDebugMode) {
-      print('DashboardLocalDataSource: Cache cleared');
-    }
   }
 }

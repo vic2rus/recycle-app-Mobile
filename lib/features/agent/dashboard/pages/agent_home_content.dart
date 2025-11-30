@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -68,9 +67,6 @@ class AgentHomeContentState extends State<AgentHomeContent>
     } catch (e) {
       // If dashboard fetch fails due to auth error, the API client will trigger logout
       // No need to handle it here as the interceptor handles it
-      if (kDebugMode) {
-        print('Dashboard data load failed: $e');
-      }
     }
   }
 
@@ -641,14 +637,28 @@ class AgentHomeContentState extends State<AgentHomeContent>
               ],
             ),
           ),
-          // Points
-          Text(
-            '${NumberFormatter.formatWithCommas(submission.proposedTotalPoints)} pt',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.brandGreen,
-            ),
+          // Points and Status
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${NumberFormatter.formatWithCommas(submission.proposedTotalPoints)} pt',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.brandGreen,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _formatStatus(submission.status),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: _statusColor(submission.status),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -683,6 +693,29 @@ class AgentHomeContentState extends State<AgentHomeContent>
       return '${difference.inDays} days ago';
     } else {
       return '${date.day}/${date.month}/${date.year}';
+    }
+  }
+
+  /// Format status text for display.
+  String _formatStatus(String status) {
+    return status
+        .split('_')
+        .map((word) => word[0].toUpperCase() + word.substring(1).toLowerCase())
+        .join(' ');
+  }
+
+  /// Get color for status text.
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return AppColors.brandGreen;
+      case 'rejected':
+        return Colors.red;
+      case 'in_review':
+      case 'pending':
+        return Colors.orange;
+      default:
+        return AppColors.greyText;
     }
   }
 }

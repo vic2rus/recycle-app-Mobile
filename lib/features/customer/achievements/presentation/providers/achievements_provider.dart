@@ -35,12 +35,6 @@ class AchievementsProvider extends ChangeNotifier {
     try {
       _achievements = await _repository.getAchievements();
       _state = AchievementsState.loaded;
-      if (kDebugMode) {
-        print('✅ Achievements loaded: ${_achievements.length} items');
-        for (var achievement in _achievements) {
-          print('  - ${achievement.name}: ${achievement.isUnlocked ? "UNLOCKED" : "LOCKED"}');
-        }
-      }
     } catch (e) {
       _errorMessage = e.toString();
       _state = AchievementsState.error;

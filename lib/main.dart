@@ -101,11 +101,12 @@ void main() async {
   final sharedPreferences = await SharedPreferences.getInstance();
   final apiClient = ApiClient();
   // Wire global unauthorized handling to force logout on 401
+  // Note: Only call logout() - AuthWrapper handles navigation based on auth state
   apiClient.setUnauthorizedCallback(() {
     final ctx = navigatorKey.currentContext;
     if (ctx != null) {
       ctx.read<AuthProvider>().logout();
-      AppRoutes.navigateToLogin(ctx);
+      // Navigation is handled by AuthWrapper when auth state changes
     }
   });
   // Provide auth token for automatic header injection

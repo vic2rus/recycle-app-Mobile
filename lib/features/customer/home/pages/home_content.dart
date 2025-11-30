@@ -486,49 +486,52 @@ class CustomerHomeContentState extends State<CustomerHomeContent>
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        decoration: BoxDecoration(
-          color: AppColors.achievementBgColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.accent),
-        ),
-        child: Row(
-          children: [
-            SvgPicture.asset(
-              'assets/images/home/chart.svg',
-              width: 40,
-              height: 40,
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Achievement',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.greyText,
-                    ),
-                  ),
-                  Text(
-                    isLoading ? 'Loading...' : currentAchievement!,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.black,
-                    ),
-                  ),
-                ],
+      child: GestureDetector(
+        onTap: () => Navigator.pushNamed(context, AppRoutes.achievements),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          decoration: BoxDecoration(
+            color: AppColors.achievementBgColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.accent),
+          ),
+          child: Row(
+            children: [
+              SvgPicture.asset(
+                'assets/images/home/chart.svg',
+                width: 40,
+                height: 40,
               ),
-            ),
-            SvgPicture.asset(
-              'assets/images/home/arrow_right.svg',
-              width: 24,
-              height: 24,
-            ),
-          ],
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Achievement',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.greyText,
+                      ),
+                    ),
+                    Text(
+                      isLoading ? 'Loading...' : currentAchievement!,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.black,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SvgPicture.asset(
+                'assets/images/home/arrow_right.svg',
+                width: 24,
+                height: 24,
+              ),
+            ],
+          ),
         ),
       ),
     );

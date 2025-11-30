@@ -66,6 +66,8 @@ class AgentHistoryPageState extends State<AgentHistoryPage> {
       body: Column(
         children: [
           const AppTopBar(title: 'Submissions History', showBack: false),
+          _buildStatCards(),
+          _buildFilters(),
           _buildTabs(),
           Expanded(
             child: Consumer<AgentHistoryProvider>(
@@ -82,9 +84,9 @@ class AgentHistoryPageState extends State<AgentHistoryPage> {
                   return _buildEmptyState();
                 }
 
-                // Filter submissions based on active tab
+                // Filter submissions based on active tab and provider filters
                 final filteredSubmissions =
-                    provider.submissions.where((submission) {
+                    provider.filteredSubmissions.where((submission) {
                   if (_activeTab == 0) {
                     return submission.type == 'pickup';
                   } else {
@@ -136,6 +138,204 @@ class AgentHistoryPageState extends State<AgentHistoryPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Build stat cards section showing total submissions and total points.
+  Widget _buildStatCards() {
+    return Consumer<AgentHistoryProvider>(
+      builder: (context, provider, _) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildStatCard(
+                  title: 'Total Submissions',
+                  value: NumberFormatter.formatWithCommas(provider.totalSubmissions),
+                  icon: Icons.assignment_outlined,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildStatCard(
+                  title: 'Total Points',
+                  value: NumberFormatter.formatWithCommas(provider.totalPoints),
+                  icon: Icons.stars_outlined,
+                  valueColor: AppColors.brandGreen,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Build individual stat card widget.
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    Color? valueColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.pointsHistoryTabBgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderLightGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: AppColors.greyText),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.greyText,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: valueColor ?? AppColors.black,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build filters section with date range and status filters.
+  Widget _buildFilters() {
+    return Consumer<AgentHistoryProvider>(
+      builder: (context, provider, _) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildDateRangeDropdown(provider),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildStatusDropdown(provider),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Build date range dropdown filter.
+  Widget _buildDateRangeDropdown(AgentHistoryProvider provider) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.borderLightGray),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<DateRangeFilter>(
+          value: provider.selectedDateRange,
+          isExpanded: true,
+          icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.greyText),
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.black,
+            fontWeight: FontWeight.w500,
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: DateRangeFilter.today,
+              child: Text('Today'),
+            ),
+            DropdownMenuItem(
+              value: DateRangeFilter.thisWeek,
+              child: Text('This Week'),
+            ),
+            DropdownMenuItem(
+              value: DateRangeFilter.thisMonth,
+              child: Text('This Month'),
+            ),
+            DropdownMenuItem(
+              value: DateRangeFilter.allTime,
+              child: Text('All Time'),
+            ),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              provider.setDateRange(value);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Build status dropdown filter.
+  Widget _buildStatusDropdown(AgentHistoryProvider provider) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.borderLightGray),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<StatusFilter>(
+          value: provider.selectedStatus,
+          isExpanded: true,
+          icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.greyText),
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.black,
+            fontWeight: FontWeight.w500,
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: StatusFilter.all,
+              child: Text('All Status'),
+            ),
+            DropdownMenuItem(
+              value: StatusFilter.approved,
+              child: Text('Approved'),
+            ),
+            DropdownMenuItem(
+              value: StatusFilter.rejected,
+              child: Text('Rejected'),
+            ),
+            DropdownMenuItem(
+              value: StatusFilter.pending,
+              child: Text('Pending'),
+            ),
+            DropdownMenuItem(
+              value: StatusFilter.inReview,
+              child: Text('In Review'),
+            ),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              provider.setStatusFilter(value);
+            }
+          },
+        ),
       ),
     );
   }

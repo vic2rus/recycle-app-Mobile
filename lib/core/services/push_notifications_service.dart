@@ -93,133 +93,93 @@ class PushNotificationsService {
           return PushPermissionStatus.notDetermined;
       }
     } catch (e) {
-      debugPrint('PushNotificationsService: Error getting permission status: $e');
       return PushPermissionStatus.denied;
     }
   }
 
   /// Requests permission with status check, returns true if granted, false if permanently denied.
   Future<PushPermissionStatus> requestPermissionWithStatusCheck() async {
-    debugPrint('PushNotificationsService: 🔐 Starting permission request with status check...');
-    
     try {
       // Check current status first
-      debugPrint('PushNotificationsService: → Checking current permission status...');
       final currentStatus = await getPermissionStatus();
-      debugPrint('PushNotificationsService: ✓ Current status: $currentStatus');
       
       // If already granted or provisional, proceed with registration
       if (currentStatus == PushPermissionStatus.granted || 
           currentStatus == PushPermissionStatus.provisional) {
-        debugPrint('PushNotificationsService: ✓ Permission already granted/provisional, proceeding with registration...');
         await requestPermissionAndRegisterIfNeeded();
         return PushPermissionStatus.granted;
       }
       
       // If permanently denied, return that status
       if (currentStatus == PushPermissionStatus.permanentlyDenied) {
-        debugPrint('PushNotificationsService: ⊗ Permission permanently denied, cannot proceed');
         return PushPermissionStatus.permanentlyDenied;
       }
       
       // Otherwise, request permission
-      debugPrint('PushNotificationsService: → Permission not granted, requesting now...');
-      
       if (!kIsWeb && Platform.isAndroid) {
-        debugPrint('PushNotificationsService: → Using Android permission handler...');
         final osRequest = await Permission.notification.request();
-        debugPrint('PushNotificationsService: ✓ Android permission result: $osRequest');
         
         if (osRequest.isGranted) {
-          debugPrint('PushNotificationsService: ✓ Android permission granted, proceeding with registration...');
           await requestPermissionAndRegisterIfNeeded();
           return PushPermissionStatus.granted;
         }
         if (osRequest.isPermanentlyDenied) {
-          debugPrint('PushNotificationsService: ⊗ Android permission permanently denied');
           return PushPermissionStatus.permanentlyDenied;
         }
-        debugPrint('PushNotificationsService: ⊗ Android permission denied');
         return PushPermissionStatus.denied;
       } else {
-        debugPrint('PushNotificationsService: → Using Firebase messaging permission request...');
         final settings = await FirebaseMessaging.instance.requestPermission();
-        debugPrint('PushNotificationsService: ✓ Firebase permission result: ${settings.authorizationStatus}');
         
         if (settings.authorizationStatus == AuthorizationStatus.authorized ||
             settings.authorizationStatus == AuthorizationStatus.provisional) {
-          debugPrint('PushNotificationsService: ✓ Firebase permission granted, proceeding with registration...');
           await requestPermissionAndRegisterIfNeeded();
           return PushPermissionStatus.granted;
         } else if (settings.authorizationStatus == AuthorizationStatus.denied) {
-          debugPrint('PushNotificationsService: ⊗ Firebase permission denied');
           return PushPermissionStatus.denied;
         } else {
-          debugPrint('PushNotificationsService: ⊗ Firebase permission not determined/denied');
           return PushPermissionStatus.denied;
         }
       }
     } catch (e) {
-      debugPrint('PushNotificationsService: ✗ Error requesting permission: $e');
       return PushPermissionStatus.denied;
     }
   }
 
   /// Requests notification permission and registers the device token with backend if needed.
   Future<void> requestPermissionAndRegisterIfNeeded() async {
-    debugPrint('PushNotificationsService: 🔧 Starting permission request and registration...');
-    
     try {
-      debugPrint('PushNotificationsService: → Requesting Firebase permission...');
       await FirebaseMessaging.instance.requestPermission();
-      debugPrint('PushNotificationsService: ✓ Firebase permission request completed');
       
       // iOS-specific foreground presentation options
       if (!kIsWeb && Platform.isIOS) {
-        debugPrint('PushNotificationsService: → Setting iOS foreground presentation options...');
         await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
           alert: true,
           badge: true,
           sound: true,
         );
-        debugPrint('PushNotificationsService: ✓ iOS presentation options set');
         
         // Gate registration until APNS token is available (real device only)
-        debugPrint('PushNotificationsService: → Checking APNS token availability...');
         final apnsToken = await FirebaseMessaging.instance.getAPNSToken();
         if (apnsToken == null) {
           // Listen once for token refresh; registration will be attempted when FCM token becomes available
-          debugPrint('PushNotificationsService: ⚠️ APNS token not available, setting up token refresh listener...');
           _listenForTokenRefreshOnce();
-          debugPrint('PushNotificationsService: ⏳ Waiting for APNS token via refresh listener');
           return;
         }
-        debugPrint('PushNotificationsService: ✓ APNS token available: ${apnsToken.substring(0, 20)}...');
       }
 
-      debugPrint('PushNotificationsService: → Getting FCM token...');
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) {
-        debugPrint('PushNotificationsService: ⚠️ No FCM token available immediately after permission grant');
-        debugPrint('PushNotificationsService: → Setting up token refresh listener for delayed token...');
         // Ensure we register once token becomes available (Android and iOS)
         _listenForTokenRefreshOnce();
-        debugPrint('PushNotificationsService: ⏳ Waiting for FCM token via refresh listener');
         return;
       }
-
-      debugPrint('PushNotificationsService: ✓ FCM token obtained: ${token.substring(0, 20)}...');
 
       // If already registered and enabled, skip.
       if (savedToken == token && isEnabled) {
-        debugPrint('PushNotificationsService: ✓ Token already registered and enabled, skipping registration');
         return;
       }
 
-      debugPrint('PushNotificationsService: → Registering token with backend...');
       final platform = kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android');
-      debugPrint('PushNotificationsService:   Platform: $platform');
-      debugPrint('PushNotificationsService:   Token: ${token.substring(0, 20)}...');
       
       final payload = {
         'token': token,
@@ -227,23 +187,19 @@ class PushNotificationsService {
       };
 
       await _apiClient.post(_getPushTokensEndpoint(), data: payload);
-      debugPrint('PushNotificationsService: ✓ Token registered with backend successfully');
 
       await _prefs.setString(_kPushTokenKey, token);
       await _prefs.setBool(_kPushEnabledKey, true);
       pushEnabled.value = true;
-      debugPrint('PushNotificationsService: ✓ Local state updated: pushEnabled = true');
 
       // Sync push status from profile to ensure toggle reflects server state
-      debugPrint('PushNotificationsService: → Syncing profile after registration...');
       try {
         await syncPushStatusFromProfile();
-        debugPrint('PushNotificationsService: ✓ Profile sync after registration completed');
       } catch (e) {
-        debugPrint('PushNotificationsService: ⚠️ Profile sync after registration failed: $e');
+        // Silently handle profile sync errors after registration
       }
     } catch (e) {
-      debugPrint('PushNotificationsService: ✗ Registration failed: $e');
+      // Silently handle registration errors
     }
   }
 
@@ -253,7 +209,6 @@ class PushNotificationsService {
       final token = savedToken ?? await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) {
         await _prefs.setBool(_kPushEnabledKey, false);
-        debugPrint('PushNotificationsService: No token to unregister; disabled locally');
         return;
       }
 
@@ -261,9 +216,8 @@ class PushNotificationsService {
       await _prefs.remove(_kPushTokenKey);
       await _prefs.setBool(_kPushEnabledKey, false);
       pushEnabled.value = false;
-      debugPrint('PushNotificationsService: Unregistered token and disabled push');
     } catch (e) {
-      debugPrint('PushNotificationsService: Unregister failed: $e');
+      // Silently handle unregister errors
     }
   }
 
@@ -271,13 +225,8 @@ class PushNotificationsService {
   /// IMPORTANT: This method ONLY updates savedToken from server; it does NOT change pushEnabled.
   /// Only reconcileWithServerAfterLogin() and manual toggle should change pushEnabled.
   Future<void> syncPushStatusFromProfile() async {
-    debugPrint('PushNotificationsService: 🔄 Starting profile sync...');
-    debugPrint('PushNotificationsService:   Current local token: ${savedToken?.substring(0, 20) ?? "null"}...');
-    debugPrint('PushNotificationsService:   Current pushEnabled: ${pushEnabled.value}');
-    
     try {
       final profile = await _apiClient.get(ApiEndpoints.customerProfile);
-      debugPrint('PushNotificationsService: ✓ Profile API call successful');
       
       final dataObj = profile['data'];
 
@@ -286,9 +235,6 @@ class PushNotificationsService {
         Map<String, dynamic>? preferences;
         if (prefsObj is Map<String, dynamic>) {
           preferences = prefsObj;
-          debugPrint('PushNotificationsService: ✓ Found preferences object');
-        } else {
-          debugPrint('PushNotificationsService: ⚠️ preferences is not a Map. type=${prefsObj.runtimeType}');
         }
 
         Map<String, dynamic>? notifications;
@@ -296,52 +242,30 @@ class PushNotificationsService {
           final notifObj = preferences['notifications'];
           if (notifObj is Map<String, dynamic>) {
             notifications = notifObj;
-            debugPrint('PushNotificationsService: ✓ Found notifications object');
-          } else {
-            debugPrint('PushNotificationsService: ⚠️ notifications is not a Map. type=${notifObj.runtimeType}');
           }
         }
 
         if (notifications != null) {
           final tokensObj = notifications['push_tokens'];
-          debugPrint('PushNotificationsService: → Checking push_tokens array...');
           
           if (tokensObj is List && tokensObj.isNotEmpty) {
-            debugPrint('PushNotificationsService: ✓ Found ${tokensObj.length} token(s) on server');
-            
             // Store the first server token for comparison (can be enhanced to match device token)
             final firstTokenObj = tokensObj.first;
             if (firstTokenObj is Map<String, dynamic>) {
               final serverToken = firstTokenObj['token'];
-              final platform = firstTokenObj['platform'];
               
               if (serverToken is String && serverToken.isNotEmpty) {
                 await _prefs.setString(_kPushTokenKey, serverToken);
-                debugPrint('PushNotificationsService: ✓ Saved server token from profile');
-                debugPrint('PushNotificationsService:   Server token: ${serverToken.substring(0, 20)}...');
-                debugPrint('PushNotificationsService:   Platform: $platform');
-                debugPrint('PushNotificationsService: 📌 IMPORTANT: pushEnabled unchanged (${pushEnabled.value})');
-              } else {
-                debugPrint('PushNotificationsService: ⚠️ Server token is empty or invalid');
               }
-            } else {
-              debugPrint('PushNotificationsService: ⚠️ First token object is not a Map');
             }
           } else {
             // No tokens on server, clear local saved token
             await _prefs.remove(_kPushTokenKey);
-            debugPrint('PushNotificationsService: ⚠️ No tokens on server, cleared local token');
-            debugPrint('PushNotificationsService: 📌 IMPORTANT: pushEnabled unchanged (${pushEnabled.value})');
           }
-        } else {
-          debugPrint('PushNotificationsService: ⚠️ No notifications object found in preferences');
         }
-      } else {
-        debugPrint('PushNotificationsService: ⚠️ profile.data is not a Map. type=${dataObj.runtimeType}');
       }
 
       await _prefs.setString(_kPushLastSyncKey, DateTime.now().toIso8601String());
-      debugPrint('PushNotificationsService: Synced tokens from profile (pushEnabled unchanged)');
     } catch (e) {
       debugPrint('PushNotificationsService: Profile sync failed: $e');
     }
@@ -353,37 +277,29 @@ class PushNotificationsService {
   Future<void> reconcileWithServerAfterLogin() async {
     // Guard: prevent concurrent execution
     if (_isReconciling) {
-      debugPrint('PushNotificationsService: ⚠️ Reconcile already in progress, skipping');
       return;
     }
 
     _isReconciling = true;
-    debugPrint('PushNotificationsService: 🚀 Starting reconcile after login (15s delay completed)');
 
     try {
       // Step 1: Set toggle OFF
       await _prefs.setBool(_kPushEnabledKey, false);
       pushEnabled.value = false;
-      debugPrint('PushNotificationsService: ✓ Step 1: Reset toggle to OFF');
 
       // Step 2: Sync from server to get existing tokens (if any)
-      debugPrint('PushNotificationsService: → Step 2: Syncing tokens from server...');
       try {
         await syncPushStatusFromProfile();
-        debugPrint('PushNotificationsService: ✓ Step 2: Server sync complete');
       } catch (e) {
-        debugPrint('PushNotificationsService: ✗ Step 2: Profile sync failed: $e');
+        // Silently handle profile sync errors
       }
 
       // Step 3: Determine if new or existing user
       final hasServerToken = savedToken != null && savedToken!.isNotEmpty;
-      debugPrint('PushNotificationsService: → Step 3: User type = ${hasServerToken ? "EXISTING (has token)" : "NEW (no token)"}');
 
       if (!hasServerToken) {
         // NEW USER: Prompt for permission
-        debugPrint('PushNotificationsService: → NEW USER FLOW: Prompting for permission...');
         final settings = await FirebaseMessaging.instance.requestPermission();
-        debugPrint('PushNotificationsService: Permission result = ${settings.authorizationStatus}');
 
         if (settings.authorizationStatus == AuthorizationStatus.authorized ||
             settings.authorizationStatus == AuthorizationStatus.provisional) {
@@ -392,7 +308,6 @@ class PushNotificationsService {
             final apnsToken = await FirebaseMessaging.instance.getAPNSToken();
             if (apnsToken == null) {
               _listenForTokenRefreshOnce();
-              debugPrint('PushNotificationsService: ⚠️ APNS not ready; will register on token refresh');
               return;
             }
           }
@@ -400,7 +315,6 @@ class PushNotificationsService {
           // Get device token and register
           final token = await FirebaseMessaging.instance.getToken();
           if (token != null && token.isNotEmpty) {
-            debugPrint('PushNotificationsService: → Registering new user token with server...');
             final platform = kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android');
             await _apiClient.post(_getPushTokensEndpoint(), data: {
               'token': token,
@@ -410,24 +324,17 @@ class PushNotificationsService {
             await _prefs.setString(_kPushTokenKey, token);
             await _prefs.setBool(_kPushEnabledKey, true);
             pushEnabled.value = true;
-            debugPrint('PushNotificationsService: ✓ NEW USER: Token registered; toggle ON');
           } else {
-            debugPrint('PushNotificationsService: ✗ NEW USER: No token available after grant; will wait for refresh');
             _listenForTokenRefreshOnce();
           }
-        } else {
-          debugPrint('PushNotificationsService: ⊗ NEW USER: Permission DENIED; toggle stays OFF');
         }
       } else {
         // EXISTING USER: Silent check
-        debugPrint('PushNotificationsService: → EXISTING USER FLOW: Checking permission silently...');
         var permissionStatus = await getPermissionStatus();
-        debugPrint('PushNotificationsService: Permission status = $permissionStatus');
 
         // Case A: Server has token but device lacks permission → request again
         if (permissionStatus != PushPermissionStatus.granted &&
             permissionStatus != PushPermissionStatus.provisional) {
-          debugPrint('PushNotificationsService: → EXISTING USER: Permission not granted, requesting...');
           if (!kIsWeb && Platform.isAndroid) {
             final osReq = await Permission.notification.request();
             if (osReq.isGranted) {
@@ -446,7 +353,6 @@ class PushNotificationsService {
               permissionStatus = PushPermissionStatus.denied;
             }
           }
-          debugPrint('PushNotificationsService: Permission after request = $permissionStatus');
         }
 
         if (permissionStatus == PushPermissionStatus.granted ||
@@ -456,7 +362,6 @@ class PushNotificationsService {
             final apnsToken = await FirebaseMessaging.instance.getAPNSToken();
             if (apnsToken == null) {
               _listenForTokenRefreshOnce();
-              debugPrint('PushNotificationsService: ⚠️ APNS not ready; will register on token refresh');
               return;
             }
           }
@@ -464,23 +369,16 @@ class PushNotificationsService {
           // Permission granted, get device token and compare
           final deviceToken = await FirebaseMessaging.instance.getToken();
           if (deviceToken == null || deviceToken.isEmpty) {
-            debugPrint('PushNotificationsService: ✗ EXISTING USER: No device token available after grant; will wait for refresh');
             _listenForTokenRefreshOnce();
             return;
           }
-
-          debugPrint('PushNotificationsService: → Comparing tokens...');
-          debugPrint('PushNotificationsService:   Device: ${deviceToken.substring(0, 20)}...');
-          debugPrint('PushNotificationsService:   Server: ${savedToken!.substring(0, 20)}...');
 
           if (deviceToken == savedToken) {
             // Same token: just enable toggle
             await _prefs.setBool(_kPushEnabledKey, true);
             pushEnabled.value = true;
-            debugPrint('PushNotificationsService: ✓ EXISTING USER: Tokens MATCH; toggle ON (no server call)');
           } else {
             // Different token: register new one
-            debugPrint('PushNotificationsService: ⚠️ EXISTING USER: Tokens DIFFER; registering new token...');
             final platform = kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android');
             await _apiClient.post(_getPushTokensEndpoint(), data: {
               'token': deviceToken,
@@ -490,16 +388,11 @@ class PushNotificationsService {
             await _prefs.setString(_kPushTokenKey, deviceToken);
             await _prefs.setBool(_kPushEnabledKey, true);
             pushEnabled.value = true;
-            debugPrint('PushNotificationsService: ✓ EXISTING USER: New token registered; toggle ON');
           }
-        } else {
-          debugPrint('PushNotificationsService: ⊗ EXISTING USER: Permission NOT granted; toggle stays OFF');
         }
       }
-
-      debugPrint('PushNotificationsService: ✓ Reconcile complete');
     } catch (e) {
-      debugPrint('PushNotificationsService: ✗ Reconcile failed: $e');
+      // Silently handle reconcile errors
     } finally {
       _isReconciling = false;
     }
@@ -531,9 +424,8 @@ class PushNotificationsService {
         await _prefs.setString(_kPushTokenKey, token);
         await _prefs.setBool(_kPushEnabledKey, true);
         pushEnabled.value = true;
-        debugPrint('PushNotificationsService: Registered token after refresh.');
       } catch (e) {
-        debugPrint('PushNotificationsService: Registration on token refresh failed: $e');
+        // Silently handle registration errors on token refresh
       } finally {
         // Cancel one-shot subscription to avoid duplicate registrations
         _tokenRefreshSub?.cancel();

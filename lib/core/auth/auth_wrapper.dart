@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/ui/login_page.dart';
 import 'package:recycler_app_mobile/features/customer/home/pages/customer_home_page.dart';
@@ -16,7 +16,6 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
-  bool? _lastIsAuthenticated;
   bool _forceShowLoader = false;
 
   @override
@@ -67,21 +66,10 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
         // If authenticated, navigate to appropriate home screen
         if (data.isAuthed) {
           final userType = Provider.of<AuthProvider>(context, listen: false).currentUser!.userType;
-          if (kDebugMode) {
-            print('AuthWrapper: Navigating to ${userType.name} home screen');
-          }
-          _lastIsAuthenticated = true;
           return _getHomeScreen(userType);
         }
 
-        // If not authenticated, show login screen (log only on transition and not during loader)
-        if (kDebugMode && !_forceShowLoader && !data.isCheckingAuth) {
-          final shouldLog = _lastIsAuthenticated == null || _lastIsAuthenticated == true;
-          if (shouldLog) {
-            debugPrint('AuthWrapper: User not authenticated, showing login screen');
-          }
-        }
-        _lastIsAuthenticated = false;
+        // If not authenticated, show login screen
         return const LoginPage();
       },
     );
@@ -99,14 +87,32 @@ Widget _getHomeScreen(UserType userType) {
 }
 
 /// Display loading indicator while authentication status is being checked.
+/// Shows a white screen with centered loader to prevent any auth-protected screens from flashing.
 class _LoadingScreen extends StatelessWidget {
   const _LoadingScreen();
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
+      backgroundColor: AppColors.white,
       body: Center(
-        child: CircularProgressIndicator(),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandGreen),
+          ),
+        ),
       ),
     );
   }

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/services/push_notifications_service.dart';
@@ -32,9 +31,6 @@ class _AgentHomePageState extends State<AgentHomePage> with DoubleBackToExitMixi
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: _currentIndex);
 
-    if (kDebugMode) {
-      print('AgentHomePage: Initialized - agent successfully navigated to home screen');
-    }
     // Reconcile push token state right after login without unnecessary prompts
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

@@ -137,6 +137,32 @@ class _WithdrawPageState extends State<WithdrawPage> {
                           hint: const Text('Select bank account'),
                           isLoading: bankProv.isAccountsLoading,
                         ),
+                        const SizedBox(height: 8),
+                        if (bankProv.accounts.isNotEmpty)
+                          InkWell(
+                            onTap: () =>
+                                AppRoutes.navigateToBankAccounts(context),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.add_circle_outline,
+                                      size: 16, color: AppColors.brandGreen),
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    'Add New Account',
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.brandGreen,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         const SizedBox(height: 12),
                         if (bankProv.accounts.isEmpty &&
                             !bankProv.isAccountsLoading)
