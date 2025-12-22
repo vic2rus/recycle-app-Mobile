@@ -39,7 +39,6 @@ class _SignUpPageState extends State<SignUpPage> {
   String? _locationError;
   String? _userTypeError;
   bool _isLoading = false;
-  bool _isSocialLoading = false;
 
   // User type selection
   String? _selectedUserType;
@@ -289,26 +288,6 @@ class _SignUpPageState extends State<SignUpPage> {
         ToastService.showError(context, 'An unexpected error occurred. Please try again.');
       }
     }
-  }
-
-  /// Handle social authentication button presses with loading states.
-  void _onSocialAuthPressed(String provider) {
-    setState(() {
-      _isSocialLoading = true;
-    });
-
-    // Simulate social auth delay
-    Future.delayed(const Duration(milliseconds: 1000), () {
-      if (mounted) {
-        setState(() {
-          _isSocialLoading = false;
-        });
-        // Handle actual social authentication
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$provider authentication - implement actual flow')),
-        );
-      }
-    });
   }
 
   /// Navigate to login screen when user taps "Login" link.
@@ -702,44 +681,6 @@ class _Header extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SocialIconButton extends StatelessWidget {
-  const _SocialIconButton({
-    required this.asset,
-    required this.onPressed,
-    required this.isLoading,
-  });
-
-  final String asset;
-  final VoidCallback onPressed;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 96,
-      height: 56,
-      child: OutlinedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AppColors.borderLightGray),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          backgroundColor: AppColors.white,
-        ),
-        child: isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.0,
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandGreen),
-                ),
-              )
-            : SvgPicture.asset(asset, width: 24, height: 24),
       ),
     );
   }
