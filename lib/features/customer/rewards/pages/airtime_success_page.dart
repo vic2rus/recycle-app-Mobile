@@ -1,23 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
 import 'package:recycler_app_mobile/features/customer/history/data/models/redemption_transaction.dart';
+import 'package:recycler_app_mobile/features/customer/home/presentation/providers/dashboard_provider.dart';
+import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
 import '../data/models/airtime_payment_summary.dart';
 
 /// Success page displayed after successful airtime purchase.
 /// Inputs: AirtimePaymentSummary containing payment details.
 /// Outputs: Success page widget with payment summary.
-/// Side effects: None.
-class AirtimeSuccessPage extends StatelessWidget {
+/// Side effects: Triggers background refresh of dashboard and transactions.
+class AirtimeSuccessPage extends StatefulWidget {
   final AirtimePaymentSummary summary;
-  AirtimeSuccessPage({super.key, required this.summary});
+  const AirtimeSuccessPage({super.key, required this.summary});
 
+  @override
+  State<AirtimeSuccessPage> createState() => _AirtimeSuccessPageState();
+}
+
+class _AirtimeSuccessPageState extends State<AirtimeSuccessPage> {
   // GlobalKey for capturing the receipt widget
   final GlobalKey _receiptKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    // Refresh dashboard and transactions in background so data is ready when user navigates back
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refreshDataInBackground();
+    });
+  }
+
+  /// Triggers background refresh of points balance and transactions.
+  void _refreshDataInBackground() {
+    context.read<DashboardProvider>().silentRefreshDashboardData();
+    context.read<TransactionsProvider>().refresh();
+  }
+
+  AirtimePaymentSummary get summary => widget.summary;
 
   // Simple formatters (no intl dependency)
   String _formatAmount(double amt) => '₦${amt.toStringAsFixed(0)}';

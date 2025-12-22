@@ -519,27 +519,3 @@ class _Header extends StatelessWidget {
     );
   }
 }
-
-class _SocialIconButton extends StatelessWidget {
-  const _SocialIconButton({required this.asset});
-
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 96,
-      height: 56,
-      child: OutlinedButton(
-        onPressed: () {}, // UI only
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AppColors.borderLightGray),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          backgroundColor: AppColors.white,
-        ),
-        child: SvgPicture.asset(asset, width: 24, height: 24),
-      ),
-    );
-  }
-}
