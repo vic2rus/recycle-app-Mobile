@@ -3,12 +3,14 @@ class MaterialItem {
   final String name;
   final bool isActive;
   final String asset;
+  final int minimumQuantity;
 
   const MaterialItem({
     required this.id,
     required this.name,
     required this.isActive,
     required this.asset,
+    this.minimumQuantity = 0,
   });
 
   factory MaterialItem.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,7 @@ class MaterialItem {
       name: name,
       isActive: isActive,
       asset: _assetForName(name),
+      minimumQuantity: (json['minimum_quantity'] as num?)?.toInt() ?? 0,
     );
   }
 

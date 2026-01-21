@@ -238,6 +238,12 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
       ToastService.showError(ctx, 'Add photo and quantity');
       return;
     }
+    // Check minimum quantity
+    if (_quantity < _selectedMaterial!.minimumQuantity) {
+      _dLog('save:error below_minimum');
+      ToastService.showError(ctx, 'Quantity must be at least ${_selectedMaterial!.minimumQuantity} units');
+      return;
+    }
 
     // Ensure the imageBase64 has the proper data URI prefix before saving
     String finalImageBase64 = _imageBase64!;
@@ -412,6 +418,20 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
               },
             ),
 
+
+            // Minimum quantity hint
+            if (_selectedMaterial != null && _selectedMaterial!.minimumQuantity > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Minimum quantity: ${NumberFormatter.formatWithCommas(_selectedMaterial!.minimumQuantity)} units',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.brandGreen,
+                  ),
+                ),
+              ),
+
             const SizedBox(height: 12),
 
             // Photo
@@ -570,6 +590,7 @@ class _AddEditItemBottomSheetState extends State<AddEditItemBottomSheet> {
               buttonText: 'Save Item',
               onTap: _save,
               fullWidth: true,
+              isDisabled: _selectedMaterial != null && _quantity < _selectedMaterial!.minimumQuantity,
             ),
           ],
         ),
