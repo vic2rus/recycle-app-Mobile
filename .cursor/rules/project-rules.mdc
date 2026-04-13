@@ -1,0 +1,4 @@
+---
+alwaysApply: true
+---
+always run flutter analyze after every code change and fix any issues or warnings displayed

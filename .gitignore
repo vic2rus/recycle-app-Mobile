@@ -43,3 +43,20 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android signing files (KEEP THESE SECURE!)
+/android/key.properties
+/android/app/*.jks
+/android/app/*.keystore
+
+# iOS build artifacts
+/ios/build/
+/documents
+
+# AI tools
+.cursor
+.trae
+.windsurf
+.copilot
+.continue
+.aider*

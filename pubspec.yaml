@@ -1,7 +1,7 @@
 name: recycler_app_mobile
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+4
 
 environment:
   sdk: ^3.6.1
@@ -15,11 +15,47 @@ dependencies:
   flutter_local_notifications: ^17.2.2
   device_info_plus: ^10.1.0
   package_info_plus: ^8.0.2
+  shared_preferences: ^2.2.3
+  flutter_svg: ^2.0.9
+  intl: ^0.19.0
+  dio: ^5.4.0
+  provider: ^6.1.1
+  share_plus: ^7.2.2
+  url_launcher: ^6.2.4
+  image_picker: ^1.0.8
+  cached_network_image: ^3.3.1
+  app_settings: ^5.1.1
+  path_provider: ^2.1.1
+  gal: ^2.3.0
+  permission_handler: ^11.3.1
+  local_auth: ^2.1.7
+  flutter_secure_storage: ^9.0.0
+  google_places_flutter: ^2.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/general/
+    - assets/images/auth/
+    - assets/images/bottom_nav/
+    - assets/images/bottom_nav/outline/
+    - assets/images/bottom_nav/filled/
+    - assets/images/home/
+    - assets/images/redemption/
+    - assets/images/referrals/
+    - assets/images/submissions/
+    - assets/images/history/
+    - assets/images/settings/
+    - assets/images/bank_accounts/
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: assets/images/general/app_launcher_logo.png
+  remove_alpha_ios: true

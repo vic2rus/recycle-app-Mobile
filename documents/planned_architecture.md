@@ -1,0 +1,135 @@
+lib/
+  core/
+    auth/
+    components/
+    entities/
+      user.dart
+    network/
+    routes/
+    theme/
+
+  features/
+    auth/
+      domain/
+        entities/
+        repositories/
+      data/
+        models/
+        datasources/
+        repositories/
+      presentation/
+        providers/
+        ui/
+
+    customer/
+      home/
+        data/
+          datasources/
+          models/
+          repositories/
+        domain/
+          entities/
+          repositories/
+          usecases/
+        presentation/
+          pages/
+          providers/
+          widgets/
+      profile/
+        data/
+          datasources/
+          models/
+          repositories/
+        domain/
+          entities/
+          repositories/
+          usecases/
+        presentation/
+          pages/
+          providers/
+          widgets/
+      history/
+        data/
+          datasources/
+          models/
+          repositories/
+        domain/
+          entities/
+          repositories/
+          usecases/
+        presentation/
+          pages/
+          providers/
+          widgets/
+      rewards/
+        data/
+          datasources/
+          models/
+          repositories/
+        domain/
+          entities/
+          repositories/
+          usecases/
+        presentation/
+          pages/
+          providers/
+          widgets/
+      recycle/
+        presentation/
+          pages/
+      widgets/
+
+    agent/
+      dashboard/
+        data/
+          datasources/
+          models/
+          repositories/
+        domain/
+          entities/
+          repositories/
+          usecases/
+        presentation/
+          pages/
+          providers/
+          widgets/
+      widgets/
+
+
+main.dart
+
+assets/
+  images/
+    logos/
+    icons/
+    ui/
+  fonts/
+    BeVietnamPro-Black.ttf
+    BeVietnamPro-BlackItalic.ttf
+    BeVietnamPro-Bold.ttf
+    BeVietnamPro-BoldItalic.ttf
+    BeVietnamPro-ExtraBold.ttf
+    BeVietnamPro-ExtraBoldItalic.ttf
+    BeVietnamPro-ExtraLight.ttf
+    BeVietnamPro-ExtraLightItalic.ttf
+    BeVietnamPro-Italic.ttf
+    BeVietnamPro-Light.ttf
+    BeVietnamPro-LightItalic.ttf
+    BeVietnamPro-Medium.ttf
+    BeVietnamPro-MediumItalic.ttf
+    BeVietnamPro-Regular.ttf
+    BeVietnamPro-SemiBold.ttf
+    BeVietnamPro-SemiBoldItalic.ttf
+    BeVietnamPro-Thin.ttf
+    BeVietnamPro-ThinItalic.ttf
+  lottie/
+    success.json
+    loading.json
+  mock/
+    sample_submission.json
+
+integration_test/
+  app_test.dart
+
+tool/
+  build.yaml

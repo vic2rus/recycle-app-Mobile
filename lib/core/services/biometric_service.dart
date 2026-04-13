@@ -1,0 +1,284 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../entities/user.dart';
+
+/// Service for managing biometric authentication including availability checks,
+/// enrollment validation, credential storage, and user type validation.
+class BiometricService {
+  final LocalAuthentication _localAuth;
+  final SharedPreferences _prefs;
+  final FlutterSecureStorage _secureStorage;
+
+  static const String _kBiometricEnabledKey = 'biometric_enabled';
+  static const String _kBiometricEmailKey = 'biometric_email';
+  static const String _kBiometricUserTypeKey = 'biometric_user_type';
+  static const String _kBiometricLastValidatedKey = 'biometric_last_validated';
+  static const String _kBiometricRefreshTokenKey = 'biometric_refresh_token';
+
+  BiometricService(this._localAuth, this._prefs, this._secureStorage);
+
+  /// Check if the device supports biometric authentication.
+  Future<bool> isAvailable() async {
+    try {
+      final bool canCheckBiometrics = await _localAuth.canCheckBiometrics;
+      final bool isDeviceSupported = await _localAuth.isDeviceSupported();
+      return canCheckBiometrics && isDeviceSupported;
+    } catch (e) {
+      debugPrint('BiometricService: Error checking availability: $e');
+      return false;
+    }
+  }
+
+  /// Check if biometrics are enrolled on the device.
+  Future<bool> isEnrolled() async {
+    try {
+      final List<BiometricType> availableBiometrics = 
+          await _localAuth.getAvailableBiometrics();
+      return availableBiometrics.isNotEmpty;
+    } catch (e) {
+      debugPrint('BiometricService: Error checking enrollment: $e');
+      return false;
+    }
+  }
+
+  /// Get the primary biometric type available on the device.
+  Future<BiometricType?> getBiometricType() async {
+    try {
+      final List<BiometricType> availableBiometrics = 
+          await _localAuth.getAvailableBiometrics();
+      
+      if (availableBiometrics.isEmpty) {
+        return null;
+      }
+
+      // Check for Face ID/Face recognition first (iOS/Android)
+      if (availableBiometrics.contains(BiometricType.face)) {
+        return BiometricType.face;
+      }
+
+      // Check for fingerprint
+      if (availableBiometrics.contains(BiometricType.fingerprint)) {
+        return BiometricType.fingerprint;
+      }
+
+      // Check for iris
+      if (availableBiometrics.contains(BiometricType.iris)) {
+        return BiometricType.iris;
+      }
+
+      // Default to fingerprint if available
+      return availableBiometrics.first;
+    } catch (e) {
+      debugPrint('BiometricService: Error getting biometric type: $e');
+      return null;
+    }
+  }
+
+  /// Check if biometric authentication is currently enabled by the user.
+  bool isEnabled() {
+    return _prefs.getBool(_kBiometricEnabledKey) ?? false;
+  }
+
+  /// Perform biometric authentication.
+  Future<bool> authenticate({
+    String reason = 'Please authenticate to access your account',
+  }) async {
+    try {
+      final bool didAuthenticate = await _localAuth.authenticate(
+        localizedReason: reason,
+        options: const AuthenticationOptions(
+          stickyAuth: true,
+          biometricOnly: true,
+        ),
+      );
+      return didAuthenticate;
+    } on PlatformException catch (e) {
+      debugPrint('BiometricService: Authentication error: ${e.code} - ${e.message}');
+      return false;
+    } catch (e) {
+      debugPrint('BiometricService: Unexpected authentication error: $e');
+      return false;
+    }
+  }
+
+  /// Save biometric credentials (email + user type + refresh token).
+  Future<void> saveCredentials({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
+    await _prefs.setString(_kBiometricEmailKey, email);
+    await _prefs.setString(_kBiometricUserTypeKey, userType.name);
+    await _prefs.setBool(_kBiometricEnabledKey, true);
+    await _prefs.setInt(
+      _kBiometricLastValidatedKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    
+    // Store refresh token in secure storage
+    await _secureStorage.write(key: _kBiometricRefreshTokenKey, value: refreshToken);
+  }
+
+  /// Get stored biometric credentials including refresh token.
+  Future<({String? email, UserType? userType, String? refreshToken})?> getStoredCredentials() async {
+    final email = _prefs.getString(_kBiometricEmailKey);
+    final userTypeStr = _prefs.getString(_kBiometricUserTypeKey);
+    final refreshToken = await _secureStorage.read(key: _kBiometricRefreshTokenKey);
+    
+    if (email == null || userTypeStr == null || refreshToken == null) {
+      return null;
+    }
+
+    UserType? userType;
+    if (userTypeStr == 'customer') {
+      userType = UserType.customer;
+    } else if (userTypeStr == 'agent') {
+      userType = UserType.agent;
+    }
+
+    if (userType == null) {
+      return null;
+    }
+
+    return (email: email, userType: userType, refreshToken: refreshToken);
+  }
+
+  /// Validate that the stored user credentials match the current login details.
+  /// If mismatch (email, userType, or refreshToken), clears all biometric data.
+  Future<bool> validateSavedCredentials({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
+    final credentials = await getStoredCredentials();
+    
+    if (credentials == null) {
+      // No stored credentials, validation passes (nothing to invalidate)
+      return true;
+    }
+
+    // Check if any credential component mismatches
+    final bool emailMismatch = credentials.email != email;
+    final bool userTypeMismatch = credentials.userType != userType;
+    final bool tokenMismatch = credentials.refreshToken != refreshToken;
+
+    if (emailMismatch || userTypeMismatch || tokenMismatch) {
+      // Mismatch detected - clear all biometric data
+      await clearCredentials();
+      return false;
+    }
+
+    return true;
+  }
+
+  /// Clear all biometric credentials and disable biometric authentication.
+  Future<void> clearCredentials() async {
+    await _prefs.remove(_kBiometricEmailKey);
+    await _prefs.remove(_kBiometricUserTypeKey);
+    await _prefs.setBool(_kBiometricEnabledKey, false);
+    await _prefs.remove(_kBiometricLastValidatedKey);
+    
+    // Clear refresh token
+    await _secureStorage.delete(key: _kBiometricRefreshTokenKey);
+  }
+
+  /// Check if biometric credentials need re-validation (30 days expired).
+  Future<bool> needsRevalidation() async {
+    final lastValidated = _prefs.getInt(_kBiometricLastValidatedKey);
+    
+    if (lastValidated == null) {
+      return true;
+    }
+
+    final lastValidatedDate = DateTime.fromMillisecondsSinceEpoch(lastValidated);
+    final daysSinceValidation = DateTime.now().difference(lastValidatedDate).inDays;
+    
+    return daysSinceValidation >= 30;
+  }
+
+  /// Update the last validated timestamp.
+  Future<void> updateLastValidated() async {
+    await _prefs.setInt(
+      _kBiometricLastValidatedKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  /// Enable biometric authentication after successful authentication.
+  /// This should be called after user authenticates and agrees to enable biometric.
+  Future<bool> enableBiometric({
+    required String email,
+    required UserType userType,
+    required String refreshToken,
+  }) async {
+    // First authenticate to verify biometric works
+    final authenticated = await authenticate(
+      reason: 'Authenticate to enable biometric login',
+    );
+
+    if (!authenticated) {
+      return false;
+    }
+
+    // Save credentials including refresh token
+    await saveCredentials(email: email, userType: userType, refreshToken: refreshToken);
+    
+    return true;
+  }
+
+  /// Disable biometric authentication.
+  Future<void> disableBiometric() async {
+    await clearCredentials();
+  }
+
+  /// Request biometric permission silently (for auto-request 5s after login).
+  /// This doesn't actually authenticate, just checks if it's available.
+  Future<void> requestPermissionSilently() async {
+    try {
+      // Just check availability - doesn't trigger biometric prompt
+      await isAvailable();
+      await isEnrolled();
+    } catch (e) {
+      // Silently fail
+    }
+  }
+
+  /// Get user-friendly biometric type name.
+  Future<String> getBiometricTypeName() async {
+    final type = await getBiometricType();
+    
+    if (type == null) {
+      return 'Biometric';
+    }
+    
+    if (type == BiometricType.face) {
+      return Platform.isIOS ? 'Face ID' : 'Face Recognition';
+    } else if (type == BiometricType.fingerprint) {
+      return Platform.isIOS ? 'Touch ID' : 'Fingerprint';
+    } else if (type == BiometricType.iris) {
+      return 'Iris Recognition';
+    }
+    
+    return 'Biometric';
+  }
+
+  /// Check if device has Face ID (iOS) or Face Recognition (Android).
+  Future<bool> hasFaceId() async {
+    final type = await getBiometricType();
+    return type == BiometricType.face;
+  }
+
+  /// Stop any ongoing biometric authentication.
+  Future<void> stopAuthentication() async {
+    try {
+      await _localAuth.stopAuthentication();
+    } catch (e) {
+      debugPrint('BiometricService: Error stopping authentication: $e');
+    }
+  }
+}
+
