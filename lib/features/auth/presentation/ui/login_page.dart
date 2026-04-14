@@ -9,7 +9,7 @@ import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/core/utils/validation_utils.dart';
-import 'package:recycler_app_mobile/main.dart' show navigatorKey;
+import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import '../providers/auth_provider.dart';
 import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 

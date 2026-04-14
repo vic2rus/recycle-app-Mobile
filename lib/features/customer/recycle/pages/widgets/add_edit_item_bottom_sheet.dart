@@ -13,7 +13,7 @@ import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/image_utils.dart';
 import 'package:recycler_app_mobile/core/components/app_dropdown_no_search.dart';
-import 'package:recycler_app_mobile/main.dart' show navigatorKey;
+import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import '../../../home/domain/repositories/submissions_repository.dart';
 import '../../data/models/material_item.dart';
 import '../../presentation/providers/materials_provider.dart';

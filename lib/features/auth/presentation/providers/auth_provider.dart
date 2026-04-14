@@ -4,7 +4,7 @@ import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
-import 'package:recycler_app_mobile/main.dart' show navigatorKey;
+import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

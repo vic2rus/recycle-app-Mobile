@@ -53,6 +53,10 @@ app.*.map.json
 /ios/build/
 /documents
 
+# Environment / secrets (never commit these)
+.env
+*.env
+
 # AI tools
 .cursor
 .trae

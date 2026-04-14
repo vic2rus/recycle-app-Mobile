@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/auth/auth_wrapper.dart';
@@ -72,8 +73,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 }
 
-// Global navigator key to allow navigation from background/notification callbacks.
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -117,13 +116,13 @@ void main() async {
       return '';
     }
   });
-  final authLocalDataSource = AuthLocalDataSourceImpl(sharedPreferences);
   final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient);
-  
-  // Initialize biometric service
+
+  // Initialize biometric service and secure storage
   final localAuth = LocalAuthentication();
   const secureStorage = FlutterSecureStorage();
   final biometricService = BiometricService(localAuth, sharedPreferences, secureStorage);
+  final authLocalDataSource = AuthLocalDataSourceImpl(sharedPreferences, secureStorage);
   
   final authRepository = AuthRepositoryImpl(
     remoteDataSource: authRemoteDataSource,
