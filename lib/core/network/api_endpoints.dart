@@ -2,7 +2,8 @@
 /// Side effects: None.
 class ApiEndpoints {
   // static const String baseUrl = 'http://recycler-app-backend.test/api';
-  static const String baseUrl = 'https://recycler-app.axetechinnovations.com/api';
+  static const String baseUrl = 'https://committees-computing-hindu-tuner.trycloudflare.com/api';
+  // static const String baseUrl = 'https://recycler-app.axetechinnovations.com/api';
 
   // Authentication endpoints
   static const String customerLogin = '/v1/customer/auth/login';

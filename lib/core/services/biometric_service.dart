@@ -14,10 +14,16 @@ class BiometricService {
   final FlutterSecureStorage _secureStorage;
 
   static const String _kBiometricEnabledKey = 'biometric_enabled';
+  static const String _kBiometricLastValidatedKey = 'biometric_last_validated';
+
+  // SecureStorage keys — email, userType, and refreshToken all stored encrypted
+  static const String _kBiometricRefreshTokenKey = 'biometric_refresh_token';
+  static const String _kBiometricEmailSecureKey = 'biometric_email_secure';
+  static const String _kBiometricUserTypeSecureKey = 'biometric_user_type_secure';
+
+  // Legacy SharedPreferences keys — retained only for migrate-on-read
   static const String _kBiometricEmailKey = 'biometric_email';
   static const String _kBiometricUserTypeKey = 'biometric_user_type';
-  static const String _kBiometricLastValidatedKey = 'biometric_last_validated';
-  static const String _kBiometricRefreshTokenKey = 'biometric_refresh_token';
 
   BiometricService(this._localAuth, this._prefs, this._secureStorage);
 
@@ -106,29 +112,56 @@ class BiometricService {
   }
 
   /// Save biometric credentials (email + user type + refresh token).
+  /// All three credential fields are stored in FlutterSecureStorage (Keystore-backed).
   Future<void> saveCredentials({
     required String email,
     required UserType userType,
     required String refreshToken,
   }) async {
-    await _prefs.setString(_kBiometricEmailKey, email);
-    await _prefs.setString(_kBiometricUserTypeKey, userType.name);
+    // All sensitive credential fields go to secure storage
+    await _secureStorage.write(key: _kBiometricEmailSecureKey, value: email);
+    await _secureStorage.write(key: _kBiometricUserTypeSecureKey, value: userType.name);
+    await _secureStorage.write(key: _kBiometricRefreshTokenKey, value: refreshToken);
+
+    // Non-sensitive session state stays in SharedPreferences
     await _prefs.setBool(_kBiometricEnabledKey, true);
     await _prefs.setInt(
       _kBiometricLastValidatedKey,
       DateTime.now().millisecondsSinceEpoch,
     );
-    
-    // Store refresh token in secure storage
-    await _secureStorage.write(key: _kBiometricRefreshTokenKey, value: refreshToken);
+
+    // Clear any legacy plaintext values left by older app versions
+    await _prefs.remove(_kBiometricEmailKey);
+    await _prefs.remove(_kBiometricUserTypeKey);
   }
 
   /// Get stored biometric credentials including refresh token.
+  ///
+  /// Reads from FlutterSecureStorage. If not found there, falls back to the
+  /// legacy SharedPreferences keys and migrates them to secure storage on the
+  /// spot, clearing the plaintext originals. Returns null if no credentials exist.
   Future<({String? email, UserType? userType, String? refreshToken})?> getStoredCredentials() async {
-    final email = _prefs.getString(_kBiometricEmailKey);
-    final userTypeStr = _prefs.getString(_kBiometricUserTypeKey);
+    // Primary path: read from secure storage
+    String? email = await _secureStorage.read(key: _kBiometricEmailSecureKey);
+    String? userTypeStr = await _secureStorage.read(key: _kBiometricUserTypeSecureKey);
     final refreshToken = await _secureStorage.read(key: _kBiometricRefreshTokenKey);
-    
+
+    // Migration path: existing users stored email/userType in SharedPreferences
+    if ((email == null || userTypeStr == null) && refreshToken != null) {
+      final legacyEmail = _prefs.getString(_kBiometricEmailKey);
+      final legacyUserType = _prefs.getString(_kBiometricUserTypeKey);
+
+      if (legacyEmail != null && legacyUserType != null) {
+        // Migrate to secure storage and erase legacy plaintext entries
+        await _secureStorage.write(key: _kBiometricEmailSecureKey, value: legacyEmail);
+        await _secureStorage.write(key: _kBiometricUserTypeSecureKey, value: legacyUserType);
+        await _prefs.remove(_kBiometricEmailKey);
+        await _prefs.remove(_kBiometricUserTypeKey);
+        email = legacyEmail;
+        userTypeStr = legacyUserType;
+      }
+    }
+
     if (email == null || userTypeStr == null || refreshToken == null) {
       return null;
     }
@@ -176,14 +209,20 @@ class BiometricService {
   }
 
   /// Clear all biometric credentials and disable biometric authentication.
+  /// Deletes from both secure storage (current) and SharedPreferences (legacy).
   Future<void> clearCredentials() async {
+    // Clear secure storage credential fields
+    await _secureStorage.delete(key: _kBiometricEmailSecureKey);
+    await _secureStorage.delete(key: _kBiometricUserTypeSecureKey);
+    await _secureStorage.delete(key: _kBiometricRefreshTokenKey);
+
+    // Clear any legacy plaintext remnants
     await _prefs.remove(_kBiometricEmailKey);
     await _prefs.remove(_kBiometricUserTypeKey);
+
+    // Clear session state
     await _prefs.setBool(_kBiometricEnabledKey, false);
     await _prefs.remove(_kBiometricLastValidatedKey);
-    
-    // Clear refresh token
-    await _secureStorage.delete(key: _kBiometricRefreshTokenKey);
   }
 
   /// Check if biometric credentials need re-validation (30 days expired).

@@ -118,38 +118,26 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> resendOtp(ResendOtpRequestModel resendRequest) async {
-    try {
-      await _apiClient.post(
-        ApiEndpoints.customerResendOtp,
-        data: resendRequest.toJson(),
-      );
-    } catch (e) {
-      throw Exception('Failed to resend OTP: $e');
-    }
+    await _apiClient.post(
+      ApiEndpoints.customerResendOtp,
+      data: resendRequest.toJson(),
+    );
   }
 
   @override
   Future<void> forgotPassword(ForgotPasswordRequestModel forgotPasswordRequest) async {
-    try {
-      await _apiClient.post(
-        ApiEndpoints.forgotPasswordOtp,
-        data: forgotPasswordRequest.toJson(),
-      );
-    } catch (e) {
-      throw Exception('Failed to send forgot password OTP: $e');
-    }
+    await _apiClient.post(
+      ApiEndpoints.forgotPasswordOtp,
+      data: forgotPasswordRequest.toJson(),
+    );
   }
 
   @override
   Future<void> resetPassword(ResetPasswordRequestModel resetPasswordRequest) async {
-    try {
-      await _apiClient.post(
-        ApiEndpoints.resetPasswordDirectOtp,
-        data: resetPasswordRequest.toJson(),
-      );
-    } catch (e) {
-      throw Exception('Failed to reset password: $e');
-    }
+    await _apiClient.post(
+      ApiEndpoints.resetPasswordDirectOtp,
+      data: resetPasswordRequest.toJson(),
+    );
   }
 
   @override

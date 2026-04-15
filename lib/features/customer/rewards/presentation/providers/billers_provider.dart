@@ -150,11 +150,11 @@ class BillersProvider extends ChangeNotifier {
         meta: meta,
         password: password,
       );
-      debugPrint('Billers Providers: Payment response: $res');
+      if (kDebugMode) debugPrint('Billers Providers: Payment response: $res');
       return res;
     } catch (e) {
       _paymentError = e.toString();
-      debugPrint('Billers Providers: Payment error: $_paymentError');
+      if (kDebugMode) debugPrint('Billers Providers: Payment error: $_paymentError');
       rethrow;
     } finally {
       _isPaying = false;
@@ -189,11 +189,11 @@ class BillersProvider extends ChangeNotifier {
         meta: meta,
         password: password,
       );
-      debugPrint('Billers Providers: Direct payment response: $res');
+      if (kDebugMode) debugPrint('Billers Providers: Direct payment response: $res');
       return res;
     } catch (e) {
       _paymentError = e.toString();
-      debugPrint('Billers Providers: Direct payment error: $_paymentError');
+      if (kDebugMode) debugPrint('Billers Providers: Direct payment error: $_paymentError');
       rethrow;
     } finally {
       _isPaying = false;
@@ -211,10 +211,10 @@ class BillersProvider extends ChangeNotifier {
         itemCode: itemCode,
         query: query,
       );
-      debugPrint('Billers Providers: Validation response: $res');
+      if (kDebugMode) debugPrint('Billers Providers: Validation response: $res');
       return res;
     } catch (e) {
-      debugPrint('Billers Providers: Validation error: $e');
+      if (kDebugMode) debugPrint('Billers Providers: Validation error: $e');
       rethrow;
     }
   }

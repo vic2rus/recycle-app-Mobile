@@ -121,12 +121,6 @@ class AppRoutes {
 
       case otpVerification:
         final args = settings.arguments as Map<String, dynamic>?;
-        debugPrint('🔍 Route Handler - Raw arguments: $args');
-        debugPrint('🔍 Route Handler - Email from args: ${args?['email']}');
-        debugPrint(
-            '🔍 Route Handler - UserType from args: ${args?['userType']}');
-        debugPrint(
-            '🔍 Route Handler - IsFromForgotPassword from args: ${args?['isFromForgotPassword']}');
 
         return PageTransitions.slideFromRight<dynamic>(
           OtpVerificationPage(
