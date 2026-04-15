@@ -26,6 +26,7 @@ mixin DoubleBackToExitMixin<T extends StatefulWidget> on State<T> {
     
     // First press or press after timeout - show toast and update timestamp
     _lastBackPress = now;
+    if (!mounted) return false;
     ToastService.showInfo(
       context,
       'Press back again to exit',

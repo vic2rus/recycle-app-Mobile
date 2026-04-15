@@ -20,14 +20,25 @@ class CustomerAddressesPage extends StatefulWidget {
 }
 
 class _CustomerAddressesPageState extends State<CustomerAddressesPage> {
+  // Stable controller for the Google Places autocomplete field.
+  // Must live in State so it isn't recreated on every provider notifyListeners().
+  late final TextEditingController _addressController;
+
   @override
   void initState() {
     super.initState();
+    _addressController = TextEditingController();
     // Trigger fetch on page open
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<AddressesProvider>().loadCustomerAddresses();
     });
+  }
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    super.dispose();
   }
 
   @override
@@ -268,7 +279,7 @@ class _CustomerAddressesPageState extends State<CustomerAddressesPage> {
                     
                     // Google Places autocomplete with error handling
                     CustomGooglePlacesField(
-                      textEditingController: TextEditingController(text: provider.addressLine),
+                      textEditingController: _addressController,
                       googleAPIKey: ApiKeys.googlePlacesApiKey,
                       hintText: 'Search for address',
                       getPlaceDetailWithLatLng: (PlacePrediction prediction) {

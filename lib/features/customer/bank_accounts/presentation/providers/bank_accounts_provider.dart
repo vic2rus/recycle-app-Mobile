@@ -12,14 +12,18 @@ class BankAccountsProvider extends ChangeNotifier {
   // Banks
   List<Bank> _banks = [];
   bool _isBanksLoading = false;
+  String? _banksError;
   List<Bank> get banks => _banks;
   bool get isBanksLoading => _isBanksLoading;
+  String? get banksError => _banksError;
 
   // Saved accounts (local list for now)
   final List<BankAccount> _accounts = [];
-  List<BankAccount> get accounts => List.unmodifiable(_accounts);
   bool _isAccountsLoading = false;
+  String? _accountsError;
+  List<BankAccount> get accounts => List.unmodifiable(_accounts);
   bool get isAccountsLoading => _isAccountsLoading;
+  String? get accountsError => _accountsError;
 
   // Add form state
   Bank? _selectedBank;
@@ -40,11 +44,12 @@ class BankAccountsProvider extends ChangeNotifier {
   Future<void> loadBanks() async {
     if (_banks.isNotEmpty || _isBanksLoading) return;
     _isBanksLoading = true;
+    _banksError = null;
     notifyListeners();
     try {
       _banks = await remote.getBanks();
     } catch (e) {
-      // Swallow errors here; UI may choose to present a message.
+      _banksError = e.toString();
     } finally {
       _isBanksLoading = false;
       notifyListeners();
@@ -120,13 +125,6 @@ class BankAccountsProvider extends ChangeNotifier {
     }
   }
 
-  BankAccount? deleteAccount(int index) {
-    if (index < 0 || index >= _accounts.length) return null;
-    final removed = _accounts.removeAt(index);
-    notifyListeners();
-    return removed;
-  }
-
   /// Delete an account by server id and refresh the list
   Future<bool> deleteAccountById(int id) async {
     try {
@@ -146,6 +144,7 @@ class BankAccountsProvider extends ChangeNotifier {
 
   Future<void> loadCustomerAccounts() async {
     _isAccountsLoading = true;
+    _accountsError = null;
     notifyListeners();
     try {
       final fetched = await remote.getCustomerAccounts();
@@ -153,7 +152,7 @@ class BankAccountsProvider extends ChangeNotifier {
         ..clear()
         ..addAll(fetched);
     } catch (e) {
-      // UI can surface errors via toasts
+      _accountsError = e.toString();
     } finally {
       _isAccountsLoading = false;
       notifyListeners();

@@ -112,7 +112,6 @@ class TransactionsProvider extends ChangeNotifier {
       } else {
         _errorMessage = 'Failed to initiate transfer';
       }
-      notifyListeners();
       return null;
     } finally {
       _isTransferring = false;

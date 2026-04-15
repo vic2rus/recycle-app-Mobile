@@ -13,6 +13,8 @@ class AddressesProvider extends ChangeNotifier {
   List<CustomerAddress> get addresses => List.unmodifiable(_addresses);
   bool _isAddressesLoading = false;
   bool get isAddressesLoading => _isAddressesLoading;
+  String? _addressesError;
+  String? get addressesError => _addressesError;
 
   // Add form state
   String _addressLine = '';
@@ -93,6 +95,7 @@ class AddressesProvider extends ChangeNotifier {
   /// Load all customer addresses
   Future<void> loadCustomerAddresses() async {
     _isAddressesLoading = true;
+    _addressesError = null;
     notifyListeners();
     try {
       final fetched = await repository.getCustomerAddresses();
@@ -100,7 +103,7 @@ class AddressesProvider extends ChangeNotifier {
         ..clear()
         ..addAll(fetched);
     } catch (e) {
-      // UI can surface errors via toasts
+      _addressesError = e.toString();
     } finally {
       _isAddressesLoading = false;
       notifyListeners();

@@ -1,10 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
 /// A demo page to test and showcase the toast notification system.
-/// Side effects: Displays toast notifications using the ToastService. Logs interactions for debugging purposes.
+/// Only accessible in debug builds — never reachable in production.
+/// Side effects: Displays toast notifications using the ToastService.
 class ToastDemoPage extends StatefulWidget {
+  /// Returns null in release builds so callers can skip navigation entirely.
+  static ToastDemoPage? debugOnly() => kDebugMode ? const ToastDemoPage() : null;
   const ToastDemoPage({super.key});
 
   @override
