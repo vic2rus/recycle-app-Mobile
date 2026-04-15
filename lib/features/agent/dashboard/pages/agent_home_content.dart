@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/submission_status_utils.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../presentation/providers/agent_dashboard_provider.dart';
@@ -651,11 +652,11 @@ class AgentHomeContentState extends State<AgentHomeContent>
               ),
               const SizedBox(height: 4),
               Text(
-                _formatStatus(submission.status),
+                SubmissionStatusUtils.formatStatus(submission.status),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: _statusColor(submission.status),
+                  color: SubmissionStatusUtils.statusColor(submission.status),
                 ),
               ),
             ],
@@ -696,27 +697,5 @@ class AgentHomeContentState extends State<AgentHomeContent>
     }
   }
 
-  /// Format status text for display.
-  String _formatStatus(String status) {
-    return status
-        .split('_')
-        .map((word) => word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
-  }
-
-  /// Get color for status text.
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'approved':
-        return AppColors.brandGreen;
-      case 'rejected':
-        return Colors.red;
-      case 'in_review':
-      case 'pending':
-        return Colors.orange;
-      default:
-        return AppColors.greyText;
-    }
-  }
 }
 

@@ -45,39 +45,20 @@ class AgentDashboardProvider extends ChangeNotifier {
   /// Fetch agent dashboard data from repository and update state accordingly.
   Future<void> fetchDashboardData() async {
     if (_disposed) return;
-
     _setState(AgentDashboardState.loading);
     _clearError();
-
     try {
-      // Fetch total confirmed points, approved submissions (for balance card), all submissions (for list), and deals concurrently
-      final results = await Future.wait([
-        _submissionsRepository.getTotalConfirmedPoints(),
-        _submissionsRepository.getApprovedSubmissions(perPage: 10, page: 1),
-        _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1),
-        _dealsRepository.getDeals(),
-      ]);
-
-      if (_disposed) return;
-
-      _totalConfirmedPoints = results[0] as int;
-      _approvedSubmissions = results[1] as List<AgentSubmissionModel>;
-      _allSubmissions = results[2] as List<AgentSubmissionModel>;
-      _topDeals = results[3] as List<TopDealModel>;
-
+      await _fetchAllData();
       _setState(AgentDashboardState.loaded);
     } catch (e) {
       if (_disposed) return;
-
-      if (kDebugMode) {
-        print('Agent dashboard fetch error: ${e.toString()}');
-      }
+      if (kDebugMode) print('Agent dashboard fetch error: ${e.toString()}');
       _setError('Failed to load dashboard data: ${e.toString()}');
       _setState(AgentDashboardState.error);
     }
   }
 
-  /// Refresh dashboard data by fetching from repository again.
+  /// Refresh dashboard data (shows loading state).
   Future<void> refreshDashboardData() async {
     await fetchDashboardData();
   }
@@ -85,37 +66,29 @@ class AgentDashboardProvider extends ChangeNotifier {
   /// Silently refresh dashboard data without showing loading state.
   Future<void> silentRefreshDashboardData() async {
     if (_disposed) return;
-
     _clearError();
-
     try {
-      // Fetch total confirmed points, approved submissions (for balance card), all submissions (for list), and deals concurrently
-      final results = await Future.wait([
-        _submissionsRepository.getTotalConfirmedPoints(),
-        _submissionsRepository.getApprovedSubmissions(perPage: 10, page: 1),
-        _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1),
-        _dealsRepository.getDeals(),
-      ]);
-
-      if (_disposed) return;
-
-      _totalConfirmedPoints = results[0] as int;
-      _approvedSubmissions = results[1] as List<AgentSubmissionModel>;
-      _allSubmissions = results[2] as List<AgentSubmissionModel>;
-      _topDeals = results[3] as List<TopDealModel>;
-      
-      // Only notify listeners without changing state to loading
-      if (!_disposed) {
-        notifyListeners();
-      }
+      await _fetchAllData();
+      if (!_disposed) notifyListeners();
     } catch (e) {
       if (_disposed) return;
-
-      if (kDebugMode) {
-        print('Silent dashboard refresh error: ${e.toString()}');
-      }
-      // Don't show error state for silent refresh, just log it
+      if (kDebugMode) print('Silent dashboard refresh error: ${e.toString()}');
     }
+  }
+
+  /// Fetch all dashboard data concurrently and populate fields.
+  Future<void> _fetchAllData() async {
+    final results = await Future.wait([
+      _submissionsRepository.getTotalConfirmedPoints(),
+      _submissionsRepository.getApprovedSubmissions(perPage: 10, page: 1),
+      _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1),
+      _dealsRepository.getDeals(),
+    ]);
+    if (_disposed) return;
+    _totalConfirmedPoints = results[0] as int;
+    _approvedSubmissions = results[1] as List<AgentSubmissionModel>;
+    _allSubmissions = results[2] as List<AgentSubmissionModel>;
+    _topDeals = results[3] as List<TopDealModel>;
   }
 
   // Private helper methods

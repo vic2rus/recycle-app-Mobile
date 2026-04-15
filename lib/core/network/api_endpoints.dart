@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 class ApiEndpoints {
   static String get baseUrl => kDebugMode
       // ? 'http://recycler-app-backend.test/api'
-      ? 'https://gloves-victory-humidity-exhibits.trycloudflare.com/api'
+      ? 'https://committees-computing-hindu-tuner.trycloudflare.com/api'
       : 'https://recycler-app.axetechinnovations.com/api';
 
   // Authentication endpoints

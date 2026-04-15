@@ -41,6 +41,9 @@ class AgentHistoryProvider extends ChangeNotifier {
   DateRangeFilter _selectedDateRange = DateRangeFilter.allTime;
   StatusFilter _selectedStatus = StatusFilter.all;
 
+  // Cached filtered list — invalidated whenever _submissions, _selectedDateRange, or _selectedStatus changes.
+  List<AgentSubmissionModel>? _cachedFilteredSubmissions;
+
   // Public getters
   List<AgentSubmissionModel> get submissions => List.unmodifiable(_submissions);
   bool get isInitialLoading => _isInitialLoading;
@@ -54,17 +57,18 @@ class AgentHistoryProvider extends ChangeNotifier {
   DateRangeFilter get selectedDateRange => _selectedDateRange;
   StatusFilter get selectedStatus => _selectedStatus;
 
-  /// Get filtered submissions based on current filter settings.
+  /// Get filtered submissions based on current filter settings (cached).
   List<AgentSubmissionModel> get filteredSubmissions {
-    return _submissions.where((submission) {
-      // Apply date range filter
+    return _cachedFilteredSubmissions ??= _submissions.where((submission) {
       if (!_matchesDateRange(submission)) return false;
-      
-      // Apply status filter
       if (!_matchesStatus(submission)) return false;
-      
       return true;
     }).toList();
+  }
+
+  /// Invalidate the filtered submissions cache.
+  void _invalidateFilterCache() {
+    _cachedFilteredSubmissions = null;
   }
 
   /// Check if submission matches the selected date range filter.
@@ -128,6 +132,7 @@ class AgentHistoryProvider extends ChangeNotifier {
   void setDateRange(DateRangeFilter range) {
     if (_selectedDateRange != range) {
       _selectedDateRange = range;
+      _invalidateFilterCache();
       _notifyListeners();
     }
   }
@@ -136,6 +141,7 @@ class AgentHistoryProvider extends ChangeNotifier {
   void setStatusFilter(StatusFilter status) {
     if (_selectedStatus != status) {
       _selectedStatus = status;
+      _invalidateFilterCache();
       _notifyListeners();
     }
   }
@@ -144,6 +150,7 @@ class AgentHistoryProvider extends ChangeNotifier {
   void resetFilters() {
     _selectedDateRange = DateRangeFilter.allTime;
     _selectedStatus = StatusFilter.all;
+    _invalidateFilterCache();
     _notifyListeners();
   }
 
@@ -166,6 +173,7 @@ class AgentHistoryProvider extends ChangeNotifier {
 
       _submissions.clear();
       _submissions.addAll(newSubmissions);
+      _invalidateFilterCache();
       _currentPage = 1;
       _hasMore = newSubmissions.length >= _perPage;
       _isInitialLoading = false;
@@ -201,6 +209,7 @@ class AgentHistoryProvider extends ChangeNotifier {
       if (_disposed) return;
 
       _submissions.addAll(newSubmissions);
+      _invalidateFilterCache();
       _currentPage = nextPage;
       _hasMore = newSubmissions.length >= _perPage;
       _isLoadingMore = false;
@@ -223,6 +232,7 @@ class AgentHistoryProvider extends ChangeNotifier {
 
     // Reset state and reload from page 1
     _submissions.clear();
+    _invalidateFilterCache();
     _currentPage = 1;
     _hasMore = true;
     _errorMessage = null;

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
+import 'package:recycler_app_mobile/core/utils/material_asset_utils.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
+import 'package:recycler_app_mobile/core/utils/submission_status_utils.dart';
+import 'package:recycler_app_mobile/core/widgets/ticket_card.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import '../data/models/agent_submission_model.dart';
 
@@ -169,12 +172,12 @@ class _AgentSubmissionDetailPageState extends State<AgentSubmissionDetailPage> {
               
               _kvRow('Submission ID', s.dropoffId),
               const SizedBox(height: 12),
-              _kvRow('Date', _formatDate(s.createdAt)),
+              _kvRow('Date', SubmissionStatusUtils.formatDate(s.createdAt)),
               const SizedBox(height: 12),
               _kvRow(
                 'Status',
-                _formatStatus(s.status),
-                valueColor: _statusColor(s.status),
+                SubmissionStatusUtils.formatStatus(s.status),
+                valueColor: SubmissionStatusUtils.statusColor(s.status),
                 boldValue: true,
               ),
               const SizedBox(height: 16),
@@ -301,7 +304,7 @@ class _AgentSubmissionDetailPageState extends State<AgentSubmissionDetailPage> {
 
   /// Build material image based on material name.
   Widget _buildMaterialImage(String materialName) {
-    final assetPath = _getMaterialAsset(materialName);
+    final assetPath = MaterialAssetUtils.assetFor(materialName);
     return Container(
       width: 60,
       height: 60,
@@ -317,25 +320,6 @@ class _AgentSubmissionDetailPageState extends State<AgentSubmissionDetailPage> {
         ),
       ),
     );
-  }
-
-  /// Get material asset path based on material name.
-  String _getMaterialAsset(String materialName) {
-    switch (materialName.toLowerCase()) {
-      case 'plastic':
-        return 'assets/images/submissions/plastic.svg';
-      case 'paper':
-        return 'assets/images/submissions/paper.svg';
-      case 'glass':
-        return 'assets/images/submissions/glass.svg';
-      case 'metal':
-        return 'assets/images/submissions/metal.svg';
-      case 'electronic':
-      case 'electronics':
-        return 'assets/images/submissions/electronic.svg';
-      default:
-        return 'assets/images/submissions/plastic.svg';
-    }
   }
 
   /// Build info box for displaying text.
@@ -429,132 +413,4 @@ class _AgentSubmissionDetailPageState extends State<AgentSubmissionDetailPage> {
     );
   }
 
-  /// Format status text for display (handles underscores and capitalization).
-  String _formatStatus(String status) {
-    return status.split('_').map((word) => 
-      word[0].toUpperCase() + word.substring(1).toLowerCase()
-    ).join(' ');
-  }
-
-  /// Get status color based on status value.
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'approved':
-        return AppColors.brandGreen;
-      case 'rejected':
-        return Colors.red;
-      case 'in_review':
-      case 'pending':
-        return Colors.orange;
-      default:
-        return AppColors.darkText;
-    }
-  }
-
-  /// Format date for display.
-  String _formatDate(DateTime date) {
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    final m = months[date.month - 1];
-    final d = date.day;
-    final y = date.year;
-    return '$d, $m $y';
-  }
 }
-
-/// Custom clipper for ticket-style card with notches on sides.
-class TicketClipper extends CustomClipper<Path> {
-  final double cornerRadius;
-  final double notchRadius;
-  final double notchCenterY;
-
-  const TicketClipper({this.cornerRadius = 16, this.notchRadius = 18, required this.notchCenterY});
-
-  @override
-  Path getClip(Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final double r = cornerRadius;
-    final double n = notchRadius;
-    final double y = notchCenterY.clamp(n + 1, h - n - 1);
-
-    final Path path = Path();
-    path.moveTo(r, 0);
-    path.lineTo(w - r, 0);
-    path.quadraticBezierTo(w, 0, w, r);
-    path.lineTo(w, y - n);
-    path.arcToPoint(Offset(w, y + n), radius: Radius.circular(n), clockwise: false);
-    path.lineTo(w, h - r);
-    path.quadraticBezierTo(w, h, w - r, h);
-    path.lineTo(r, h);
-    path.quadraticBezierTo(0, h, 0, h - r);
-    path.lineTo(0, y + n);
-    path.arcToPoint(Offset(0, y - n), radius: Radius.circular(n), clockwise: false);
-    path.lineTo(0, r);
-    path.quadraticBezierTo(0, 0, r, 0);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(TicketClipper oldClipper) {
-    return cornerRadius != oldClipper.cornerRadius || notchRadius != oldClipper.notchRadius || notchCenterY != oldClipper.notchCenterY;
-  }
-}
-
-/// Custom dashed divider widget.
-class DashedDivider extends StatelessWidget {
-  final Color color;
-  final double thickness;
-  final double dashWidth;
-  final double dashGap;
-
-  const DashedDivider({super.key, this.color = Colors.blueGrey, this.thickness = 2, this.dashWidth = 8, this.dashGap = 6});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: thickness,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return CustomPaint(
-            size: Size(constraints.maxWidth, thickness),
-            painter: _DashedLinePainter(color: color, thickness: thickness, dashWidth: dashWidth, dashGap: dashGap),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Custom painter for dashed line.
-class _DashedLinePainter extends CustomPainter {
-  final Color color;
-  final double thickness;
-  final double dashWidth;
-  final double dashGap;
-
-  _DashedLinePainter({required this.color, required this.thickness, required this.dashWidth, required this.dashGap});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint()
-      ..color = color
-      ..strokeWidth = thickness
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    double x = 0;
-    final double y = size.height / 2;
-    while (x < size.width) {
-      final double x2 = (x + dashWidth).clamp(0.0, size.width);
-      canvas.drawLine(Offset(x, y), Offset(x2, y), paint);
-      x += dashWidth + dashGap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedLinePainter oldDelegate) {
-    return color != oldDelegate.color || thickness != oldDelegate.thickness || dashWidth != oldDelegate.dashWidth || dashGap != oldDelegate.dashGap;
-  }
-}
-

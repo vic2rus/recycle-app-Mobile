@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/components/my_text_field.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
+import 'package:recycler_app_mobile/core/utils/material_asset_utils.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/submission_status_utils.dart';
 import '../presentation/providers/review_provider.dart';
 
 /// Agent review search page with debounced submission lookup.
@@ -71,7 +73,7 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '#${submission.dropoffId} • ${_formatDate(submission.createdAt)}',
+                    '#${submission.dropoffId} • ${SubmissionStatusUtils.formatDate(submission.createdAt)}',
                     style: const TextStyle(
                       fontSize: 14,
                       color: AppColors.greyText,
@@ -105,7 +107,7 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
 
   /// Build material icon with colored background.
   Widget _buildMaterialIcon(String materialName) {
-    final assetPath = _getMaterialAsset(materialName);
+    final assetPath = MaterialAssetUtils.assetFor(materialName);
     return Container(
       width: 60,
       height: 60,
@@ -119,25 +121,6 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
         fit: BoxFit.contain,
       ),
     );
-  }
-
-  /// Get material asset path based on material name.
-  String _getMaterialAsset(String materialName) {
-    switch (materialName.toLowerCase()) {
-      case 'plastic':
-        return 'assets/images/submissions/plastic.svg';
-      case 'paper':
-        return 'assets/images/submissions/paper.svg';
-      case 'glass':
-        return 'assets/images/submissions/glass.svg';
-      case 'metal':
-        return 'assets/images/submissions/metal.svg';
-      case 'electronic':
-      case 'electronics':
-        return 'assets/images/submissions/electronic.svg';
-      default:
-        return 'assets/images/submissions/plastic.svg';
-    }
   }
 
   /// Build status badge.
@@ -164,7 +147,7 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        _formatStatus(status),
+        SubmissionStatusUtils.formatStatus(status),
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -172,22 +155,6 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
         ),
       ),
     );
-  }
-
-  /// Format status text.
-  String _formatStatus(String status) {
-    return status.split('_').map((word) => 
-      word[0].toUpperCase() + word.substring(1).toLowerCase()
-    ).join(' ');
-  }
-
-  /// Format date for display.
-  String _formatDate(DateTime date) {
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    final m = months[date.month - 1];
-    final d = date.day;
-    final y = date.year.toString().substring(2);
-    return '$m $d, $y';
   }
 
   @override
