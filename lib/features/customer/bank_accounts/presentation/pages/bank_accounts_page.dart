@@ -42,6 +42,35 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                   if (provider.isAccountsLoading) {
                     return const Center(child: CircularProgressIndicator());
                   }
+                  if (provider.accountsError != null) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.wifi_off, size: 48, color: AppColors.greyText),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Could not load bank accounts',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Check your connection and try again.',
+                              style: TextStyle(fontSize: 14, color: AppColors.greyText),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            TextButton(
+                              onPressed: () => provider.loadCustomerAccounts(),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
                   if (provider.accounts.isEmpty) {
                     return _EmptyState(onAdd: () => _openAddSheet(context));
                   }

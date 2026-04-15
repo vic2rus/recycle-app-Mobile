@@ -55,6 +55,35 @@ class _CustomerAddressesPageState extends State<CustomerAddressesPage> {
                   if (provider.isAddressesLoading) {
                     return const Center(child: CircularProgressIndicator());
                   }
+                  if (provider.addressesError != null) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.wifi_off, size: 48, color: AppColors.greyText),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Could not load addresses',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Check your connection and try again.',
+                              style: const TextStyle(fontSize: 14, color: AppColors.greyText),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            TextButton(
+                              onPressed: () => provider.loadCustomerAddresses(),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
                   if (provider.addresses.isEmpty) {
                     return _EmptyState(onAdd: () => _openAddSheet(context));
                   }

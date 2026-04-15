@@ -62,6 +62,10 @@ class _OtpInputFieldState extends State<OtpInputField> {
 
   /// Handles text input changes with auto-focus progression and paste detection.
   void _onChanged(String value, int index) {
+    // Ignore input while verification is in-flight. Keep TextField enabled so
+    // focus is not dropped and the keyboard does not flicker.
+    if (widget.isLoading) return;
+
     if (value.isNotEmpty && value.length > 1) {
       // Handle paste operation
       _handlePaste(value, index);
@@ -142,7 +146,6 @@ class _OtpInputFieldState extends State<OtpInputField> {
         child: TextField(
           controller: _controllers[index],
           focusNode: _focusNodes[index],
-          enabled: !widget.isLoading,
           textAlign: TextAlign.center,
           keyboardType: TextInputType.number,
           maxLength: 1,
