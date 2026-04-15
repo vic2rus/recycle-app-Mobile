@@ -1,3 +1,8 @@
+# Local environment / secrets — never commit these
+.env
+.env.*
+dart_defines.env
+
 # Miscellaneous
 *.class
 *.log

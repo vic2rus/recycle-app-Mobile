@@ -221,12 +221,20 @@ class PushNotificationsService {
     }
   }
 
-  /// Syncs push tokens from the `/v1/customer/profile` endpoint.
+  /// Get appropriate profile endpoint based on user type.
+  String _getProfileEndpoint() {
+    final userType = _userTypeProvider?.call() ?? UserType.customer;
+    return userType == UserType.customer
+        ? ApiEndpoints.customerProfile
+        : ApiEndpoints.agentProfile;
+  }
+
+  /// Syncs push tokens from the user profile endpoint (customer or agent).
   /// IMPORTANT: This method ONLY updates savedToken from server; it does NOT change pushEnabled.
   /// Only reconcileWithServerAfterLogin() and manual toggle should change pushEnabled.
   Future<void> syncPushStatusFromProfile() async {
     try {
-      final profile = await _apiClient.get(ApiEndpoints.customerProfile);
+      final profile = await _apiClient.get(_getProfileEndpoint());
       
       final dataObj = profile['data'];
 

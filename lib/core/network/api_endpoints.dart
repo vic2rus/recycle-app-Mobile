@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
+
 /// Centralized configuration for all API endpoints and base URL.
 /// Side effects: None.
 class ApiEndpoints {
-  // static const String baseUrl = 'http://recycler-app-backend.test/api';
-  static const String baseUrl = 'https://committees-computing-hindu-tuner.trycloudflare.com/api';
-  // static const String baseUrl = 'https://recycler-app.axetechinnovations.com/api';
+  static String get baseUrl => kDebugMode
+      // ? 'http://recycler-app-backend.test/api'
+      ? 'https://gloves-victory-humidity-exhibits.trycloudflare.com/api'
+      : 'https://recycler-app.axetechinnovations.com/api';
 
   // Authentication endpoints
   static const String customerLogin = '/v1/customer/auth/login';
@@ -23,6 +26,14 @@ class ApiEndpoints {
 
   // Agent profile endpoints
   static const String agentProfile = '/v1/agent/profile';
+
+  // Customer account deletion
+  static const String customerAccount = '/v1/customer/account';
+  static const String customerAccountCancel = '/v1/customer/account/cancel';
+
+  // Agent account deletion
+  static const String agentAccount = '/v1/agent/account';
+  static const String agentAccountCancel = '/v1/agent/account/cancel';
 
   // Customer dashboard endpoints
   static const String customerDashboard = '/v1/customer/dashboard';

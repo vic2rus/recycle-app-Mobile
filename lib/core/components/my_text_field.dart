@@ -100,14 +100,24 @@ class _MyTextFieldState extends State<MyTextField> {
       );
     }
 
-    // Add suffixIcon only if suffixImage is provided
+    // Add suffixIcon only if suffixImage is provided.
+    // When onSuffixImageTap is set, this is a password visibility toggle —
+    // use a stateful Material icon reflecting current obscureText state.
     if (widget.suffixImage != null) {
       decoration = decoration.copyWith(
         suffixIcon: GestureDetector(
           onTap: widget.onSuffixImageTap,
           child: Padding(
             padding: const EdgeInsets.all(12.0),
-            child: SvgPicture.asset(widget.suffixImage!),
+            child: widget.onSuffixImageTap != null
+                ? Icon(
+                    widget.obscureText
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: AppColors.grey600,
+                    size: 22,
+                  )
+                : SvgPicture.asset(widget.suffixImage!),
           ),
         ),
       );

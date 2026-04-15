@@ -100,9 +100,20 @@ class FakeRemote implements AuthRemoteDataSource {
   @override
   Future<UserModel> changePassword(ChangePasswordRequestModel request) async =>
       throw UnimplementedError();
+
+  @override
+  Future<DateTime> scheduleAccountDeletion({required String password, required UserType userType}) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> cancelAccountDeletion({required UserType userType}) async =>
+      throw UnimplementedError();
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
   test('updateProfile preserves tokens when remote response lacks tokens', () async {
     final local = FakeLocal();
     final remote = FakeRemote();

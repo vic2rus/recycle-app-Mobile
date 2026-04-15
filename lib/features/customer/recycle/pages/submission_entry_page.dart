@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/components/app_top_bar.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
+import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
 import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
@@ -101,10 +102,11 @@ class _SubmissionEntryPageState extends State<SubmissionEntryPage> {
       );
     } catch (e) {
       if (kDebugMode) print('Submission error: $e');
-      ToastService.showError(
-        context,
-        'Failed to submit. Please try again.',
-      );
+      if (!mounted) return;
+      final message = e is NetworkException
+          ? e.message
+          : 'Failed to submit. Please try again.';
+      ToastService.showError(context, message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

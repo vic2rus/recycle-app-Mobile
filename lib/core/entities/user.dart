@@ -16,6 +16,8 @@ class User {
   final String? phone;
   final String? avatarUrl;
   final String? gender;
+  /// Non-null when the account has a pending deletion scheduled.
+  final DateTime? deletionScheduledAt;
 
   const User({
     required this.id,
@@ -28,6 +30,7 @@ class User {
     this.phone,
     this.avatarUrl,
     this.gender,
+    this.deletionScheduledAt,
   });
 
   /// Create a new User instance with updated fields while preserving existing values.
@@ -42,6 +45,7 @@ class User {
     String? phone,
     String? avatarUrl,
     String? gender,
+    DateTime? deletionScheduledAt,
   }) {
     return User(
       id: id ?? this.id,
@@ -54,6 +58,7 @@ class User {
       phone: phone ?? this.phone,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       gender: gender ?? this.gender,
+      deletionScheduledAt: deletionScheduledAt ?? this.deletionScheduledAt,
     );
   }
 
@@ -70,7 +75,8 @@ class User {
         other.lastName == lastName &&
         other.phone == phone &&
         other.avatarUrl == avatarUrl &&
-        other.gender == gender;
+        other.gender == gender &&
+        other.deletionScheduledAt == deletionScheduledAt;
   }
 
   @override
@@ -86,11 +92,12 @@ class User {
       phone,
       avatarUrl,
       gender,
+      deletionScheduledAt,
     );
   }
 
   @override
   String toString() {
-    return 'User(id: $id, email: $email, userType: $userType, firstName: $firstName, lastName: $lastName, avatarUrl: $avatarUrl, gender: $gender)';
+    return 'User(id: $id, email: $email, userType: $userType, firstName: $firstName, lastName: $lastName, avatarUrl: $avatarUrl, gender: $gender, deletionScheduledAt: $deletionScheduledAt)';
   }
 }

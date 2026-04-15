@@ -1,5 +1,6 @@
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_endpoints.dart';
+import '../../../../../core/network/network_exceptions.dart';
 import '../../../../agent/dashboard/data/models/agent_submission_model.dart';
 
 /// Abstract interface for review remote data operations.
@@ -51,12 +52,8 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
       );
 
       // Parse response - the API returns submission in data node
-      final submissionData = response['data'] as Map<String, dynamic>;
-      
-      // Transform the API response to match AgentSubmissionModel structure
-      final transformedData = _transformLookupResponse(submissionData);
-      
-      return AgentSubmissionModel.fromJson(transformedData);
+      final submissionData = _requireDataMap(response, 'data');
+      return AgentSubmissionModel.fromJson(_transformLookupResponse(submissionData));
     } catch (e) {
       rethrow;
     }
@@ -69,13 +66,8 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         ApiEndpoints.agentSubmissionAccept(submissionId),
       );
 
-      // Parse response - the API returns submission in data node
-      final submissionData = response['data'] as Map<String, dynamic>;
-      
-      // Transform the API response to match AgentSubmissionModel structure
-      final transformedData = _transformLookupResponse(submissionData);
-      
-      return AgentSubmissionModel.fromJson(transformedData);
+      final submissionData = _requireDataMap(response, 'data');
+      return AgentSubmissionModel.fromJson(_transformLookupResponse(submissionData));
     } catch (e) {
       rethrow;
     }
@@ -89,10 +81,8 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         data: {'force_takeover': true},
       );
 
-      final submissionData = response['data'] as Map<String, dynamic>;
-      final transformedData = _transformLookupResponse(submissionData);
-      
-      return AgentSubmissionModel.fromJson(transformedData);
+      final submissionData = _requireDataMap(response, 'data');
+      return AgentSubmissionModel.fromJson(_transformLookupResponse(submissionData));
     } catch (e) {
       rethrow;
     }
@@ -106,10 +96,8 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         data: {'reason': reason},
       );
 
-      final submissionData = response['data'] as Map<String, dynamic>;
-      final transformedData = _transformLookupResponse(submissionData);
-      
-      return AgentSubmissionModel.fromJson(transformedData);
+      final submissionData = _requireDataMap(response, 'data');
+      return AgentSubmissionModel.fromJson(_transformLookupResponse(submissionData));
     } catch (e) {
       rethrow;
     }
@@ -122,10 +110,8 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         ApiEndpoints.agentSubmissionApprove(submissionId),
       );
 
-      final submissionData = response['data'] as Map<String, dynamic>;
-      final transformedData = _transformLookupResponse(submissionData);
-      
-      return AgentSubmissionModel.fromJson(transformedData);
+      final submissionData = _requireDataMap(response, 'data');
+      return AgentSubmissionModel.fromJson(_transformLookupResponse(submissionData));
     } catch (e) {
       rethrow;
     }
@@ -157,7 +143,7 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         ApiEndpoints.agentSubmissionGenerateOtp(submissionId),
       );
 
-      return response['data'] as Map<String, dynamic>;
+      return _requireDataMap(response, 'data');
     } catch (e) {
       rethrow;
     }
@@ -174,26 +160,51 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
         data: {'otp_code': otpCode},
       );
 
-      // The verified submission is in response['data']['submission']
-      final submissionData = response['data']['submission'] as Map<String, dynamic>;
-      
-      // Transform the API response to match AgentSubmissionModel structure
-      final transformedData = _transformVerifyResponse(submissionData);
-      
-      return AgentSubmissionModel.fromJson(transformedData);
+      // The verify-OTP endpoint nests the submission one level deeper than other endpoints.
+      final dataNode = _requireDataMap(response, 'data');
+      final submissionData = _requireDataMap(dataNode, 'submission');
+      return AgentSubmissionModel.fromJson(_transformVerifyResponse(submissionData));
     } catch (e) {
       rethrow;
     }
   }
 
-  /// Transform lookup API response to match AgentSubmissionModel structure.
-  Map<String, dynamic> _transformLookupResponse(Map<String, dynamic> apiData) {
-    // Extract fields that need transformation
-    final location = apiData['location'] as Map<String, dynamic>?;
-    final user = apiData['user'] as Map<String, dynamic>?;
-    final agent = apiData['reviewed_by_agent'] as Map<String, dynamic>? ?? apiData['reviewing_agent'] as Map<String, dynamic>? ?? apiData['agent'] as Map<String, dynamic>? ?? apiData['assigned_agent'] as Map<String, dynamic>?;
-    
-    // Build pickup location if type is pickup
+  /// Safe map extractor — throws a [NetworkException] with a clear message instead
+  /// of a bare [TypeError] when the API returns an unexpected shape.
+  static Map<String, dynamic> _requireDataMap(
+      Map<String, dynamic> response, String key) {
+    final value = response[key];
+    if (value is Map<String, dynamic>) return value;
+    throw NetworkException(
+      message: 'Unexpected API response: "$key" is not an object (got ${value.runtimeType}).',
+      type: NetworkExceptionType.parsing,
+    );
+  }
+
+  /// Transform an API submission response to match AgentSubmissionModel structure.
+  ///
+  /// [useVerifyDefaults]: true for the verify-OTP endpoint whose response omits
+  /// cap_applied_total_points and falls back to 0 rather than the cap field.
+  Map<String, dynamic> _transformApiResponse(
+    Map<String, dynamic> apiData, {
+    bool useVerifyDefaults = false,
+  }) {
+    final location = apiData['location'] is Map<String, dynamic>
+        ? apiData['location'] as Map<String, dynamic>
+        : null;
+    final user = apiData['user'] is Map<String, dynamic>
+        ? apiData['user'] as Map<String, dynamic>
+        : null;
+    final agent = (apiData['reviewed_by_agent'] ??
+            apiData['reviewing_agent'] ??
+            apiData['agent'] ??
+            apiData['assigned_agent']) is Map<String, dynamic>
+        ? (apiData['reviewed_by_agent'] ??
+            apiData['reviewing_agent'] ??
+            apiData['agent'] ??
+            apiData['assigned_agent']) as Map<String, dynamic>
+        : null;
+
     Map<String, dynamic>? pickupLocation;
     if (apiData['type'] == 'pickup') {
       pickupLocation = {
@@ -212,8 +223,11 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
       'status': apiData['status'],
       'created_at': apiData['created_at'],
       'items_count': (apiData['items'] as List?)?.length ?? 0,
-      'proposed_total_points': apiData['proposed_total_points'] ?? apiData['cap_applied_total_points'],
-      'capped_total_points': apiData['cap_applied_total_points'],
+      'proposed_total_points': useVerifyDefaults
+          ? (apiData['proposed_total_points'] ?? 0)
+          : (apiData['proposed_total_points'] ?? apiData['cap_applied_total_points']),
+      'capped_total_points':
+          useVerifyDefaults ? null : apiData['cap_applied_total_points'],
       'customer': {
         'id': user?['id'] ?? 0,
         'first_name': user?['first_name'] ?? '',
@@ -224,56 +238,22 @@ class ReviewRemoteDataSourceImpl implements ReviewRemoteDataSource {
       'items': apiData['items'],
       'type': apiData['type'] ?? 'dropoff',
       if (pickupLocation != null) 'pickup_location': pickupLocation,
-      'assigned_agent_id': apiData['reviewed_by_agent_id'] ?? agent?['id'] ?? apiData['assigned_agent_id'] ?? apiData['agent_id'],
-      'assigned_agent_name': agent != null 
+      'assigned_agent_id': apiData['reviewed_by_agent_id'] ??
+          agent?['id'] ??
+          apiData['assigned_agent_id'] ??
+          apiData['agent_id'],
+      'assigned_agent_name': agent != null
           ? '${agent['first_name'] ?? ''} ${agent['last_name'] ?? ''}'.trim()
           : apiData['assigned_agent_name'] ?? apiData['agent_name'],
     };
   }
 
-  /// Transform verify OTP API response to match AgentSubmissionModel structure.
-  Map<String, dynamic> _transformVerifyResponse(Map<String, dynamic> apiData) {
-    // Similar transformation to lookup but for verify response
-    final location = apiData['location'] as Map<String, dynamic>?;
-    final user = apiData['user'] as Map<String, dynamic>?;
-    final agent = apiData['reviewed_by_agent'] as Map<String, dynamic>? ?? apiData['reviewing_agent'] as Map<String, dynamic>? ?? apiData['agent'] as Map<String, dynamic>? ?? apiData['assigned_agent'] as Map<String, dynamic>?;
-    
-    // Build pickup location if type is pickup
-    Map<String, dynamic>? pickupLocation;
-    if (apiData['type'] == 'pickup') {
-      pickupLocation = {
-        'address_line': apiData['pickup_address_line'] ?? '',
-        'latitude': apiData['pickup_latitude'] ?? '0',
-        'longitude': apiData['pickup_longitude'] ?? '0',
-        'notes': apiData['pickup_notes'],
-        'customer_address_id': apiData['customer_address_id'],
-        'address': apiData['pickup_address_line'] ?? '',
-      };
-    }
+  /// Convenience wrapper for the standard (non-verify) response shape.
+  Map<String, dynamic> _transformLookupResponse(Map<String, dynamic> apiData) =>
+      _transformApiResponse(apiData);
 
-    return {
-      'id': apiData['id'],
-      'dropoff_id': apiData['dropoff_id'],
-      'status': apiData['status'],
-      'created_at': apiData['created_at'],
-      'items_count': (apiData['items'] as List?)?.length ?? 0,
-      'proposed_total_points': apiData['proposed_total_points'] ?? 0,
-      'capped_total_points': null,
-      'customer': {
-        'id': user?['id'] ?? 0,
-        'first_name': user?['first_name'] ?? '',
-        'last_name': user?['last_name'] ?? '',
-      },
-      'image_path': apiData['image_path'],
-      'location': location,
-      'items': apiData['items'],
-      'type': apiData['type'] ?? 'dropoff',
-      if (pickupLocation != null) 'pickup_location': pickupLocation,
-      'assigned_agent_id': apiData['reviewed_by_agent_id'] ?? agent?['id'] ?? apiData['assigned_agent_id'] ?? apiData['agent_id'],
-      'assigned_agent_name': agent != null 
-          ? '${agent['first_name'] ?? ''} ${agent['last_name'] ?? ''}'.trim()
-          : apiData['assigned_agent_name'] ?? apiData['agent_name'],
-    };
-  }
+  /// Convenience wrapper for the verify-OTP response shape.
+  Map<String, dynamic> _transformVerifyResponse(Map<String, dynamic> apiData) =>
+      _transformApiResponse(apiData, useVerifyDefaults: true);
 }
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
 class MyPasswordTextField extends StatefulWidget {
@@ -135,8 +134,10 @@ class _PasswordTextFieldState extends State<MyPasswordTextField> {
               onTap: _togglePasswordVisibility,
               child: Padding(
                 padding: const EdgeInsets.all(12.0),
-                child: SvgPicture.asset(
-                  'assets/images/auth/eye_icon.svg',
+                child: Icon(
+                  _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  color: AppColors.grey600,
+                  size: 22,
                 ),
               ),
             ),

@@ -290,6 +290,113 @@ class _SignUpPageState extends State<SignUpPage> {
     }
   }
 
+  /// Open a bottom sheet with two role cards for user type selection.
+  void _showUserTypeSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (_, setSheetState) {
+            String? pending = _selectedUserType;
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 32,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Handle bar
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.borderLightGray,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'I am signing up as a...',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.darkText,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Choose the account type that best describes you.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.greyText,
+                        ),
+                  ),
+                  const SizedBox(height: 20),
+                  StatefulBuilder(
+                    builder: (_, setCardState) {
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: _UserTypeCard(
+                              value: 'customer',
+                              label: 'Customer',
+                              description: 'Recycle materials\n& earn reward points',
+                              icon: Icons.recycling_rounded,
+                              isSelected: pending == 'customer',
+                              hasError: false,
+                              onTap: () {
+                                setCardState(() => pending = 'customer');
+                                setState(() {
+                                  _selectedUserType = 'customer';
+                                  _userTypeError = null;
+                                  _selectedLocationId = null;
+                                  _locationError = null;
+                                });
+                                Navigator.of(sheetCtx).pop();
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _UserTypeCard(
+                              value: 'agent',
+                              label: 'Agent',
+                              description: 'Collect & process recycling submissions',
+                              icon: Icons.local_shipping_rounded,
+                              isSelected: pending == 'agent',
+                              hasError: false,
+                              onTap: () {
+                                setCardState(() => pending = 'agent');
+                                setState(() {
+                                  _selectedUserType = 'agent';
+                                  _userTypeError = null;
+                                });
+                                Navigator.of(sheetCtx).pop();
+                              },
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   /// Navigate to login screen when user taps "Login" link.
   void _onLoginPressed() {
     AppRoutes.navigateToLogin(context);
@@ -410,32 +517,62 @@ class _SignUpPageState extends State<SignUpPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppDropdown<String>(
-                    value: _selectedUserType,
-                    items: const [
-                      DropdownMenuItem(value: 'customer', child: Text('Customer')),
-                      DropdownMenuItem(value: 'agent', child: Text('Agent')),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedUserType = value;
-                        _userTypeError = null;
-                        // Reset location when switching types
-                        if (value == 'customer') {
-                          _selectedLocationId = null;
-                          _locationError = null;
-                        }
-                      });
-                    },
-                    hint: const Text('Select user type'),
+                  GestureDetector(
+                    onTap: () => _showUserTypeSheet(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _userTypeError != null
+                              ? Theme.of(context).colorScheme.error
+                              : AppColors.borderLightGray,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          if (_selectedUserType == null)
+                            Text(
+                              'Select account type',
+                              style: TextStyle(
+                                color: AppColors.inputHintText,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            )
+                          else ...[
+                            Icon(
+                              _selectedUserType == 'customer'
+                                  ? Icons.recycling_rounded
+                                  : Icons.local_shipping_rounded,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _selectedUserType == 'customer' ? 'Customer' : 'Agent',
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ],
+                          const Spacer(),
+                          SvgPicture.asset(
+                            'assets/images/home/arrow_down.svg',
+                            width: 20,
+                            height: 20,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   if (_userTypeError != null) ...[
                     const SizedBox(height: 4),
                     Text(
                       _userTypeError!,
-                      style: const TextStyle(
-                        color: Colors.red,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
                         fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -637,6 +774,106 @@ class _SignUpPageState extends State<SignUpPage> {
               SizedBox(height: 40)
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable card for selecting a user type (Customer or Agent).
+class _UserTypeCard extends StatelessWidget {
+  const _UserTypeCard({
+    required this.value,
+    required this.label,
+    required this.description,
+    required this.icon,
+    required this.isSelected,
+    required this.hasError,
+    required this.onTap,
+  });
+
+  final String value;
+  final String label;
+  final String description;
+  final IconData icon;
+  final bool isSelected;
+  final bool hasError;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final borderColor = isSelected
+        ? cs.primary
+        : hasError
+            ? cs.error
+            : AppColors.borderLightGray;
+    final bgColor = isSelected ? cs.primary.withValues(alpha: 0.06) : AppColors.white;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isSelected ? cs.primary.withValues(alpha: 0.12) : AppColors.fillLightGray,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: isSelected ? cs.primary : AppColors.grey600,
+                  ),
+                ),
+                const Spacer(),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected ? cs.primary : AppColors.borderLightGray,
+                      width: isSelected ? 5 : 1.5,
+                    ),
+                    color: AppColors.white,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? cs.primary : AppColors.darkText,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              description,
+              style: TextStyle(
+                fontSize: 11,
+                color: isSelected ? cs.primary.withValues(alpha: 0.75) : AppColors.greyText,
+                height: 1.3,
+              ),
+            ),
+          ],
         ),
       ),
     );

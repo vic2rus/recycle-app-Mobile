@@ -13,6 +13,7 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+
 android {
     namespace = "com.covidox.recyclerewards"
     compileSdk = rootProject.ext.compileSdkVersion

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
 import 'package:recycler_app_mobile/core/network/network_exceptions.dart';
@@ -23,6 +24,9 @@ class ApiClient {
       },
     ));
     
+    if (kDebugMode) {
+      debugPrint('Initializing ApiClient with base URL: ${ApiEndpoints.baseUrl}');
+    }
     _setupInterceptors();
   }
 

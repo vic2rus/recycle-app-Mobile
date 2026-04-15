@@ -31,6 +31,8 @@ class AuthProvider extends ChangeNotifier {
   String? _errorMessage;
   bool _isCheckingAuth = false;
   bool _biometricPromptShownThisSession = false;
+  /// Set after login when the account has a pending deletion. Cleared once consumed by the UI.
+  DateTime? _pendingDeletionDate;
 
   // Public getters
   AuthState get state => _state;
@@ -39,6 +41,24 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _state == AuthState.authenticated && _currentUser != null;
   bool get isLoading => _state == AuthState.loading;
   bool get isCheckingAuth => _isCheckingAuth;
+  /// Non-null after a successful login when the account has a pending deletion scheduled.
+  DateTime? get pendingDeletionDate => _pendingDeletionDate;
+
+  /// Consumes the pending deletion date, clearing it after the UI reads it once.
+  DateTime? consumePendingDeletionDate() {
+    final date = _pendingDeletionDate;
+    _pendingDeletionDate = null;
+    return date;
+  }
+
+  /// Seeds authenticated state directly for widget/unit tests.
+  // ignore: invalid_use_of_visible_for_testing_member
+  void seedForTest({required User user, DateTime? pendingDeletion}) {
+    _currentUser = user;
+    _state = AuthState.authenticated;
+    _pendingDeletionDate = pendingDeletion;
+    notifyListeners();
+  }
 
   // Authenticate user with provided credentials and user type
   Future<bool> login({
@@ -66,10 +86,11 @@ class AuthProvider extends ChangeNotifier {
       );
       
       _currentUser = user;
+      _pendingDeletionDate = user.deletionScheduledAt;
       _state = AuthState.authenticated;
       _errorMessage = null;
       notifyListeners();
-      
+
       // Validate biometric credentials (clears if mismatch)
       await validateBiometricCredentials(
         email: user.email,
@@ -104,6 +125,7 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.logout();
       // Do NOT clear biometric credentials on logout - they persist for next login
       _currentUser = null;
+      _pendingDeletionDate = null;
       _setState(AuthState.unauthenticated);
       _clearError();
       _resetUserScopedProviders();
@@ -111,6 +133,7 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       // Even if logout fails, clear local state
       _currentUser = null;
+      _pendingDeletionDate = null;
       _setState(AuthState.unauthenticated);
       _clearError();
       _resetUserScopedProviders();
@@ -255,7 +278,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       return false;
     } catch (e) {
@@ -292,7 +315,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       return false;
     } catch (e) {
@@ -323,7 +346,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       return false;
     } catch (e) {
@@ -345,7 +368,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       rethrow;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       rethrow;
     } catch (e) {
@@ -367,7 +390,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       rethrow;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       rethrow;
     } catch (e) {
@@ -389,7 +412,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       rethrow;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       rethrow;
     } catch (e) {
@@ -421,7 +444,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       return false;
     } catch (e) {
@@ -487,7 +510,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
-      _setError(e.message);
+      _setError(e.message?.toString() ?? 'Invalid input');
       _setState(AuthState.error);
       return false;
     } catch (e) {
@@ -611,6 +634,68 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.disableBiometric();
     } catch (e) {
       // Silently handle disable biometric errors
+    }
+  }
+
+  /// Schedule account for deletion in 30 days.
+  ///
+  /// On success: clears local session, sets state to unauthenticated,
+  /// and returns the scheduled deletion DateTime so the UI can display it
+  /// before navigating away.
+  ///
+  /// Returns null on failure — errorMessage will contain the reason.
+  Future<DateTime?> scheduleAccountDeletion({required String password}) async {
+    _setState(AuthState.loading);
+    _clearError();
+
+    try {
+      final deletionDate = await _authRepository.scheduleAccountDeletion(
+        password: password,
+      );
+
+      // Session is cleared by the repository; reset provider state
+      _currentUser = null;
+      _setState(AuthState.unauthenticated);
+      _clearError();
+      _resetUserScopedProviders();
+      _biometricPromptShownThisSession = false;
+
+      return deletionDate;
+    } on NetworkException catch (e) {
+      _setError(e.message);
+      _setState(AuthState.error);
+      return null;
+    } on ArgumentError catch (e) {
+      _setError(e.message?.toString() ?? 'Invalid input');
+      _setState(AuthState.error);
+      return null;
+    } catch (e) {
+      _setError('An unexpected error occurred. Please try again.');
+      _setState(AuthState.error);
+      return null;
+    }
+  }
+
+  /// Cancel a pending account deletion. Clears the pending deletion date on success.
+  Future<bool> cancelAccountDeletion() async {
+    _setState(AuthState.loading);
+    _clearError();
+    try {
+      await _authRepository.cancelAccountDeletion();
+      if (_currentUser != null) {
+        _currentUser = _currentUser!.copyWith(deletionScheduledAt: null);
+      }
+      _pendingDeletionDate = null;
+      _setState(AuthState.authenticated);
+      return true;
+    } on NetworkException catch (e) {
+      _setError(e.message);
+      _setState(AuthState.authenticated);
+      return false;
+    } catch (e) {
+      _setError('Failed to cancel account deletion. Please try again.');
+      _setState(AuthState.authenticated);
+      return false;
     }
   }
 

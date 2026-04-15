@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/components/my_text_field.dart';
@@ -27,9 +28,38 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  AuthProvider? _authProviderRef;
+  bool _reactivationSheetShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Listen for pendingDeletionDate changes so the sheet appears whether
+    // LoginPage was mounted fresh or is being reused by AuthWrapper.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _authProviderRef = Provider.of<AuthProvider>(context, listen: false);
+      _authProviderRef!.addListener(_onAuthProviderChanged);
+      _onAuthProviderChanged();
+    });
+  }
+
+  void _onAuthProviderChanged() {
+    if (!mounted || _reactivationSheetShown) return;
+    final provider = _authProviderRef;
+    if (provider == null) return;
+    final pending = provider.pendingDeletionDate;
+    if (pending != null) {
+      // Do NOT consume — AuthWrapper must keep seeing it to block home routing
+      // until the user actually cancels via API.
+      _reactivationSheetShown = true;
+      _showReactivationSheet(context, provider, pending);
+    }
+  }
 
   @override
   void dispose() {
+    _authProviderRef?.removeListener(_onAuthProviderChanged);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -122,33 +152,82 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  /// Handle successful login navigation and toast
+  /// Handle successful login navigation and toast.
+  /// If deletion is pending, AuthWrapper will re-render LoginPage which shows
+  /// the reactivation sheet via initState. Otherwise navigate to home.
   void _handleSuccessfulLogin() {
-    // Show success toast using global navigator context
-    final toastCtx = navigatorKey.currentContext;
-    if (toastCtx != null) {
-      ToastService.showSuccess(toastCtx, 'Login successful! Welcome back.');
-    }
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    // Navigate based on user type from API response using global navigator context
+    // Deletion pending — AuthWrapper handles showing LoginPage + reactivation sheet.
+    if (authProvider.pendingDeletionDate != null) return;
+
+    // Normal login — show toast and navigate to home.
     final navCtx = navigatorKey.currentContext;
-    if (navCtx != null) {
-      final authProvider = Provider.of<AuthProvider>(navCtx, listen: false);
-      final userType = authProvider.currentUser?.userType;
-      switch (userType) {
-        case UserType.customer:
-          Navigator.pushNamedAndRemoveUntil(
-              navCtx, AppRoutes.customerHome, (route) => false);
-          break;
-        case UserType.agent:
-          Navigator.pushNamedAndRemoveUntil(
-              navCtx, AppRoutes.agentHome, (route) => false);
-          break;
-        case null:
-          // Handle case where user type is not available
-          break;
-      }
+    if (navCtx == null) return;
+    ToastService.showSuccess(navCtx, 'Login successful! Welcome back.');
+    _navigateToHome(navCtx, authProvider);
+  }
+
+  void _navigateToHome(BuildContext ctx, AuthProvider authProvider) {
+    final userType = authProvider.currentUser?.userType;
+    switch (userType) {
+      case UserType.customer:
+        Navigator.pushNamedAndRemoveUntil(ctx, AppRoutes.customerHome, (route) => false);
+        break;
+      case UserType.agent:
+        Navigator.pushNamedAndRemoveUntil(ctx, AppRoutes.agentHome, (route) => false);
+        break;
+      case null:
+        break;
     }
+  }
+
+  /// Bottom sheet shown when a user logs in with a pending account deletion.
+  void _showReactivationSheet(
+    BuildContext ctx,
+    AuthProvider authProvider,
+    DateTime deletionDate,
+  ) {
+    final daysLeft = deletionDate.difference(DateTime.now()).inDays.clamp(0, 30);
+    final formattedDate = DateFormat('dd MMM yyyy').format(deletionDate);
+
+    showModalBottomSheet<void>(
+      context: ctx,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return _ReactivationSheet(
+          daysLeft: daysLeft,
+          formattedDate: formattedDate,
+          onCancel: () async {
+            final sheetNavigator = Navigator.of(sheetCtx);
+            final ok = await authProvider.cancelAccountDeletion();
+            sheetNavigator.pop();
+            if (ok) {
+              // AuthWrapper will reactively swap to the home screen now that
+              // pendingDeletionDate has been cleared on the provider.
+              final rootCtx = navigatorKey.currentContext;
+              if (rootCtx != null) {
+                ToastService.showSuccess(rootCtx, 'Account deletion cancelled. Welcome back!');
+              }
+            } else {
+              // Allow retry if cancel failed
+              _reactivationSheetShown = false;
+            }
+          },
+          onDismiss: () {
+            // User tapped "Cancel" — close sheet, stay on login page (deletion still pending)
+            Navigator.of(sheetCtx).pop();
+            // Allow the sheet to be re-shown on the next login attempt
+            _reactivationSheetShown = false;
+          },
+        );
+      },
+    );
   }
 
   bool _isFormValid() {
@@ -512,6 +591,123 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet shown when a user with a pending account deletion logs in.
+/// Gives them the choice to cancel the deletion or proceed to home with it still active.
+class _ReactivationSheet extends StatefulWidget {
+  const _ReactivationSheet({
+    required this.daysLeft,
+    required this.formattedDate,
+    required this.onCancel,
+    required this.onDismiss,
+  });
+
+  final int daysLeft;
+  final String formattedDate;
+  final Future<void> Function() onCancel;
+  final VoidCallback onDismiss;
+
+  @override
+  State<_ReactivationSheet> createState() => _ReactivationSheetState();
+}
+
+class _ReactivationSheetState extends State<_ReactivationSheet> {
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF3F3),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFEB5757), size: 30),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Account Deletion Pending',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.black),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'You recently scheduled your account for deletion. '
+            'It will be permanently deleted on ${widget.formattedDate} '
+            '(${widget.daysLeft} ${widget.daysLeft == 1 ? 'day' : 'days'} from now).\n\n'
+            'Would you like to cancel this request and keep your account?',
+            style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.darkText),
+            textAlign: TextAlign.center,
+          ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(color: Color(0xFFEB5757), fontSize: 13),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 28),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+              onPressed: _isLoading
+                  ? null
+                  : () async {
+                      setState(() {
+                        _isLoading = true;
+                        _errorMessage = null;
+                      });
+                      try {
+                        await widget.onCancel();
+                      } catch (_) {
+                        // no-op — onCancel handles errors internally
+                      } finally {
+                        if (mounted) setState(() => _isLoading = false);
+                      }
+                    },
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text(
+                      'Cancel Deletion',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: _isLoading ? null : widget.onDismiss,
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.greyText, fontWeight: FontWeight.w500),
+              ),
             ),
           ),
         ],

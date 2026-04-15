@@ -51,6 +51,17 @@ abstract class AuthRemoteDataSource {
 
   /// Fetch the latest profile data from the server for the current user.
   Future<UserModel> fetchProfile(UserType userType);
+
+  /// Schedule account for deletion in 30 days. Returns the scheduled deletion date.
+  /// Throws on wrong password (422) or network error.
+  Future<DateTime> scheduleAccountDeletion({
+    required String password,
+    required UserType userType,
+  });
+
+  /// Cancel a previously scheduled account deletion.
+  /// Throws on wrong password, no deletion scheduled, or network error.
+  Future<void> cancelAccountDeletion({required UserType userType});
 }
 
 /// Concrete implementation of AuthRemoteDataSource using ApiClient for HTTP operations.
@@ -190,8 +201,42 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final endpoint = userType == UserType.customer
         ? ApiEndpoints.customerProfile
         : ApiEndpoints.agentProfile;
-    
+
     final response = await _apiClient.get(endpoint);
     return UserModel.fromJson(response, userType);
+  }
+
+  @override
+  Future<DateTime> scheduleAccountDeletion({
+    required String password,
+    required UserType userType,
+  }) async {
+    final endpoint = userType == UserType.customer
+        ? ApiEndpoints.customerAccount
+        : ApiEndpoints.agentAccount;
+
+    final response = await _apiClient.delete(
+      endpoint,
+      data: {'password': password},
+    );
+
+    // Response shape: { "data": { "scheduled": true, "deletion_date": "<ISO8601>" } }
+    final deletionDateStr = response['data']?['deletion_date'] as String? ??
+        response['deletion_date'] as String?;
+
+    if (deletionDateStr == null) {
+      throw Exception('Missing deletion_date in server response.');
+    }
+
+    return DateTime.parse(deletionDateStr).toLocal();
+  }
+
+  @override
+  Future<void> cancelAccountDeletion({required UserType userType}) async {
+    final endpoint = userType == UserType.customer
+        ? ApiEndpoints.customerAccountCancel
+        : ApiEndpoints.agentAccountCancel;
+
+    await _apiClient.post(endpoint);
   }
 }

@@ -12,6 +12,8 @@ class UserModel {
   final String? phone;
   final String? avatarUrl;
   final String? gender;
+  /// ISO8601 timestamp if the account has a pending deletion, null otherwise.
+  final DateTime? deletionScheduledAt;
 
   const UserModel({
     required this.id,
@@ -24,6 +26,7 @@ class UserModel {
     this.phone,
     this.avatarUrl,
     this.gender,
+    this.deletionScheduledAt,
   });
 
   /// Create UserModel from API JSON response with different response structures.
@@ -92,7 +95,19 @@ class UserModel {
           userData['avatarUrl'] as String? ??
           userData['avatar'] as String?,
       gender: userData['gender'] as String?,
+      deletionScheduledAt: _parseDate(
+        userData['deletion_scheduled_at'] ?? userData['deletionScheduledAt'],
+      ),
     );
+  }
+
+  static DateTime? _parseDate(dynamic raw) {
+    if (raw == null) return null;
+    try {
+      return DateTime.parse(raw.toString()).toLocal();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Convert UserModel to JSON format for storage or API requests.
@@ -108,6 +123,7 @@ class UserModel {
       'phone': phone,
       'avatar_url': avatarUrl,
       'gender': gender,
+      'deletion_scheduled_at': deletionScheduledAt?.toIso8601String(),
     };
   }
 
@@ -124,6 +140,7 @@ class UserModel {
       phone: phone,
       avatarUrl: avatarUrl,
       gender: gender,
+      deletionScheduledAt: deletionScheduledAt,
     );
   }
 
@@ -140,6 +157,7 @@ class UserModel {
       phone: user.phone,
       avatarUrl: user.avatarUrl,
       gender: user.gender,
+      deletionScheduledAt: user.deletionScheduledAt,
     );
   }
 
@@ -156,7 +174,8 @@ class UserModel {
         other.lastName == lastName &&
         other.phone == phone &&
         other.avatarUrl == avatarUrl &&
-        other.gender == gender;
+        other.gender == gender &&
+        other.deletionScheduledAt == deletionScheduledAt;
   }
 
   @override
@@ -172,6 +191,7 @@ class UserModel {
       phone,
       avatarUrl,
       gender,
+      deletionScheduledAt,
     );
   }
 

@@ -9,7 +9,6 @@ import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/auth/auth_wrapper.dart';
-import 'package:recycler_app_mobile/features/agent/dashboard/pages/agent_home_page.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/features/auth/data/repositories/auth_repository_impl.dart';
@@ -72,6 +71,7 @@ import 'dart:convert';
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 }
+
 
 
 void main() async {
@@ -551,81 +551,3 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title, this.onShowLastNotification});
-
-  final String title;
-  final VoidCallback? onShowLastNotification;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  String _role = 'recycler';
-
-  @override
-  void initState() {
-    super.initState();
-    _loadRole();
-  }
-
-  Future<void> _loadRole() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString('user_role');
-    if (!mounted) return;
-    setState(() {
-      _role = saved ?? 'recycler';
-    });
-  }
-
-  /// Saves user role to SharedPreferences and updates UI state
-  Future<void> _setRole(String role) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_role', role);
-    if (!mounted) return;
-    setState(() {
-      _role = role;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text('${widget.title} (${_role.toUpperCase()})'),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: _setRole,
-            itemBuilder: (ctx) => const [
-              PopupMenuItem(value: 'recycler', child: Text('Recycler')),
-              PopupMenuItem(value: 'agent', child: Text('Agent')),
-            ],
-            icon: const Icon(Icons.swap_horiz),
-            tooltip: 'Switch role',
-          ),
-          if (widget.onShowLastNotification != null)
-            IconButton(
-              icon: const Icon(Icons.notifications),
-              onPressed: widget.onShowLastNotification,
-              tooltip: 'Show last notification payload',
-            )
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const AgentHomePage(),
-              const SizedBox(height: 24),
-              const Divider(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -6,8 +6,8 @@ import '../../data/models/referral_code_model.dart';
 import '../../data/models/referral_item.dart';
 
 class ReferralsProvider extends ChangeNotifier {
-  final ReferralsRemoteDataSource remote;
-  final ReferralsLocalDataSource local;
+  final ReferralsRemoteDataSource _remote;
+  final ReferralsLocalDataSource _local;
 
   String? _code;
   String? _link;
@@ -23,7 +23,11 @@ class ReferralsProvider extends ChangeNotifier {
   int _currentPage = 0;
   int _lastPage = 0;
 
-  ReferralsProvider({required this.remote, required this.local});
+  ReferralsProvider({
+    required ReferralsRemoteDataSource remote,
+    required ReferralsLocalDataSource local,
+  })  : _remote = remote,
+        _local = local;
 
   String? get referralCode => _code;
   String? get referralLink => _link;
@@ -42,7 +46,7 @@ class ReferralsProvider extends ChangeNotifier {
 
     try {
       // Try local cache first
-      final cached = await local.getReferralCode();
+      final cached = await _local.getReferralCode();
       if (cached != null) {
         _applyModel(cached);
       }
@@ -54,9 +58,9 @@ class ReferralsProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      final model = await remote.getReferralCode();
+      final model = await _remote.getReferralCode();
       _applyModel(model);
-      await local.saveReferralCode(model);
+      await _local.saveReferralCode(model);
     } catch (e) {
       _errorMessage = 'Failed to load referral code';
       if (kDebugMode) {
@@ -85,13 +89,8 @@ class ReferralsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final page = await remote.getReferralCollections(perPage: perPage, page: 1);
+      final page = await _remote.getReferralCollections(perPage: perPage, page: 1);
       _collections.addAll(_sortedByQualifiedDesc(page.items));
-      _collections.sort((a, b) {
-        final DateTime ad = a.qualifiedAt ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final DateTime bd = b.qualifiedAt ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        return bd.compareTo(ad);
-      });
       _currentPage = page.currentPage;
       _lastPage = page.lastPage;
     } catch (e) {
@@ -112,13 +111,8 @@ class ReferralsProvider extends ChangeNotifier {
 
     try {
       final nextPage = _currentPage + 1;
-      final page = await remote.getReferralCollections(perPage: perPage, page: nextPage);
+      final page = await _remote.getReferralCollections(perPage: perPage, page: nextPage);
       _collections.addAll(_sortedByQualifiedDesc(page.items));
-      _collections.sort((a, b) {
-        final DateTime ad = a.qualifiedAt ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final DateTime bd = b.qualifiedAt ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        return bd.compareTo(ad);
-      });
       _currentPage = page.currentPage;
       _lastPage = page.lastPage;
     } catch (e) {

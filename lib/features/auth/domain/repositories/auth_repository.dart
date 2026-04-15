@@ -100,4 +100,11 @@ abstract class AuthRepository {
 
   /// Disable biometric authentication.
   Future<void> disableBiometric();
+
+  /// Schedule account for deletion in 30 days.
+  /// Revokes local session immediately. Returns the scheduled deletion date.
+  Future<DateTime> scheduleAccountDeletion({required String password});
+
+  /// Cancel a previously scheduled account deletion.
+  Future<void> cancelAccountDeletion();
 }

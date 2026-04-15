@@ -386,4 +386,32 @@ class AuthRepositoryImpl implements AuthRepository {
       // Silently fail
     }
   }
+
+  /// Schedule account for deletion in 30 days.
+  /// Clears local session immediately after the API confirms scheduling.
+  @override
+  Future<DateTime> scheduleAccountDeletion({required String password}) async {
+    final userModel = await _localDataSource.getUser();
+    final userType = userModel?.userType ?? UserType.customer;
+
+    final deletionDate = await _remoteDataSource.scheduleAccountDeletion(
+      password: password,
+      userType: userType,
+    );
+
+    // Clear local session — user is logged out immediately
+    await _localDataSource.clearUser();
+    await _biometricService.clearCredentials();
+
+    return deletionDate;
+  }
+
+  /// Cancel a previously scheduled account deletion.
+  @override
+  Future<void> cancelAccountDeletion() async {
+    final userModel = await _localDataSource.getUser();
+    final userType = userModel?.userType ?? UserType.customer;
+
+    await _remoteDataSource.cancelAccountDeletion(userType: userType);
+  }
 }

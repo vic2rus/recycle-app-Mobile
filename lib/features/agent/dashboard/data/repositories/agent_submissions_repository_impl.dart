@@ -35,17 +35,22 @@ class AgentSubmissionsRepositoryImpl implements AgentSubmissionsRepository {
 
   @override
   Future<int> getTotalConfirmedPoints() async {
-    // Fetch all approved submissions to calculate total
-    final approvedSubmissions = await getApprovedSubmissions(
-      perPage: 100, // Fetch enough to get accurate total
-      page: 1,
-    );
+    // Paginate through all approved submissions to produce an accurate total.
+    // A fixed cap would silently under-count agents with many approvals.
+    int total = 0;
+    int page = 1;
+    const perPage = 100;
 
-    // Sum up proposed_total_points from all approved submissions
-    return approvedSubmissions.fold<int>(
-      0,
-      (sum, submission) => sum + submission.proposedTotalPoints,
-    );
+    while (true) {
+      final batch = await getApprovedSubmissions(perPage: perPage, page: page);
+      for (final submission in batch) {
+        total += submission.proposedTotalPoints;
+      }
+      if (batch.length < perPage) break;
+      page++;
+    }
+
+    return total;
   }
 }
 

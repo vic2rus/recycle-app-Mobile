@@ -40,27 +40,29 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      return;
-    }
-  }
-
-  
 
   @override
   Widget build(BuildContext context) {
-    return Selector<AuthProvider, ({bool isAuthed, bool isCheckingAuth})>(
+    return Selector<AuthProvider, ({bool isAuthed, bool isCheckingAuth, bool hasPendingDeletion})>(
       selector: (context, p) => (
         isAuthed: p.isAuthenticated && p.currentUser != null,
         isCheckingAuth: p.isCheckingAuth,
+        hasPendingDeletion: p.pendingDeletionDate != null,
       ),
-      shouldRebuild: (prev, next) => prev.isAuthed != next.isAuthed || prev.isCheckingAuth != next.isCheckingAuth,
+      shouldRebuild: (prev, next) =>
+          prev.isAuthed != next.isAuthed ||
+          prev.isCheckingAuth != next.isCheckingAuth ||
+          prev.hasPendingDeletion != next.hasPendingDeletion,
       builder: (context, data, child) {
         // Show loading while provider initializes/checks status or when forced by resume
         if (_forceShowLoader || data.isCheckingAuth) {
           return const _LoadingScreen();
+        }
+
+        // If authenticated but deletion is pending, stay on login so the
+        // reactivation sheet can block navigation until the user acts.
+        if (data.isAuthed && data.hasPendingDeletion) {
+          return const LoginPage();
         }
 
         // If authenticated, navigate to appropriate home screen
