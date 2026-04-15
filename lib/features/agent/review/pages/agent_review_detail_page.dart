@@ -95,9 +95,11 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
 
   /// Handle reject submission button tap.
   void _onRejectSubmission() {
+    if (_isProcessing) return;
+
     // Show dialog to collect rejection reason
     final TextEditingController reasonController = TextEditingController();
-    
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -131,17 +133,16 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
             onPressed: () {
               final reason = reasonController.text.trim();
               if (reason.length < 3) {
-                ToastService.showError(context, 'Reason must be at least 3 characters');
+                ToastService.showError(ctx, 'Reason must be at least 3 characters');
                 return;
               }
-              
+
               Navigator.pop(ctx);
-              
-              // Call reject with reason
+
+              setState(() => _isProcessing = true);
               final provider = context.read<ReviewProvider>();
               provider.rejectSubmission(reason).then((success) {
                 if (!mounted) return;
-                
                 if (success) {
                   ToastService.showSuccess(context, 'Submission rejected successfully');
                   Navigator.pop(context);
@@ -151,6 +152,8 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
                     provider.errorMessage ?? 'Failed to reject submission',
                   );
                 }
+              }).whenComplete(() {
+                if (mounted) setState(() => _isProcessing = false);
               });
             },
             child: const Text('Reject'),

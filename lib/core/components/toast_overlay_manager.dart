@@ -42,7 +42,8 @@ class ToastOverlayManager {
 
     // Acquire a stable overlay from the root navigator
     final navigator = Navigator.of(context, rootNavigator: true);
-    final overlayState = navigator.overlay!;
+    final overlayState = navigator.overlay;
+    if (overlayState == null) return '';
 
     // Create animation controller
     final animationController = AnimationController(
@@ -218,21 +219,23 @@ class ToastOverlayManager {
     
     // Cancel timer if active
     toastEntry.timer?.cancel();
-    
+
+    // Mark as dismissed immediately so the .then() callback is a no-op if
+    // dispose() fires between the reverse() call and the callback execution.
+    toastEntry.dismissed = true;
+
+    // Remove from active toasts before triggering animation so repositioning
+    // is correct during the exit animation.
+    _activeToasts.removeAt(toastIndex);
+
     // Trigger exit animation
     toastEntry.animationController.reverse().then((_) {
-      // Remove overlay entry
+      // Guard against double-dispose if dispose() was called while animating.
+      if (!toastEntry.dismissed) return;
       toastEntry.overlayEntry.remove();
-      
-      // Dispose animation controller
       toastEntry.animationController.dispose();
-      
-      // Execute onDismissed callback
       toastEntry.notification.onDismissed?.call();
     });
-
-    // Remove from active toasts
-    _activeToasts.removeAt(toastIndex);
     
     // Reposition remaining toasts
     _repositionToasts();
@@ -303,6 +306,8 @@ class ToastOverlayManager {
   void dispose() {
     for (final entry in _activeToasts) {
       entry.timer?.cancel();
+      // Set dismissed before disposing so any in-flight .then() callbacks bail out.
+      entry.dismissed = true;
       entry.animationController.dispose();
       entry.overlayEntry.remove();
     }
@@ -321,6 +326,9 @@ class _ToastEntry {
   final OverlayEntry overlayEntry;
   final AnimationController animationController;
   Timer? timer;
+  /// Set to true once the entry has been removed from _activeToasts so that
+  /// any in-flight animation .then() callbacks skip disposal work.
+  bool dismissed = false;
 
   _ToastEntry({
     required this.id,
