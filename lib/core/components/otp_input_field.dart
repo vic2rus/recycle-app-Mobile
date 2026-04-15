@@ -73,9 +73,11 @@ class _OtpInputFieldState extends State<OtpInputField> {
     }
 
     if (value.isNotEmpty) {
-      // Move to next field
+      // Move focus within the same FocusScope so the keyboard stays up.
+      // Calling requestFocus() directly on a node can briefly drop the keyboard
+      // on Android before the next field receives focus.
       if (index < 5) {
-        _focusNodes[index + 1].requestFocus();
+        FocusScope.of(context).requestFocus(_focusNodes[index + 1]);
       } else {
         _focusNodes[index].unfocus();
       }
@@ -88,7 +90,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
   KeyEventResult _onKeyEvent(KeyEvent event, int index) {
     if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
       if (_controllers[index].text.isEmpty && index > 0) {
-        _focusNodes[index - 1].requestFocus();
+        FocusScope.of(context).requestFocus(_focusNodes[index - 1]);
         return KeyEventResult.handled;
       }
     }
