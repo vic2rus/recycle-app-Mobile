@@ -10,11 +10,18 @@ import '../../dashboard/pages/agent_home_page.dart';
 import '../presentation/providers/review_provider.dart';
 
 /// Agent review success page with ticket-style card and Mark as Completed button.
-class AgentReviewSuccessPage extends StatelessWidget {
+class AgentReviewSuccessPage extends StatefulWidget {
   final AgentSubmissionModel submission;
-  final GlobalKey _receiptKey = GlobalKey();
 
-  AgentReviewSuccessPage({super.key, required this.submission});
+  const AgentReviewSuccessPage({super.key, required this.submission});
+
+  @override
+  State<AgentReviewSuccessPage> createState() => _AgentReviewSuccessPageState();
+}
+
+class _AgentReviewSuccessPageState extends State<AgentReviewSuccessPage> {
+  /// Stable key for capturing the receipt widget as an image.
+  final GlobalKey _receiptKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +58,7 @@ class AgentReviewSuccessPage extends StatelessWidget {
                     
                     // Determine which history tab to show based on submission type
                     // 0 = Pickups, 1 = Drop-offs
-                    final historyTabIndex = submission.type.toLowerCase() == 'pickup' ? 0 : 1;
+                    final historyTabIndex = widget.submission.type.toLowerCase() == 'pickup' ? 0 : 1;
                     
                     // Navigate to History tab (index 2) with the correct history sub-tab
                     Navigator.pushAndRemoveUntil(
@@ -185,31 +192,31 @@ class AgentReviewSuccessPage extends StatelessWidget {
                   border: Border.all(color: AppColors.borderLightGray),
                 ),
                 child: Text(
-                  submission.location?.name ?? 'Collection Center',
+                  widget.submission.location?.name ?? 'Collection Center',
                   style: const TextStyle(fontSize: 16),
                 ),
               ),
               const SizedBox(height: 16),
               
               // Name
-              _kvRow('Name', submission.customer.fullName),
+              _kvRow('Name', widget.submission.customer.fullName),
               const SizedBox(height: 12),
-              
+
               // Drop-off ID
-              _kvRow('Drop-off ID', '#${submission.dropoffId}'),
+              _kvRow('Drop-off ID', '#${widget.submission.dropoffId}'),
               const SizedBox(height: 12),
-              
+
               // Points
               _kvRow(
                 'Points',
-                '${NumberFormatter.formatWithCommas(submission.displayPoints)} pts',
+                '${NumberFormatter.formatWithCommas(widget.submission.displayPoints)} pts',
                 valueColor: AppColors.brandGreen,
                 boldValue: true,
               ),
               const SizedBox(height: 12),
-              
+
               // Date
-              _kvRow('Date', _formatDate(submission.createdAt)),
+              _kvRow('Date', _formatDate(widget.submission.createdAt)),
               const SizedBox(height: 12),
               
               // Status
@@ -221,7 +228,7 @@ class AgentReviewSuccessPage extends StatelessWidget {
               ),
               
               // Items list (if available)
-              if (submission.items != null && submission.items!.isNotEmpty) ...[
+              if (widget.submission.items != null && widget.submission.items!.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 const Text(
                   'Items Reviewed',
@@ -232,7 +239,7 @@ class AgentReviewSuccessPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                ...submission.items!.map((item) => Padding(
+                ...widget.submission.items!.map((item) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
                     padding: const EdgeInsets.all(12),

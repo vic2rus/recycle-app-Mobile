@@ -77,9 +77,7 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
       
       if (success) {
         ToastService.showSuccess(context, 'Submission hijacked successfully');
-        // Reload submission with full details including items
-        provider.searchSubmission(widget.submission.dropoffId);
-        // UI will automatically update with refreshed data
+        // Provider already holds the updated submission from hijackSubmission(); no reload needed.
       } else {
         ToastService.showError(
           context,

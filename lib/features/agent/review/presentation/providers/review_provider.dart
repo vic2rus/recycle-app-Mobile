@@ -342,11 +342,13 @@ class ReviewProvider extends ChangeNotifier {
   Future<bool> confirmSubmission() async {
     if (_disposed || _submission == null) return false;
 
+    _clearError();
+
     try {
       // Only update items if there are changes
       if (_quantityChanges.isNotEmpty && _submission!.items != null && _submission!.items!.isNotEmpty) {
         _setState(ReviewState.updating);
-        
+
         // Build update payload with current quantities
         final itemsToUpdate = _submission!.items!.map((item) {
           final quantity = getQuantity(item.id);
@@ -362,6 +364,9 @@ class ReviewProvider extends ChangeNotifier {
           forceTakeover: false,
         );
       }
+
+      // Guard against disposal between items update and OTP generation.
+      if (_disposed) return false;
 
       // Generate OTP
       _setState(ReviewState.generatingOtp);

@@ -560,22 +560,22 @@ class AgentHomeContentState extends State<AgentHomeContent>
 
   /// Build list of approved submissions.
   Widget _buildSubmissionsList(List<AgentSubmissionModel> submissions) {
+    final capped = submissions.take(10).toList();
     return Column(
-      children: submissions.take(10).map((submission) => 
-        Padding(
-          padding: EdgeInsets.only(
-            bottom: submissions.indexOf(submission) < submissions.length - 1 && submissions.indexOf(submission) < 9 ? 16 : 0
-          ),
-          child: GestureDetector(
-            onTap: () => Navigator.pushNamed(
-              context,
-              AppRoutes.agentSubmissionDetail,
-              arguments: submission,
+      children: [
+        for (int i = 0; i < capped.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i < capped.length - 1 ? 16 : 0),
+            child: GestureDetector(
+              onTap: () => Navigator.pushNamed(
+                context,
+                AppRoutes.agentSubmissionDetail,
+                arguments: capped[i],
+              ),
+              child: _buildSubmissionItem(capped[i]),
             ),
-            child: _buildSubmissionItem(submission),
           ),
-        ),
-      ).toList(),
+      ],
     );
   }
 
