@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/components/my_text_field.dart';
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/material_asset_utils.dart';
@@ -124,22 +125,8 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
   }
 
   /// Build status badge.
-  Widget _buildStatusBadge(String status) {
-    Color badgeColor;
-    switch (status.toLowerCase()) {
-      case 'pending':
-        badgeColor = Colors.orange;
-        break;
-      case 'approved':
-        badgeColor = AppColors.brandGreen;
-        break;
-      case 'rejected':
-        badgeColor = Colors.red;
-        break;
-      default:
-        badgeColor = AppColors.greyText;
-    }
-
+  Widget _buildStatusBadge(SubmissionStatus status) {
+    final badgeColor = SubmissionStatusUtils.statusColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -196,17 +183,13 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
                 const SizedBox(height: 20),
                 
                 // Search Result section
-                Row(
-                  children: [
-                    const Text(
-                      'Search Result',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.black,
-                      ),
-                    ),
-                  ],
+                const Text(
+                  'Search Result',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.black,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 
@@ -239,11 +222,11 @@ class _AgentReviewPageState extends State<AgentReviewPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(32),
                       child: Text(
-                        _searchController.text.trim().isEmpty
+                        _searchController.text.trim().length >= 5
                             ? 'Enter a submission ID to search'
-                            : _searchController.text.trim().length < 5
-                                ? 'Enter at least 5 characters to search'
-                                : 'Enter a submission ID to search',
+                            : _searchController.text.trim().isEmpty
+                                ? 'Enter a submission ID to search'
+                                : 'Enter at least 5 characters to search',
                         style: TextStyle(
                           fontSize: 14,
                           color: AppColors.greyText.withValues(alpha: 0.7),

@@ -75,7 +75,7 @@ class DashboardProvider extends ChangeNotifier {
       if (kDebugMode) {
         print('Dashboard fetch error: ${e.toString()}');
       }
-      _setError('Failed to load dashboard data: ${e.toString()}');
+      _setError('Failed to load dashboard data. Please try again.');
       _setState(DashboardState.error);
     }
   }

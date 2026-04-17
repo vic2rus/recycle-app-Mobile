@@ -1,3 +1,5 @@
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
+
 /// Data model for submission item within a submission.
 class SubmissionItem {
   final int id;
@@ -28,13 +30,13 @@ class SubmissionItem {
 
   factory SubmissionItem.fromJson(Map<String, dynamic> json) {
     return SubmissionItem(
-      id: json['id'] ?? 0,
-      submissionId: json['submission_id'] ?? 0,
-      materialId: json['material_id'] ?? 0,
-      quantity: json['quantity'] ?? 0,
-      bundleQuantity: json['bundle_quantity'] ?? 0,
-      pointsPerUnit: json['points_per_unit'] ?? 0,
-      computedPoints: json['computed_points'] ?? 0,
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      submissionId: (json['submission_id'] as num?)?.toInt() ?? 0,
+      materialId: (json['material_id'] as num?)?.toInt() ?? 0,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      bundleQuantity: (json['bundle_quantity'] as num?)?.toInt() ?? 0,
+      pointsPerUnit: (json['points_per_unit'] as num?)?.toInt() ?? 0,
+      computedPoints: (json['computed_points'] as num?)?.toInt() ?? 0,
       notes: json['notes'],
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] ?? '') ?? DateTime.now(),
@@ -64,7 +66,7 @@ class SubmissionItem {
 class Material {
   final int id;
   final String name;
-  final int isActive;
+  final bool isActive;
   final int currentPointsPerUnit;
   final int currentBundleQuantity;
   final DateTime createdAt;
@@ -81,12 +83,17 @@ class Material {
   });
 
   factory Material.fromJson(Map<String, dynamic> json) {
+    final dynamic activeRaw = json['is_active'];
+    final bool isActive = activeRaw is bool
+        ? activeRaw
+        : (activeRaw is num ? activeRaw != 0 : false);
+
     return Material(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
-      isActive: json['is_active'] ?? 0,
-      currentPointsPerUnit: json['current_points_per_unit'] ?? 0,
-      currentBundleQuantity: json['current_bundle_quantity'] ?? 0,
+      isActive: isActive,
+      currentPointsPerUnit: (json['current_points_per_unit'] as num?)?.toInt() ?? 0,
+      currentBundleQuantity: (json['current_bundle_quantity'] as num?)?.toInt() ?? 0,
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] ?? '') ?? DateTime.now(),
     );
@@ -110,7 +117,7 @@ class Material {
 class RecentSubmissionModel {
   final int id;
   final int userId;
-  final String status;
+  final SubmissionStatus status;
   final DateTime? approvedAt;
   final DateTime? rejectedAt;
   final String? rejectionReason;
@@ -154,14 +161,14 @@ class RecentSubmissionModel {
         (json['location_name'] as String?);
 
     return RecentSubmissionModel(
-      id: json['id'] ?? 0,
-      userId: json['user_id'] ?? 0,
-      status: json['status'] ?? 'pending',
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      status: SubmissionStatus.fromApi(json['status'] as String?),
       approvedAt: json['approved_at'] != null ? DateTime.tryParse(json['approved_at']) : null,
       rejectedAt: json['rejected_at'] != null ? DateTime.tryParse(json['rejected_at']) : null,
       rejectionReason: json['rejection_reason'],
       dropoffId: json['dropoff_id'] ?? '',
-      locationId: json['location_id'] ?? 0,
+      locationId: (json['location_id'] as num?)?.toInt() ?? 0,
       locationName: derivedLocationName,
       reviewedByAgentId: json['reviewed_by_agent_id'],
       reviewStartedAt: json['review_started_at'] != null ? DateTime.tryParse(json['review_started_at']) : null,
@@ -169,7 +176,7 @@ class RecentSubmissionModel {
       imagePath: json['image_path'],
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] ?? '') ?? DateTime.now(),
-      itemsCount: json['items_count'] ?? 0,
+      itemsCount: (json['items_count'] as num?)?.toInt() ?? 0,
       items: (json['items'] as List<dynamic>?)
           ?.map((item) => SubmissionItem.fromJson(item as Map<String, dynamic>))
           .toList() ?? [],
@@ -234,7 +241,7 @@ class RecentSubmissionModel {
     return {
       'id': id,
       'user_id': userId,
-      'status': status,
+      'status': status.apiValue,
       'approved_at': approvedAt?.toIso8601String(),
       'rejected_at': rejectedAt?.toIso8601String(),
       'rejection_reason': rejectionReason,

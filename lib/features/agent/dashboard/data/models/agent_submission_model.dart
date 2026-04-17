@@ -1,3 +1,5 @@
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
+
 /// Data model for material information in submission items.
 class SubmissionMaterial {
   final int id;
@@ -208,7 +210,7 @@ class SubmissionCustomer {
 class AgentSubmissionModel {
   final int id;
   final String dropoffId;
-  final String status;
+  final SubmissionStatus status;
   final DateTime createdAt;
   final int itemsCount;
   final int proposedTotalPoints;
@@ -266,7 +268,7 @@ class AgentSubmissionModel {
     return AgentSubmissionModel(
       id: json['id'] ?? 0,
       dropoffId: json['dropoff_id'] ?? '',
-      status: json['status'] ?? 'pending',
+      status: SubmissionStatus.fromApi(json['status'] as String?),
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       itemsCount: json['items_count'] ?? 0,
       proposedTotalPoints: json['proposed_total_points'] ?? 0,
@@ -302,7 +304,7 @@ class AgentSubmissionModel {
     return {
       'id': id,
       'dropoff_id': dropoffId,
-      'status': status,
+      'status': status.apiValue,
       'created_at': createdAt.toIso8601String(),
       'items_count': itemsCount,
       'proposed_total_points': proposedTotalPoints,

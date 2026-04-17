@@ -3,7 +3,6 @@ import '../../../../core/network/network_exceptions.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
 import 'package:recycler_app_mobile/core/services/biometric_service.dart';
 import '../../domain/repositories/auth_repository.dart';
-import 'package:recycler_app_mobile/core/network/api_endpoints.dart';
 import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/features/customer/history/presentation/providers/transactions_provider.dart';
@@ -31,6 +30,7 @@ class AuthProvider extends ChangeNotifier {
   String? _errorMessage;
   bool _isCheckingAuth = false;
   bool _biometricPromptShownThisSession = false;
+
   /// Set after login when the account has a pending deletion. Cleared once consumed by the UI.
   DateTime? _pendingDeletionDate;
 
@@ -38,9 +38,11 @@ class AuthProvider extends ChangeNotifier {
   AuthState get state => _state;
   User? get currentUser => _currentUser;
   String? get errorMessage => _errorMessage;
-  bool get isAuthenticated => _state == AuthState.authenticated && _currentUser != null;
+  bool get isAuthenticated =>
+      _state == AuthState.authenticated && _currentUser != null;
   bool get isLoading => _state == AuthState.loading;
   bool get isCheckingAuth => _isCheckingAuth;
+
   /// Non-null after a successful login when the account has a pending deletion scheduled.
   DateTime? get pendingDeletionDate => _pendingDeletionDate;
 
@@ -84,7 +86,7 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         userType: userType,
       );
-      
+
       _currentUser = user;
       _pendingDeletionDate = user.deletionScheduledAt;
       _state = AuthState.authenticated;
@@ -97,9 +99,9 @@ class AuthProvider extends ChangeNotifier {
         userType: user.userType,
         refreshToken: user.refreshToken,
       );
-      
+
       // Biometric auto-prompt will be handled by home screen
-      
+
       return true;
     } on NetworkException catch (e) {
       _state = AuthState.error;
@@ -123,22 +125,23 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     try {
       await _authRepository.logout();
-      // Do NOT clear biometric credentials on logout - they persist for next login
-      _currentUser = null;
-      _pendingDeletionDate = null;
-      _setState(AuthState.unauthenticated);
-      _clearError();
-      _resetUserScopedProviders();
-      _biometricPromptShownThisSession = false; // Reset for next login
-    } catch (e) {
-      // Even if logout fails, clear local state
-      _currentUser = null;
-      _pendingDeletionDate = null;
-      _setState(AuthState.unauthenticated);
-      _clearError();
-      _resetUserScopedProviders();
-      _biometricPromptShownThisSession = false; // Reset for next login
+    } catch (_) {
+      // Even if the server call fails, clear local state
+    } finally {
+      await _clearSession();
     }
+  }
+
+  // Clear all local session state — called on both successful and failed logout
+  Future<void> _clearSession() async {
+    // Do NOT clear biometric credentials on logout — they persist for next login
+    _currentUser = null;
+    _pendingDeletionDate = null;
+    _setState(AuthState.unauthenticated);
+    _clearError();
+    _resetUserScopedProviders();
+    await _clearDashboardCache();
+    _biometricPromptShownThisSession = false;
   }
 
   // Check if user is currently authenticated by examining stored data
@@ -148,38 +151,33 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final isAuth = await _authRepository.isAuthenticated();
-      
+
       if (isAuth) {
         final user = await _authRepository.getCurrentUser();
         if (user != null) {
           // Set current user BEFORE validation so token provider has access to it
           _currentUser = user;
           notifyListeners(); // Notify to update token provider
-          
+
           // Verify token validity with server before setting authenticated state
           try {
             // Attempt to fetch fresh profile - this verifies the token
-            final freshUser = await _authRepository.fetchProfile(userType: user.userType);
-            
+            final freshUser =
+                await _authRepository.fetchProfile(userType: user.userType);
+
             // If successful, update local user with fresh data
             _currentUser = freshUser;
             _setState(AuthState.authenticated);
-          } on NetworkException catch (e) {
-            // If 401 Unauthorized, the token is invalid/expired
-            if (e.statusCode == 401) {
-              // Force logout to clear invalid token
-              await logout();
-              // State is already set to unauthenticated by logout()
-            } else {
-              // For other errors (e.g. no internet), allow access with cached user
-              // This ensures offline support works
+          } catch (e) {
+            // Only allow cached access for clear connectivity failures.
+            // Ambiguous auth-check failures must fail closed so an invalidated
+            // token cannot keep the user inside the app.
+            if (_canUseCachedSessionDuringAuthCheck(e)) {
               _currentUser = user;
               _setState(AuthState.authenticated);
+            } else {
+              await logout();
             }
-          } catch (e) {
-            // For unexpected errors, also allow access to be safe (prevent lockout)
-            _currentUser = user;
-            _setState(AuthState.authenticated);
           }
         } else {
           _setState(AuthState.unauthenticated);
@@ -199,19 +197,17 @@ class AuthProvider extends ChangeNotifier {
   void _resetUserScopedProviders() {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return;
-    
+
     // Transactions history
     final txProv = ctx.read<TransactionsProvider>();
     txProv.reset();
-    
-    // Clear dashboard cache on logout
-    _clearDashboardCache();
-    
+
     // Add similar resets here as needed for other user-scoped providers.
+    // Note: dashboard SharedPreferences cache is cleared separately via _clearDashboardCache().
   }
 
   /// Clear dashboard cache from SharedPreferences
-  void _clearDashboardCache() async {
+  Future<void> _clearDashboardCache() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('dashboard_data');
@@ -230,7 +226,7 @@ class AuthProvider extends ChangeNotifier {
         refreshToken: _currentUser!.refreshToken,
         userType: _currentUser!.userType,
       );
-      
+
       _currentUser = updatedUser;
       notifyListeners();
       return true;
@@ -270,7 +266,7 @@ class AuthProvider extends ChangeNotifier {
         passwordConfirmation: passwordConfirmation,
         referralCode: referralCode,
       );
-      
+
       _setState(AuthState.initial);
       return true;
     } on NetworkException catch (e) {
@@ -282,7 +278,8 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred during sign up. Please try again.');
+      _setError(
+          'An unexpected error occurred during sign up. Please try again.');
       _setState(AuthState.error);
       return false;
     }
@@ -307,7 +304,7 @@ class AuthProvider extends ChangeNotifier {
         phone: phone,
         locationId: locationId,
       );
-      
+
       _setState(AuthState.initial);
       return true;
     } on NetworkException catch (e) {
@@ -319,7 +316,8 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred during agent registration. Please try again.');
+      _setError(
+          'An unexpected error occurred during agent registration. Please try again.');
       _setState(AuthState.error);
       return false;
     }
@@ -338,7 +336,7 @@ class AuthProvider extends ChangeNotifier {
         email: email,
         otpCode: otpCode,
       );
-      
+
       _setState(AuthState.initial);
       return true;
     } on NetworkException catch (e) {
@@ -350,7 +348,8 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred during OTP verification. Please try again.');
+      _setError(
+          'An unexpected error occurred during OTP verification. Please try again.');
       _setState(AuthState.error);
       return false;
     }
@@ -372,7 +371,8 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       rethrow;
     } catch (e) {
-      _setError('An unexpected error occurred while sending OTP. Please try again.');
+      _setError(
+          'An unexpected error occurred while sending OTP. Please try again.');
       _setState(AuthState.error);
       rethrow;
     }
@@ -394,18 +394,21 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       rethrow;
     } catch (e) {
-      _setError('An unexpected error occurred while sending reset code. Please try again.');
+      _setError(
+          'An unexpected error occurred while sending reset code. Please try again.');
       _setState(AuthState.error);
       rethrow;
     }
   }
 
   // Reset user's password using OTP verification
-  Future<void> resetPassword(String email, String otp, String password, String passwordConfirmation) async {
+  Future<void> resetPassword(String email, String otp, String password,
+      String passwordConfirmation) async {
     _setState(AuthState.loading);
     _clearError();
     try {
-      await _authRepository.resetPassword(email, otp, password, passwordConfirmation);
+      await _authRepository.resetPassword(
+          email, otp, password, passwordConfirmation);
       _setState(AuthState.initial);
     } on NetworkException catch (e) {
       _setError(e.message);
@@ -416,7 +419,8 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       rethrow;
     } catch (e) {
-      _setError('An unexpected error occurred while resetting password. Please try again.');
+      _setError(
+          'An unexpected error occurred while resetting password. Please try again.');
       _setState(AuthState.error);
       rethrow;
     }
@@ -448,13 +452,21 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred while changing password. Please try again.');
+      _setError(
+          'An unexpected error occurred while changing password. Please try again.');
       _setState(AuthState.error);
       return false;
     }
   }
 
   // Private helper methods
+  bool _canUseCachedSessionDuringAuthCheck(Object error) {
+    if (error is! NetworkException) return false;
+
+    return error.type == NetworkExceptionType.noInternet ||
+        error.type == NetworkExceptionType.timeout;
+  }
+
   void _setState(AuthState newState) {
     _state = newState;
     notifyListeners();
@@ -467,8 +479,6 @@ class AuthProvider extends ChangeNotifier {
   void _clearError() {
     _errorMessage = null;
   }
-
-
 
   // Update user's profile information (customer or agent)
   Future<bool> updateProfile({
@@ -500,13 +510,7 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.authenticated);
       return true;
     } on NetworkException catch (e) {
-      final endpoint = _currentUser!.userType == UserType.customer 
-          ? ApiEndpoints.customerProfile 
-          : ApiEndpoints.agentProfile;
-      final msg = e.statusCode != null
-          ? '${e.message} (code: ${e.statusCode}, endpoint: $endpoint)'
-          : e.message;
-      _setError(msg);
+      _setError(e.message);
       _setState(AuthState.error);
       return false;
     } on ArgumentError catch (e) {
@@ -514,7 +518,8 @@ class AuthProvider extends ChangeNotifier {
       _setState(AuthState.error);
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred while updating profile. Please try again.');
+      _setError(
+          'An unexpected error occurred while updating profile. Please try again.');
       _setState(AuthState.error);
       return false;
     }
@@ -536,19 +541,14 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } on NetworkException catch (e) {
-      final endpoint = _currentUser!.userType == UserType.customer 
-          ? ApiEndpoints.customerProfile 
-          : ApiEndpoints.agentProfile;
-      final msg = e.statusCode != null
-          ? '${e.message} (code: ${e.statusCode}, endpoint: $endpoint)'
-          : e.message;
-      _setError(msg);
+      _setError(e.message);
       return false;
     } on ArgumentError catch (e) {
       _setError(e.message);
       return false;
     } catch (e) {
-      _setError('An unexpected error occurred while fetching profile. Please try again.');
+      _setError(
+          'An unexpected error occurred while fetching profile. Please try again.');
       return false;
     }
   }
@@ -583,7 +583,7 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final user = await _authRepository.loginWithBiometric();
-      
+
       if (user == null) {
         _setState(AuthState.unauthenticated);
         _setError('Biometric authentication failed');
@@ -591,18 +591,19 @@ class AuthProvider extends ChangeNotifier {
       }
 
       _currentUser = user;
-      
+
       // Fetch fresh profile data after successful biometric login
       try {
-        final freshProfile = await _authRepository.fetchProfile(userType: user.userType);
+        final freshProfile =
+            await _authRepository.fetchProfile(userType: user.userType);
         _currentUser = freshProfile;
       } catch (e) {
         // Continue with login even if profile fetch fails
       }
-      
+
       _setState(AuthState.authenticated);
       _clearError();
-      
+
       return true;
     } catch (e) {
       _setState(AuthState.error);
@@ -654,11 +655,7 @@ class AuthProvider extends ChangeNotifier {
       );
 
       // Session is cleared by the repository; reset provider state
-      _currentUser = null;
-      _setState(AuthState.unauthenticated);
-      _clearError();
-      _resetUserScopedProviders();
-      _biometricPromptShownThisSession = false;
+      await _clearSession();
 
       return deletionDate;
     } on NetworkException catch (e) {
@@ -704,13 +701,14 @@ class AuthProvider extends ChangeNotifier {
     final typeName = await service.getBiometricTypeName();
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return false;
-    
+
     final result = await showDialog<bool>(
       context: ctx,
       builder: (context) => AlertDialog(
         backgroundColor: Colors.white,
         title: Text('Enable $typeName?'),
-        content: Text('Do you want to enable $typeName to log in faster next time?'),
+        content:
+            Text('Do you want to enable $typeName to log in faster next time?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -723,35 +721,36 @@ class AuthProvider extends ChangeNotifier {
         ],
       ),
     );
-    
+
     return result ?? false;
   }
 
   // Auto-prompt biometric on home screen (first time after login)
-  Future<void> maybePromptBiometricOnHome(BiometricService biometricService) async {
+  Future<void> maybePromptBiometricOnHome(
+      BiometricService biometricService) async {
     // Only prompt if user is logged in
     if (_currentUser == null) return;
     // Prevent duplicate prompts in same session
     if (_biometricPromptShownThisSession) return;
     _biometricPromptShownThisSession = true;
-    
+
     try {
       // Check if biometric is available and enrolled
       final isAvailable = await biometricService.isAvailable();
       final isEnrolled = await biometricService.isEnrolled();
       final isEnabled = biometricService.isEnabled();
-      
+
       // Only prompt if available, enrolled, but not yet enabled
       if (isAvailable && isEnrolled && !isEnabled) {
         // Show confirmation dialog first
         final confirmed = await _showBiometricEnableDialog(biometricService);
         if (!confirmed) return;
-        
+
         // Then show device biometric prompt
         final authenticated = await biometricService.authenticate(
           reason: 'Enable biometric login for faster access',
         );
-        
+
         if (authenticated) {
           // Save credentials directly (already authenticated, skip second prompt)
           await biometricService.saveCredentials(
@@ -765,5 +764,4 @@ class AuthProvider extends ChangeNotifier {
       // Silently fail - auto-prompt is optional
     }
   }
-
-  }
+}

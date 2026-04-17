@@ -86,18 +86,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ? ApiEndpoints.customerLogin
         : ApiEndpoints.agentLogin;
 
-    try {
-      final response = await _apiClient.post(
-        endpoint,
-        data: request.toJson(),
-      );
+    final response = await _apiClient.post(
+      endpoint,
+      data: request.toJson(),
+    );
 
-      final userModel = UserModel.fromJson(response, userType);
-      
-      return userModel;
-    } catch (e) {
-      rethrow;
-    }
+    return UserModel.fromJson(response, userType);
   }
 
   @override

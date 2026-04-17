@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
 import '../../data/models/agent_submission_model.dart';
 import '../../domain/repositories/agent_submissions_repository.dart';
 
@@ -10,12 +11,11 @@ enum DateRangeFilter {
   allTime,
 }
 
-/// Enum representing status filter options.
+/// Enum representing status filter options for handled submissions.
 enum StatusFilter {
   all,
   approved,
   rejected,
-  pending,
   inReview,
 }
 
@@ -99,21 +99,15 @@ class AgentHistoryProvider extends ChangeNotifier {
 
   /// Check if submission matches the selected status filter.
   bool _matchesStatus(AgentSubmissionModel submission) {
-    if (_selectedStatus == StatusFilter.all) return true;
-    
-    final status = submission.status.toLowerCase();
-    
     switch (_selectedStatus) {
       case StatusFilter.all:
         return true;
       case StatusFilter.approved:
-        return status == 'approved';
+        return submission.status == SubmissionStatus.approved;
       case StatusFilter.rejected:
-        return status == 'rejected';
-      case StatusFilter.pending:
-        return status == 'pending';
+        return submission.status == SubmissionStatus.rejected;
       case StatusFilter.inReview:
-        return status == 'in_review';
+        return submission.status == SubmissionStatus.inReview;
     }
   }
 
@@ -154,7 +148,7 @@ class AgentHistoryProvider extends ChangeNotifier {
     _notifyListeners();
   }
 
-  /// Load initial submissions (page 1) - shows all submissions regardless of status.
+  /// Load initial submissions (page 1) - shows handled submissions (in_review, approved, rejected).
   Future<void> loadInitialSubmissions() async {
     if (_disposed || _isInitialLoading) return;
 
@@ -166,7 +160,7 @@ class AgentHistoryProvider extends ChangeNotifier {
       final newSubmissions = await _repository.getAgentSubmissions(
         perPage: _perPage,
         page: 1,
-        // No status filter - fetch all submissions
+        status: 'in_review,approved,rejected',
       );
 
       if (_disposed) return;
@@ -203,7 +197,7 @@ class AgentHistoryProvider extends ChangeNotifier {
       final newSubmissions = await _repository.getAgentSubmissions(
         perPage: _perPage,
         page: nextPage,
-        // No status filter - fetch all submissions
+        status: 'in_review,approved,rejected',
       );
 
       if (_disposed) return;

@@ -1,29 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 
 /// Shared helpers for formatting and colouring submission status values.
 class SubmissionStatusUtils {
   SubmissionStatusUtils._();
 
-  /// Convert a snake_case status string to Title Case for display.
-  static String formatStatus(String status) {
-    return status
+  /// Convert a [SubmissionStatus] to a Title Case display string.
+  static String formatStatus(SubmissionStatus status) {
+    return status.apiValue
         .split('_')
         .map((word) => word[0].toUpperCase() + word.substring(1).toLowerCase())
         .join(' ');
   }
 
-  /// Return the brand colour associated with a submission status.
-  static Color statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'approved':
+  /// Return the brand colour associated with a [SubmissionStatus].
+  static Color statusColor(SubmissionStatus status) {
+    switch (status) {
+      case SubmissionStatus.approved:
         return AppColors.brandGreen;
-      case 'rejected':
+      case SubmissionStatus.rejected:
         return Colors.red;
-      case 'in_review':
-      case 'pending':
+      case SubmissionStatus.inReview:
+      case SubmissionStatus.pending:
         return Colors.orange;
-      default:
+      case SubmissionStatus.unknown:
         return AppColors.darkText;
     }
   }

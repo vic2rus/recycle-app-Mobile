@@ -5,7 +5,7 @@ import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
-import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/submission_status_utils.dart';
 import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/locations_provider.dart';
 import '../../home/data/models/recent_submission_model.dart';
@@ -192,7 +192,7 @@ class SubmissionSuccessPage extends StatelessWidget {
             const SizedBox(height: 12),
             _kvRow(
               'Status',
-              StringFormatter.capitalizeFirstLetter(s?.status ?? ''),
+              s != null ? SubmissionStatusUtils.formatStatus(s.status) : '-',
               valueColor: AppColors.brandGreen,
               boldValue: true,
             ),

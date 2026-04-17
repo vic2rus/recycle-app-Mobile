@@ -150,8 +150,14 @@ class ReceiptCaptureHelper {
         sharePositionOrigin: sharePositionOrigin,
       );
 
-      // Note: We don't delete the temp file immediately as the share
-      // dialog might still need it. The OS will clean it up eventually.
+      // Delete after a short delay — the share sheet may still be reading the
+      // file when shareXFiles returns, so an immediate delete can cause a blank
+      // share on some platforms. 5 seconds is enough for the sheet to latch on.
+      Future.delayed(const Duration(seconds: 5), () {
+        file.exists().then((exists) {
+          if (exists) file.delete().ignore();
+        });
+      });
 
       return true;
     } catch (e) {

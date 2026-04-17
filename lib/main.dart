@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/navigation/navigator_key.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
@@ -11,16 +10,9 @@ import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/auth/auth_wrapper.dart';
 import 'package:recycler_app_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:recycler_app_mobile/core/entities/user.dart';
-import 'package:recycler_app_mobile/features/auth/data/repositories/auth_repository_impl.dart';
-import 'package:recycler_app_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
-import 'package:recycler_app_mobile/features/auth/data/datasources/auth_local_datasource.dart';
-import 'package:recycler_app_mobile/core/network/api_client.dart';
 import 'package:recycler_app_mobile/features/customer/home/presentation/providers/dashboard_provider.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/repositories/dashboard_repository_impl.dart';
-import 'package:recycler_app_mobile/features/customer/home/data/datasources/dashboard_remote_datasource.dart';
-import 'package:recycler_app_mobile/features/customer/home/data/datasources/dashboard_local_datasource.dart';
-import 'package:recycler_app_mobile/features/customer/home/data/repositories/submissions_repository_impl.dart';
-import 'package:recycler_app_mobile/features/customer/home/data/datasources/submissions_remote_datasource.dart';
+import 'package:recycler_app_mobile/features/customer/home/domain/repositories/submissions_repository.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/materials_provider.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/data/datasources/materials_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/data/repositories/materials_repository_impl.dart';
@@ -28,7 +20,6 @@ import 'package:recycler_app_mobile/features/customer/recycle/presentation/provi
 import 'package:recycler_app_mobile/features/customer/recycle/domain/repositories/locations_repository.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/data/datasources/locations_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/submission_cart_provider.dart';
-import 'package:recycler_app_mobile/features/customer/home/domain/repositories/submissions_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/pages/redeem_page.dart';
 import 'package:recycler_app_mobile/features/customer/rewards/presentation/providers/billers_provider.dart';
@@ -49,19 +40,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/presentation/providers/agent_dashboard_provider.dart';
 import 'package:recycler_app_mobile/features/agent/dashboard/presentation/providers/agent_history_provider.dart';
-import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/agent_submissions_repository_impl.dart';
-import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/agent_submissions_remote_datasource.dart';
-import 'package:recycler_app_mobile/features/agent/dashboard/data/repositories/deals_repository_impl.dart';
-import 'package:recycler_app_mobile/features/agent/dashboard/data/datasources/deals_remote_datasource.dart';
 import 'package:recycler_app_mobile/features/agent/review/presentation/providers/review_provider.dart';
-import 'package:recycler_app_mobile/features/agent/review/data/repositories/review_repository_impl.dart';
-import 'package:recycler_app_mobile/features/agent/review/data/datasources/review_remote_datasource.dart';
-import 'package:recycler_app_mobile/features/customer/achievements/data/datasources/achievements_remote_datasource.dart';
-import 'package:recycler_app_mobile/features/customer/achievements/data/repositories/achievements_repository_impl.dart';
 import 'package:recycler_app_mobile/features/customer/achievements/presentation/providers/achievements_provider.dart';
 import 'package:recycler_app_mobile/core/services/biometric_service.dart';
-import 'package:local_auth/local_auth.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:recycler_app_mobile/core/di/app_dependencies.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -71,8 +53,6 @@ import 'dart:convert';
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 }
-
-
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -96,111 +76,37 @@ void main() async {
   // Defer runtime notification permission and iOS foreground presentation options
   // to after first paint to avoid competing with initial frame timing.
 
-  // Initialize dependencies
-  final sharedPreferences = await SharedPreferences.getInstance();
-  final apiClient = ApiClient();
-  // Wire global unauthorized handling to force logout on 401
-  // Note: Only call logout() - AuthWrapper handles navigation based on auth state
-  apiClient.setUnauthorizedCallback(() {
-    final ctx = navigatorKey.currentContext;
-    if (ctx != null) {
-      ctx.read<AuthProvider>().logout();
-      // Navigation is handled by AuthWrapper when auth state changes
-    }
-  });
-  // Provide auth token for automatic header injection
-  apiClient.setAuthTokenProvider(() {
-    try {
-      return navigatorKey.currentContext?.read<AuthProvider>().currentUser?.accessToken ?? '';
-    } catch (_) {
-      return '';
-    }
-  });
-  final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient);
+  // Wire all application dependencies
+  final deps = await AppDependencies.initialize();
+  final authProvider = AuthProvider(authRepository: deps.authRepository);
 
-  // Initialize biometric service and secure storage
-  final localAuth = LocalAuthentication();
-  const secureStorage = FlutterSecureStorage();
-  final biometricService = BiometricService(localAuth, sharedPreferences, secureStorage);
-  final authLocalDataSource = AuthLocalDataSourceImpl(sharedPreferences, secureStorage);
-  
-  final authRepository = AuthRepositoryImpl(
-    remoteDataSource: authRemoteDataSource,
-    localDataSource: authLocalDataSource,
-    biometricService: biometricService,
+  deps.pushNotificationsService.setUserTypeProvider(
+    () => authProvider.currentUser?.userType ?? UserType.customer,
   );
 
-  // Initialize dashboard dependencies
-  final dashboardRemoteDataSource = DashboardRemoteDataSourceImpl(apiClient);
-  final dashboardLocalDataSource = DashboardLocalDataSourceImpl(sharedPreferences);
-  
-  // Initialize submissions dependencies
-  final submissionsRemoteDataSource = SubmissionsRemoteDataSourceImpl(apiClient);
-  final submissionsRepository = SubmissionsRepositoryImpl(submissionsRemoteDataSource);
+  // Wire global unauthorized handling to force logout on 401.
+  // Note: Only call logout() — AuthWrapper handles navigation based on auth state.
+  deps.apiClient.setUnauthorizedCallback(() async {
+    debugPrint('401 callback fired — logging out');
+    await authProvider.logout();
+  });
 
-  // Initialize agent submissions dependencies
-  final agentSubmissionsRemoteDataSource = AgentSubmissionsRemoteDataSourceImpl(apiClient);
-  final agentSubmissionsRepository = AgentSubmissionsRepositoryImpl(agentSubmissionsRemoteDataSource);
+  // Provide auth token for automatic header injection.
+  deps.apiClient.setAuthTokenProvider(() {
+    return authProvider.currentUser?.accessToken ?? '';
+  });
 
-  // Initialize deals dependencies
-  final dealsRemoteDataSource = DealsRemoteDataSourceImpl(apiClient);
-  final dealsRepository = DealsRepositoryImpl(dealsRemoteDataSource);
-
-  // Initialize review dependencies
-  final reviewRemoteDataSource = ReviewRemoteDataSourceImpl(apiClient);
-  final reviewRepository = ReviewRepositoryImpl(reviewRemoteDataSource);
-
-  // Initialize achievements dependencies
-  final achievementsRemoteDataSource = AchievementsRemoteDataSourceImpl(apiClient);
-  final achievementsRepository = AchievementsRepositoryImpl(achievementsRemoteDataSource);
-
-  // Initialize push notifications service as singleton
-  final pushNotificationsService = PushNotificationsService(apiClient, sharedPreferences);
-
-  runApp(MyApp(
-    authRepository: authRepository,
-    dashboardRemoteDataSource: dashboardRemoteDataSource,
-    dashboardLocalDataSource: dashboardLocalDataSource,
-    apiClient: apiClient,
-    submissionsRepository: submissionsRepository,
-    agentSubmissionsRepository: agentSubmissionsRepository,
-    dealsRepository: dealsRepository,
-    reviewRepository: reviewRepository,
-    achievementsRepository: achievementsRepository,
-    sharedPreferences: sharedPreferences,
-    pushNotificationsService: pushNotificationsService,
-    biometricService: biometricService,
-  ));
+  runApp(MyApp(deps: deps, authProvider: authProvider));
 }
 
 class MyApp extends StatefulWidget {
-  final ApiClient apiClient;
-  final AuthRepositoryImpl authRepository;
-  final DashboardRemoteDataSourceImpl dashboardRemoteDataSource;
-  final DashboardLocalDataSourceImpl dashboardLocalDataSource;
-  final SubmissionsRepositoryImpl submissionsRepository;
-  final AgentSubmissionsRepositoryImpl agentSubmissionsRepository;
-  final DealsRepositoryImpl dealsRepository;
-  final ReviewRepositoryImpl reviewRepository;
-  final AchievementsRepositoryImpl achievementsRepository;
-  final SharedPreferences sharedPreferences;
-  final PushNotificationsService pushNotificationsService;
-  final BiometricService biometricService;
+  final AppDependencies deps;
+  final AuthProvider authProvider;
 
   const MyApp({
     super.key,
-    required this.apiClient,
-    required this.authRepository,
-    required this.dashboardRemoteDataSource,
-    required this.dashboardLocalDataSource,
-    required this.submissionsRepository,
-    required this.agentSubmissionsRepository,
-    required this.dealsRepository,
-    required this.reviewRepository,
-    required this.achievementsRepository,
-    required this.sharedPreferences,
-    required this.pushNotificationsService,
-    required this.biometricService,
+    required this.deps,
+    required this.authProvider,
   });
 
   @override
@@ -212,7 +118,8 @@ class _MyAppState extends State<MyApp> {
   bool _assetsPrecached = false;
   StreamSubscription<RemoteMessage>? _onMessageSub;
   StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
-  final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
   AndroidNotificationChannel? _androidChannel;
 
   @override
@@ -248,20 +155,24 @@ class _MyAppState extends State<MyApp> {
     });
 
     // Notification tap when app is in background
-    _onMessageOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+    _onMessageOpenedSub =
+        FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final route = message.data['route'] as String?;
       final navState = navigatorKey.currentState;
       if (route != null && route.isNotEmpty && navState != null) {
         try {
           navState.pushNamed(route);
         } catch (e) {
-          debugPrint('FCM navigation failed for route "$route" from onMessageOpenedApp: $e');
+          debugPrint(
+              'FCM navigation failed for route "$route" from onMessageOpenedApp: $e');
         }
       }
     });
 
     // App launched from terminated via notification tap
-    FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? message) {
+    FirebaseMessaging.instance
+        .getInitialMessage()
+        .then((RemoteMessage? message) {
       if (message == null) return;
       final route = message.data['route'] as String?;
       final navState = navigatorKey.currentState;
@@ -269,7 +180,8 @@ class _MyAppState extends State<MyApp> {
         try {
           navState.pushNamed(route);
         } catch (e) {
-          debugPrint('FCM navigation failed for route "$route" from initial message: $e');
+          debugPrint(
+              'FCM navigation failed for route "$route" from initial message: $e');
         }
       }
     });
@@ -301,7 +213,8 @@ class _MyAppState extends State<MyApp> {
             final body = (data['body'] ?? '').toString();
             final display = [title, body].where((e) => e.isNotEmpty).join('\n');
             if (display.isNotEmpty) {
-              ToastService.showInfo(ctx, display, duration: const Duration(seconds: 4));
+              ToastService.showInfo(ctx, display,
+                  duration: const Duration(seconds: 4));
             }
           }
         } catch (e) {
@@ -318,12 +231,14 @@ class _MyAppState extends State<MyApp> {
       importance: Importance.high,
     );
     await _localNotifications
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(_androidChannel!);
   }
 
   Future<void> _showLocalNotificationFromMessage(RemoteMessage message) async {
-    final title = message.notification?.title ?? message.data['title']?.toString();
+    final title =
+        message.notification?.title ?? message.data['title']?.toString();
     final body = message.notification?.body ?? message.data['body']?.toString();
     final payloadMap = <String, dynamic>{...message.data};
     if (title != null) payloadMap['title'] = title;
@@ -339,10 +254,13 @@ class _MyAppState extends State<MyApp> {
       priority: Priority.high,
     );
     const darwinDetails = DarwinNotificationDetails();
-    final details = NotificationDetails(android: androidDetails, iOS: darwinDetails);
+    final details =
+        NotificationDetails(android: androidDetails, iOS: darwinDetails);
     final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     try {
-      await _localNotifications.show(id, title ?? 'Notification', body ?? '', details, payload: payload);
+      await _localNotifications.show(
+          id, title ?? 'Notification', body ?? '', details,
+          payload: payload);
     } catch (e) {
       debugPrint('Local notification show failed: $e');
     }
@@ -361,9 +279,10 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _decideSplash() async {
-    final prefs = widget.sharedPreferences;
+    final prefs = widget.deps.sharedPreferences;
     final hasSeen = prefs.getBool('has_seen_splash') ?? false;
-    _showSplash = !hasSeen; // Set synchronously before first build to avoid double mounting
+    _showSplash =
+        !hasSeen; // Set synchronously before first build to avoid double mounting
     if (_showSplash) {
       await Future.delayed(const Duration(seconds: 3));
       await prefs.setBool('has_seen_splash', true);
@@ -378,52 +297,31 @@ class _MyAppState extends State<MyApp> {
       providers: [
         // Push notifications service provider (singleton instance)
         Provider<PushNotificationsService>.value(
-          value: widget.pushNotificationsService,
+          value: widget.deps.pushNotificationsService,
         ),
         // Biometric service provider
         Provider<BiometricService>(
-          create: (context) => widget.biometricService,
+          create: (context) => widget.deps.biometricService,
         ),
-        ChangeNotifierProvider<AuthProvider>(
-          create: (context) {
-            final authProvider = AuthProvider(
-              authRepository: widget.authRepository,
-            );
-            // Set up user type provider for push notifications service
-            widget.pushNotificationsService.setUserTypeProvider(
-              () => authProvider.currentUser?.userType ?? UserType.customer,
-            );
-            return authProvider;
-          },
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: widget.authProvider,
         ),
-        ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
+        ChangeNotifierProvider<DashboardProvider>(
           create: (context) => DashboardProvider(
             dashboardRepository: DashboardRepositoryImpl(
-              widget.dashboardRemoteDataSource,
-              widget.dashboardLocalDataSource,
-              context.read<AuthProvider>(),
+              widget.deps.dashboardRemoteDataSource,
+              widget.deps.dashboardLocalDataSource,
             ),
-            submissionsRepository: widget.submissionsRepository,
+            submissionsRepository: widget.deps.submissionsRepository,
           ),
-          update: (context, authProvider, previous) {
-            // Always create a new provider with updated auth dependency
-            // This ensures the dashboard provider has access to the latest auth token
-            return DashboardProvider(
-              dashboardRepository: DashboardRepositoryImpl(
-                widget.dashboardRemoteDataSource,
-                widget.dashboardLocalDataSource,
-                authProvider,
-              ),
-              submissionsRepository: widget.submissionsRepository,
-            );
-          },
         ),
         // Provide submissions repository for pages outside dashboard
-        Provider<SubmissionsRepository>.value(value: widget.submissionsRepository),
+        Provider<SubmissionsRepository>.value(
+            value: widget.deps.submissionsRepository),
         ChangeNotifierProvider<MaterialsProvider>(
           create: (context) => MaterialsProvider(
             repository: MaterialsRepositoryImpl(
-              MaterialsRemoteDataSourceImpl(widget.apiClient),
+              MaterialsRemoteDataSourceImpl(widget.deps.apiClient),
             ),
           ),
         ),
@@ -431,41 +329,41 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider<LocationsProvider>(
           create: (context) => LocationsProvider(
             repository: LocationsRepositoryImpl(
-              LocationsRemoteDataSourceImpl(widget.apiClient),
+              LocationsRemoteDataSourceImpl(widget.deps.apiClient),
             ),
           ),
         ),
         ChangeNotifierProvider<BillersProvider>(
           create: (context) => BillersProvider(
-            remote: BillersRemoteDataSourceImpl(widget.apiClient),
+            remote: BillersRemoteDataSourceImpl(widget.deps.apiClient),
           ),
         ),
         ChangeNotifierProvider<TransactionsProvider>(
           create: (context) => TransactionsProvider(
-            remote: TransactionsRemoteDataSourceImpl(widget.apiClient),
+            remote: TransactionsRemoteDataSourceImpl(widget.deps.apiClient),
           ),
         ),
         ChangeNotifierProvider<ReferralTransactionsProvider>(
           create: (context) => ReferralTransactionsProvider(
-            remote: TransactionsRemoteDataSourceImpl(widget.apiClient),
+            remote: TransactionsRemoteDataSourceImpl(widget.deps.apiClient),
           ),
         ),
         ChangeNotifierProvider<BankAccountsProvider>(
           create: (context) => BankAccountsProvider(
-            remote: BankAccountsRemoteDataSourceImpl(widget.apiClient),
+            remote: BankAccountsRemoteDataSourceImpl(widget.deps.apiClient),
           ),
         ),
         ChangeNotifierProvider<AddressesProvider>(
           create: (context) => AddressesProvider(
             repository: AddressesRepositoryImpl(
-              AddressesRemoteDataSourceImpl(widget.apiClient),
+              AddressesRemoteDataSourceImpl(widget.deps.apiClient),
             ),
           ),
         ),
         ChangeNotifierProvider<ReferralsProvider>(
           create: (context) => ReferralsProvider(
-            remote: ReferralsRemoteDataSourceImpl(widget.apiClient),
-            local: ReferralsLocalDataSourceImpl(widget.sharedPreferences),
+            remote: ReferralsRemoteDataSourceImpl(widget.deps.apiClient),
+            local: ReferralsLocalDataSourceImpl(widget.deps.sharedPreferences),
           ),
         ),
         ChangeNotifierProvider<SubmissionCartProvider>(
@@ -474,25 +372,25 @@ class _MyAppState extends State<MyApp> {
         // Agent dashboard provider
         ChangeNotifierProvider<AgentDashboardProvider>(
           create: (context) => AgentDashboardProvider(
-            submissionsRepository: widget.agentSubmissionsRepository,
-            dealsRepository: widget.dealsRepository,
+            submissionsRepository: widget.deps.agentSubmissionsRepository,
+            dealsRepository: widget.deps.dealsRepository,
           ),
         ),
         // Agent history provider
         ChangeNotifierProvider<AgentHistoryProvider>(
           create: (context) => AgentHistoryProvider(
-            repository: widget.agentSubmissionsRepository,
+            repository: widget.deps.agentSubmissionsRepository,
           ),
         ),
         // Agent review provider
         ChangeNotifierProvider<ReviewProvider>(
           create: (context) => ReviewProvider(
-            repository: widget.reviewRepository,
+            repository: widget.deps.reviewRepository,
           ),
         ),
         ChangeNotifierProvider<AchievementsProvider>(
           create: (context) => AchievementsProvider(
-            repository: widget.achievementsRepository,
+            repository: widget.deps.achievementsRepository,
           ),
         ),
       ],
@@ -550,4 +448,3 @@ class SplashScreen extends StatelessWidget {
     );
   }
 }
-

@@ -123,11 +123,12 @@ class BiometricService {
     await _secureStorage.write(key: _kBiometricUserTypeSecureKey, value: userType.name);
     await _secureStorage.write(key: _kBiometricRefreshTokenKey, value: refreshToken);
 
-    // Non-sensitive session state stays in SharedPreferences
+    // Enabled flag stays in SharedPreferences (non-sensitive boolean)
     await _prefs.setBool(_kBiometricEnabledKey, true);
-    await _prefs.setInt(
-      _kBiometricLastValidatedKey,
-      DateTime.now().millisecondsSinceEpoch,
+    // Timestamp stored in secure storage — prevents spoofing on rooted devices
+    await _secureStorage.write(
+      key: _kBiometricLastValidatedKey,
+      value: DateTime.now().millisecondsSinceEpoch.toString(),
     );
 
     // Clear any legacy plaintext values left by older app versions
@@ -222,28 +223,29 @@ class BiometricService {
 
     // Clear session state
     await _prefs.setBool(_kBiometricEnabledKey, false);
-    await _prefs.remove(_kBiometricLastValidatedKey);
+    await _secureStorage.delete(key: _kBiometricLastValidatedKey);
   }
 
   /// Check if biometric credentials need re-validation (30 days expired).
   Future<bool> needsRevalidation() async {
-    final lastValidated = _prefs.getInt(_kBiometricLastValidatedKey);
-    
-    if (lastValidated == null) {
-      return true;
-    }
+    final lastValidatedStr = await _secureStorage.read(key: _kBiometricLastValidatedKey);
+
+    if (lastValidatedStr == null) return true;
+
+    final lastValidated = int.tryParse(lastValidatedStr);
+    if (lastValidated == null) return true;
 
     final lastValidatedDate = DateTime.fromMillisecondsSinceEpoch(lastValidated);
     final daysSinceValidation = DateTime.now().difference(lastValidatedDate).inDays;
-    
+
     return daysSinceValidation >= 30;
   }
 
   /// Update the last validated timestamp.
   Future<void> updateLastValidated() async {
-    await _prefs.setInt(
-      _kBiometricLastValidatedKey,
-      DateTime.now().millisecondsSinceEpoch,
+    await _secureStorage.write(
+      key: _kBiometricLastValidatedKey,
+      value: DateTime.now().millisecondsSinceEpoch.toString(),
     );
   }
 

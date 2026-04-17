@@ -31,23 +31,17 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
     required UserType userType,
   }) async {
-    try {
-      // Authenticate with remote API
-      final userModel = await _remoteDataSource.login(
-        email: email,
-        password: password,
-        userType: userType,
-      );
+    // Authenticate with remote API
+    final userModel = await _remoteDataSource.login(
+      email: email,
+      password: password,
+      userType: userType,
+    );
 
-      // Store user data locally
-      await _localDataSource.saveUser(userModel);
+    // Store user data locally
+    await _localDataSource.saveUser(userModel);
 
-      // Return domain entity
-      final domainUser = userModel.toDomain();
-      return domainUser;
-    } catch (e) {
-      rethrow;
-    }
+    return userModel.toDomain();
   }
 
   @override

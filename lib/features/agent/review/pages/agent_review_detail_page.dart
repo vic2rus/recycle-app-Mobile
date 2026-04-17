@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:recycler_app_mobile/core/components/my_button.dart';
 import 'package:recycler_app_mobile/core/components/toast_service.dart';
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
@@ -234,7 +235,7 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
     final assignedAgentId = currentSubmission.assignedAgentId;
     
     // Only allow editing if submission is in_review (already accepted)
-    if (currentSubmission.status.toLowerCase() != 'in_review') {
+    if (currentSubmission.status != SubmissionStatus.inReview) {
       ToastService.showError(
         context,
         'Please accept the submission first before editing quantities',
@@ -286,7 +287,7 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
         final isAssignedToOtherAgent = assignedAgentId != null && 
             currentAgentId != null && 
             assignedAgentId.toString() != currentAgentId;
-        final canEdit = s.status.toLowerCase() == 'in_review' && !isAssignedToOtherAgent;
+        final canEdit = s.status == SubmissionStatus.inReview && !isAssignedToOtherAgent;
         // Fallbacks for pickup fields because API transformer may pack them under pickup_location
         final bool isPickup = (s.type).toLowerCase() == 'pickup';
         final String addressLine = s.pickupAddressLine ??
@@ -584,8 +585,8 @@ class _AgentReviewDetailPageState extends State<AgentReviewDetailPage> {
                 child: Consumer2<ReviewProvider, AuthProvider>(
                   builder: (context, provider, authProvider, _) {
                     final currentSubmission = provider.submission ?? widget.submission;
-                    final isPending = currentSubmission.status.toLowerCase() == 'pending';
-                    final isInReview = currentSubmission.status.toLowerCase() == 'in_review';
+                    final isPending = currentSubmission.status == SubmissionStatus.pending;
+                    final isInReview = currentSubmission.status == SubmissionStatus.inReview;
                     final currentAgentId = authProvider.currentUser?.id;
                     final reviewedByAgentId = currentSubmission.assignedAgentId;
                     final reviewedByAgentIdStr = reviewedByAgentId?.toString();

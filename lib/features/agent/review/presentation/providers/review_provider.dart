@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../dashboard/data/models/agent_submission_model.dart';
 import '../../domain/repositories/review_repository.dart';
 import '../../../../../core/network/network_exceptions.dart';
+import '../../../../../core/enums/submission_status.dart';
 
 /// Enum representing different review states for UI management.
 enum ReviewState {
@@ -130,7 +131,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return;
 
       if (kDebugMode) {
-        print('Review search error: ${e.toString()}');
+        debugPrint('Review search error: ${e.toString()}');
       }
       
       // Extract user-friendly error message
@@ -159,17 +160,6 @@ class ReviewProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      // Before accepting, preserve current quantities in _quantityChanges
-      // This ensures quantities are not lost when API returns updated submission
-      if (_submission!.items != null) {
-        for (final item in _submission!.items!) {
-          // Only save to _quantityChanges if not already there
-          if (!_quantityChanges.containsKey(item.id)) {
-            _quantityChanges[item.id] = item.quantity;
-          }
-        }
-      }
-      
       final acceptedSubmission = await _repository.acceptSubmission(_submission!.id);
 
       if (_disposed) return false;
@@ -182,7 +172,7 @@ class ReviewProvider extends ChangeNotifier {
         _submission = AgentSubmissionModel(
           id: _submission!.id,
           dropoffId: _submission!.dropoffId,
-          status: 'in_review', // Update status to in_review after accepting
+          status: SubmissionStatus.inReview,
           createdAt: _submission!.createdAt,
           itemsCount: _submission!.itemsCount,
           proposedTotalPoints: _submission!.proposedTotalPoints,
@@ -211,7 +201,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return false;
 
       if (kDebugMode) {
-        print('Accept submission error: ${e.toString()}');
+        debugPrint('Accept submission error: ${e.toString()}');
       }
       
       // Extract user-friendly error message
@@ -249,7 +239,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return false;
 
       if (kDebugMode) {
-        print('Hijack submission error: ${e.toString()}');
+        debugPrint('Hijack submission error: ${e.toString()}');
       }
       
       String errorMessage = 'Failed to hijack submission';
@@ -285,7 +275,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return false;
 
       if (kDebugMode) {
-        print('Reject submission error: ${e.toString()}');
+        debugPrint('Reject submission error: ${e.toString()}');
       }
       
       String errorMessage = 'Failed to reject submission';
@@ -321,7 +311,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return false;
 
       if (kDebugMode) {
-        print('Approve submission error: ${e.toString()}');
+        debugPrint('Approve submission error: ${e.toString()}');
       }
       
       String errorMessage = 'Failed to approve submission';
@@ -379,7 +369,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return false;
 
       if (kDebugMode) {
-        print('Confirm submission error: ${e.toString()}');
+        debugPrint('Confirm submission error: ${e.toString()}');
       }
       
       // Extract user-friendly error message
@@ -478,7 +468,7 @@ class ReviewProvider extends ChangeNotifier {
       if (_disposed) return null;
 
       if (kDebugMode) {
-        print('OTP verification error: ${e.toString()}');
+        debugPrint('OTP verification error: ${e.toString()}');
       }
       
       // Extract user-friendly error message

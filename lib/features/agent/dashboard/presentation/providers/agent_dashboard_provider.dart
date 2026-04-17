@@ -81,7 +81,7 @@ class AgentDashboardProvider extends ChangeNotifier {
     final results = await Future.wait([
       _submissionsRepository.getTotalConfirmedPoints(),
       _submissionsRepository.getApprovedSubmissions(perPage: 10, page: 1),
-      _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1),
+      _submissionsRepository.getAgentSubmissions(perPage: 10, page: 1, status: 'in_review,approved,rejected'),
       _dealsRepository.getDeals(),
     ]);
     if (_disposed) return;

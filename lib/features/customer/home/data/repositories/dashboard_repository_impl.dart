@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import '../../../../../features/auth/presentation/providers/auth_provider.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 import '../datasources/dashboard_remote_datasource.dart';
 import '../datasources/dashboard_local_datasource.dart';
@@ -9,74 +8,54 @@ import '../models/dashboard_model.dart';
 class DashboardRepositoryImpl implements DashboardRepository {
   final DashboardRemoteDataSource _remoteDataSource;
   final DashboardLocalDataSource _localDataSource;
-  final AuthProvider _authProvider;
 
   const DashboardRepositoryImpl(
     this._remoteDataSource,
     this._localDataSource,
-    this._authProvider,
   );
 
   @override
   Future<DashboardModel> getDashboardData() async {
-    // Get access token from auth provider
-    final accessToken = _authProvider.currentUser?.accessToken;
-    
-    if (accessToken == null) {
-      throw Exception('User not authenticated');
-    }
-
     try {
-      // First, try to get cached data if it exists and is not expired
+      // Return cached data immediately and refresh in background if available
       final cachedData = await _localDataSource.getCachedDashboardData();
-      
+
       if (cachedData != null) {
-        // Return cached data immediately and refresh in background
-        _refreshDataInBackground(accessToken);
+        _refreshDataInBackground();
         return cachedData;
       }
-      
-      // No valid cache, fetch from remote
-      
-      final remoteData = await _remoteDataSource.getDashboardData(accessToken: accessToken);
-      
-      // Cache the fresh data
+
+      // No valid cache — fetch from remote
+      final remoteData = await _remoteDataSource.getDashboardData();
       await _localDataSource.saveDashboardData(remoteData);
-      
       return remoteData;
     } catch (e) {
-      // If remote fetch fails, try to return any cached data (even if expired) as fallback
+      // Fall back to any cached data (even expired) before propagating the error
       final fallbackData = await _localDataSource.getCachedDashboardData();
-      if (fallbackData != null) {
-        return fallbackData;
-      }
-      
-      // No fallback available, rethrow the error
+      if (fallbackData != null) return fallbackData;
       rethrow;
     }
   }
 
-  /// Get cached dashboard data directly without fetching from remote
+  /// Get cached dashboard data directly without fetching from remote.
   @override
   Future<DashboardModel?> getCachedDashboardData() async {
     try {
       return await _localDataSource.getCachedDashboardData();
     } catch (e) {
-      if (kDebugMode) {
-        print('DashboardRepository: Error getting cached data: $e');
-      }
+      if (kDebugMode) print('DashboardRepository: Error getting cached data: $e');
       return null;
     }
   }
 
-  /// Refresh data in background without blocking the UI
-  void _refreshDataInBackground(String accessToken) {
+  /// Refresh data in background without blocking the UI.
+  void _refreshDataInBackground() {
     Future.microtask(() async {
       try {
-        final freshData = await _remoteDataSource.getDashboardData(accessToken: accessToken);
+        final freshData = await _remoteDataSource.getDashboardData();
         await _localDataSource.saveDashboardData(freshData);
       } catch (e) {
-        // Silently fail background refresh - user already has cached data
+        // Silently fail — user already has cached data
       }
     });
   }

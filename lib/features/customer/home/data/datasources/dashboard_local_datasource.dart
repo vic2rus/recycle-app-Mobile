@@ -27,9 +27,15 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
   final SharedPreferences _prefs;
   static const String _dashboardDataKey = 'dashboard_data';
   static const String _cacheTimestampKey = 'dashboard_cache_timestamp';
-  
+
   /// Cache duration in minutes - data is considered fresh for 5 minutes
   static const int _cacheDurationMinutes = 5;
+
+  // Trade-off: dashboard cache (points balance, transaction counts) is stored in
+  // SharedPreferences rather than FlutterSecureStorage. The data is non-credential
+  // financial summary data with a 5-minute TTL. Encryption overhead on every cache
+  // read is not justified. If this ever stores bank account details or redemption
+  // amounts, migrate to FlutterSecureStorage at that point.
 
   const DashboardLocalDataSourceImpl(this._prefs);
 
@@ -44,7 +50,7 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
       await _prefs.setInt(_cacheTimestampKey, DateTime.now().millisecondsSinceEpoch);
     } catch (e) {
       if (kDebugMode) {
-        print('DashboardLocalDataSource: Error saving dashboard data: $e');
+        debugPrint('DashboardLocalDataSource: Error saving dashboard data: $e');
       }
       // Clear corrupted data on save error
       await clearCache();

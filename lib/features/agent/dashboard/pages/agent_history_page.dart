@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/components/app_top_bar.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/submission_status_utils.dart';
 import 'package:recycler_app_mobile/core/routes/app_routes.dart';
 import '../presentation/providers/agent_history_provider.dart';
 import '../data/models/agent_submission_model.dart';
@@ -322,10 +324,6 @@ class AgentHistoryPageState extends State<AgentHistoryPage> {
               child: Text('Rejected'),
             ),
             DropdownMenuItem(
-              value: StatusFilter.pending,
-              child: Text('Pending'),
-            ),
-            DropdownMenuItem(
               value: StatusFilter.inReview,
               child: Text('In Review'),
             ),
@@ -527,27 +525,12 @@ class AgentHistoryPageState extends State<AgentHistoryPage> {
   }
 
   /// Format status text for display.
-  String _formatStatus(String status) {
-    return status
-        .split('_')
-        .map((word) => word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
-  }
+  String _formatStatus(SubmissionStatus status) =>
+      SubmissionStatusUtils.formatStatus(status);
 
   /// Get color for status text.
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'approved':
-        return AppColors.brandGreen;
-      case 'rejected':
-        return Colors.red;
-      case 'in_review':
-      case 'pending':
-        return Colors.orange;
-      default:
-        return AppColors.greyText;
-    }
-  }
+  Color _statusColor(SubmissionStatus status) =>
+      SubmissionStatusUtils.statusColor(status);
 
   /// Build placeholder icon for submissions without images.
   Widget _buildPlaceholderIcon() {

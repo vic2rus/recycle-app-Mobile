@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:recycler_app_mobile/core/enums/submission_status.dart';
 import 'package:recycler_app_mobile/core/theme/app_colors.dart';
 import 'package:recycler_app_mobile/core/utils/number_formatter.dart';
-import 'package:recycler_app_mobile/core/utils/string_formatter.dart';
+import 'package:recycler_app_mobile/core/utils/submission_status_utils.dart';
 import 'package:recycler_app_mobile/core/utils/receipt_capture_helper.dart';
 import 'package:recycler_app_mobile/features/customer/recycle/presentation/providers/locations_provider.dart';
 import 'package:recycler_app_mobile/features/customer/home/data/models/recent_submission_model.dart';
@@ -200,7 +201,7 @@ class _SubmissionDetailPageState extends State<SubmissionDetailPage> {
             const SizedBox(height: 12),
             _kvRow(
               'Status',
-              StringFormatter.capitalizeFirstLetter(s.status),
+              SubmissionStatusUtils.formatStatus(s.status),
               valueColor: _statusColor(s.status),
               boldValue: true,
             ),
@@ -294,19 +295,8 @@ class _SubmissionDetailPageState extends State<SubmissionDetailPage> {
     );
   }
 
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'approved':
-        return AppColors.brandGreen;
-      case 'rejected':
-        return Colors.red;
-      case 'in_review':
-      case 'pending':
-        return Colors.orange;
-      default:
-        return AppColors.darkText;
-    }
-  }
+  Color _statusColor(SubmissionStatus status) =>
+      SubmissionStatusUtils.statusColor(status);
 
   String _formatDate(DateTime date) {
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

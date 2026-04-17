@@ -41,7 +41,11 @@ class PlacePrediction {
 
 /// Service to handle Google Places API calls directly
 class GooglePlacesService {
-  final Dio _dio = Dio();
+  final Dio _dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 15),
+    sendTimeout: const Duration(seconds: 30),
+  ));
   final String _baseUrl = 'https://maps.googleapis.com/maps/api/place';
 
   /// Get place predictions based on input text
